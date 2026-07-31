@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AS-Connect">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="css/mobile.css?v=29">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32x32.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<title>AS-Connect — Мобильная версия</title>
+<script>
+(function(){
+  var CUR='v25';
+  if (localStorage.getItem('aziaCacheVersion')!==CUR) {
+    localStorage.setItem('aziaCacheVersion',CUR);
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs){return Promise.all(regs.map(function(r){return r.unregister();}));}).then(function(){
+        if ('caches' in window) return caches.keys().then(function(keys){return Promise.all(keys.map(function(k){return caches.delete(k);}));});
+      }).then(function(){
+        if (location.search.indexOf('cleared='+CUR)===-1) {
+          location.replace(location.pathname+'?cleared='+CUR);
+        }
+      }).catch(function(){});
+    }
+  }
+  var ua=navigator.userAgent||'';
+  var isMobile=/Mobile|Android|iPhone|iPad|iPod|Windows Phone/i.test(ua);
+  if(!isMobile){
+    location.replace('index.html');
+  }
+})();
+</script>
+<script>
+window.addEventListener('error',function(e){
+  const box=document.getElementById('globalError');
+  if(box){ box.style.display='block'; box.textContent='Ошибка: '+e.message+'\n'+(e.filename||'')+':'+(e.lineno||''); }
+});
+</script>
+</head>
+<body>
+<div id="globalError" style="display:none;position:fixed;top:0;left:0;right:0;z-index:9999;background:#dc2626;color:#fff;padding:12px 16px;font-family:system-ui,sans-serif;font-size:14px;white-space:pre-wrap;word-break:break-word"></div>
+
+<!-- Login screen -->
+<div id="mLoginScreen">
+  <div class="m-login-card">
+    <img src="img/logo.png" alt="AS-Connect" class="m-login-logo">
+    <h2>Вход в портал</h2>
+    <p>Логин — ваше ФИО. Только мобильный доступ к задачам.</p>
+    <a href="index.html" style="display:block;text-align:center;margin-bottom:12px;color:#dc2626;font-size:13px;font-weight:600;text-decoration:none">Открыть полную версию</a>
+    <div class="m-login-error" id="mLoginError"></div>
+    <div class="m-field">
+      <label for="mLoginName">ФИО / логин</label>
+      <input id="mLoginName" autocomplete="username" autocapitalize="off">
+    </div>
+    <div class="m-field">
+      <label for="mLoginPassword">Пароль</label>
+      <input id="mLoginPassword" type="password" autocomplete="new-password">
+    </div>
+    <button type="button" class="m-btn m-btn-primary m-btn-block m-btn-lg" id="mLoginBtn">Войти</button>
+    <div style="font-size:12px;color:#94a3b8;text-align:center;margin-top:10px">Демо: Багдулат / 123</div>
+    <div class="m-demo-list" id="mDemoList"></div>
+  </div>
+</div>
+
+<!-- App shell -->
+<div id="mobileApp" class="hidden">
+  <header class="m-topbar">
+    <div class="brand">
+      <img src="img/logo.png" alt="AS-Connect">
+      <h1>AS-Connect</h1>
+    </div>
+    <div class="actions">
+      <button type="button" class="m-notify" id="mCreateBtn" title="Создать">
+        <span class="icon">＋</span>
+      </button>
+      <button type="button" class="m-notify" id="mNotifyBtn" title="Задачи">
+        <span class="icon">🔔</span>
+        <span class="m-badge" id="mNotifyBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="m-main" id="mMain">
+    <!-- Dashboard / Tasks -->
+    <section id="mPageTasks">
+      <h2 class="m-page-title">Задачи требуют действий</h2>
+      <p class="m-page-sub" id="mTasksScope">Ваши утверждения и согласования</p>
+      <div class="m-stats" id="mStats"></div>
+      <div id="mTasksList"></div>
+    </section>
+
+    <!-- Documents -->
+    <section id="mPageDocs" class="hidden">
+      <h2 class="m-page-title">Документы</h2>
+      <p class="m-page-sub">Все документы в вашей области доступа</p>
+      <div class="m-toolbar">
+        <input id="mDocSearch" placeholder="Поиск по номеру, автору...">
+        <select id="mDocType">
+          <option value="">Все типы</option>
+          <option value="letters">Письма</option>
+          <option value="advances">Авансы</option>
+          <option value="leaves">Заявления</option>
+          <option value="trips">Командировки</option>
+          <option value="hrChanges">HR</option>
+        </select>
+      </div>
+      <div id="mDocsList"></div>
+    </section>
+
+    <!-- Check-in / Map -->
+    <section id="mPageCheckIn" class="hidden">
+      <h2 class="m-page-title">Отметки времени</h2>
+      <p class="m-page-sub">Приход и уход с геолокацией</p>
+      <div class="m-type-select" id="mCheckInTabs">
+        <button type="button" class="active" data-tab="checkin">🕒 Отметиться</button>
+        <button type="button" data-tab="map">🗺 Карта</button>
+      </div>
+      <div id="mCheckInPanel">
+        <div class="m-checkin-card">
+          <div class="m-checkin-info" id="mCheckInInfo">Определите местоположение, чтобы отметить приход или уход.</div>
+          <div class="m-checkin-coords" id="mCheckInCoords"></div>
+          <div class="m-checkin-buttons">
+            <button type="button" class="m-btn m-btn-success m-btn-block m-btn-lg" id="mArrivalBtn" disabled>✓ Отметить приход</button>
+            <button type="button" class="m-btn m-btn-primary m-btn-block m-btn-lg" id="mDepartureBtn" disabled>↗ Отметить уход</button>
+          </div>
+          <button type="button" class="m-btn m-btn-light m-btn-block" id="mRefreshGeoBtn" style="margin-top:10px">🔄 Обновить местоположение</button>
+          <div class="m-checkin-geo-error" id="mCheckInGeoError"></div>
+        </div>
+        <div class="m-section-title">История отметок</div>
+        <div id="mCheckInHistory"></div>
+      </div>
+      <div id="mMapPanel" class="hidden">
+        <div class="m-map-wrap" id="mMapWrap"></div>
+      </div>
+    </section>
+
+    <!-- Meetings -->
+    <section id="mPageMeetings" class="hidden">
+      <h2 class="m-page-title">Протоколы собраний</h2>
+      <p class="m-page-sub">Протоколы и контроль задач</p>
+      <div class="m-stats" id="mMeetingStats"></div>
+      <div class="m-toolbar">
+        <input id="mMeetingSearch" placeholder="Номер, тема, место">
+        <select id="mMeetingStatus">
+          <option value="">Все статусы</option>
+          <option value="Черновик">Черновик</option>
+          <option value="Утвержден">Утвержден</option>
+          <option value="Отменен">Отменен</option>
+        </select>
+      </div>
+      <div id="mMeetingsList"></div>
+    </section>
+
+    <!-- Create -->
+    <section id="mPageCreate" class="hidden">
+      <h2 class="m-page-title">Создать документ</h2>
+      <p class="m-page-sub">Быстрое служебное письмо или заявление</p>
+      <div class="m-type-select">
+        <button type="button" class="active" data-form="letter">✉ Письмо</button>
+        <button type="button" data-form="leave">◷ Отпуск</button>
+      </div>
+      <div id="mCreateForm"></div>
+    </section>
+
+    <!-- Profile -->
+    <section id="mPageProfile" class="hidden">
+      <h2 class="m-page-title">Профиль</h2>
+      <p class="m-page-sub">Ваши данные и выход</p>
+      <div class="m-card m-profile-card">
+        <div class="m-profile-row">
+          <div class="m-avatar" id="mAvatar">П</div>
+          <div class="m-profile-info">
+            <b id="mProfileName">—</b>
+            <span id="mProfileMeta">—</span>
+          </div>
+        </div>
+        <div class="m-scope-box" id="mScopeBox">—</div>
+        <button type="button" class="m-btn m-btn-danger m-btn-block m-btn-lg" id="mLogoutBtn">Выйти</button>
+      </div>
+      <h3 class="m-section-title">Последние действия</h3>
+      <div id="mProfileAudit"></div>
+    </section>
+  </main>
+
+  <nav class="m-bottom-nav">
+    <button type="button" class="m-nav-item active" data-page="tasks">
+      <span class="icon">✓</span>
+      <span>Задачи</span>
+    </button>
+    <button type="button" class="m-nav-item" data-page="docs">
+      <span class="icon">✉</span>
+      <span>Документы</span>
+    </button>
+    <button type="button" class="m-nav-item" data-page="checkIn">
+      <span class="icon">🕒</span>
+      <span>Отметиться</span>
+    </button>
+    <button type="button" class="m-nav-item" data-page="meetings">
+      <span class="icon">📝</span>
+      <span>Протоколы</span>
+    </button>
+    <button type="button" class="m-nav-item" data-page="profile">
+      <span class="icon">⚙</span>
+      <span>Профиль</span>
+    </button>
+  </nav>
+</div>
+
+<div class="m-toast" id="mToast"></div>
+
+<div class="m-modal-backdrop" id="mModalBackdrop">
+  <div class="m-modal">
+    <div class="m-modal-head">
+      <h3 id="mModalTitle">Документ</h3>
+      <button type="button" class="m-modal-close" id="mModalClose">✕</button>
+    </div>
+    <div class="m-modal-body" id="mModalBody"></div>
+    <div class="m-modal-foot" id="mModalFoot"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const orig = document.getElementById.bind(document);
+  const stubBase = {
+    tagName:'DIV', nodeType:1, nodeName:'DIV',
+    value:'', textContent:'', innerHTML:'', className:'', placeholder:'', title:'', type:'', name:'', id:'', href:'', src:'',
+    checked:false, selectedIndex:0, options:[], disabled:false, readOnly:false,
+    classList:{add(){},remove(){},toggle(){return false},contains(){return false}},
+    style:{},
+    dataset:{},
+    appendChild(){}, remove(){}, addEventListener(){}, removeEventListener(){},
+    querySelector(){return null;}, querySelectorAll(){return [];},
+    focus(){}, blur(){}, click(){}, setAttribute(){}, getAttribute(){return null;}
+  };
+  function safeStub(id){
+    const s={};
+    for(const k in stubBase) s[k]=stubBase[k];
+    s.id=id;
+    return new Proxy(s,{
+      get(t,p){ return t[p] !== undefined ? t[p] : function(){}; },
+      set(){ return true; }
+    });
+  }
+  window.__origGetElementById = orig;
+  document.getElementById = function(id) { return orig(id) || safeStub(id); };
+})();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/app.js?v=29"></script>
+<script src="js/extend.js?v=29"></script>
+<script>
+(function(){
+  if (window.__origGetElementById) document.getElementById = window.__origGetElementById;
+})();
+</script>
+<script src="js/mobile.js?v=29"></script>
+</body>
+</html>

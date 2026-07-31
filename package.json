@@ -1,0 +1,10 @@
+{
+  "devDependencies": {
+    "htmlparser2": "^12.0.0",
+    "jsdom": "^30.0.1"
+  },
+  "dependencies": {
+    "puppeteer-core": "^25.4.0",
+    "ws": "^8.21.1"
+  }
+}

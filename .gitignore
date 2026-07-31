@@ -1,0 +1,41 @@
+# --- Зависимости ---
+node_modules/
+
+# --- Окружение и секреты ---
+.env
+.env.*
+*.key
+*.pem
+hikcentral-config.json
+
+# --- IDE / ОС ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# --- Логи ---
+*.log
+
+# --- Временные файлы и бэкапы ---
+*.bak
+*.tmp
+tmp_*/
+tmp_*
+
+# --- Артефакты отладки и генерации ---
+*.lines.txt
+app_line*.txt
+simple-test-output.json
+
+# --- Скриншоты и сгенерированные изображения (кроме ассетов в img/) ---
+*.png
+!img/
+!img/*.png
+!img/**/*.png
+
+# --- Одноразовые тестовые/отладочные скрипты ---
+*test*.js
+headless-*.js
