@@ -69,3 +69,69 @@ export interface AuthResponse {
   access_token: string;
   user: User;
 }
+
+export interface TimesheetSettings {
+  id: string;
+  year: number;
+  month: number;
+  branchId?: string;
+  workDays: number;
+  weekStart: string;
+  schedule: Record<string, unknown>;
+  transfers: unknown[];
+  holidays: unknown[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScheduleDay {
+  isWorking: boolean;
+  hours: number;
+}
+
+export interface TimesheetRecord {
+  id: string;
+  personId: string;
+  date: string;
+  hours?: number;
+  type?: string;
+  comment?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimesheetRecordDetails {
+  arrival?: string;
+  departure?: string;
+  breaks: { start: string; end: string; reason?: string }[];
+  note?: string;
+}
+
+export interface HikCentralPerson {
+  personId: string;
+  cardNo: string;
+  personName: string;
+  department: string;
+  photo: string;
+}
+
+export interface HikCentralEvent {
+  personName: string;
+  personId: string;
+  cardNo: string;
+  date: string;
+  time: string;
+  direction: string;
+  deviceName: string;
+}
+
+export interface HikCentralTimesheetRecord {
+  personId: string;
+  cardNo: string;
+  personName: string;
+  date: string;
+  arrival: string;
+  departure: string;
+  breaks: { start: string; end: string; reason: string }[];
+  source: string;
+}

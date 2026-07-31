@@ -32,6 +32,7 @@ export interface HikCentralEvent {
   cardNo: string;
   date: string;
   time: string;
+  eventTime?: string;
   direction: string;
   deviceName: string;
 }
@@ -113,6 +114,7 @@ export class HikcentralService {
           cardNo: p.card,
           date: dateStr,
           time: `${String(baseHour).padStart(2, '0')}:00:00`,
+          eventTime: `${dateStr}T${String(baseHour).padStart(2, '0')}:00:00`,
           direction: 'entry',
           deviceName: 'Турникет №1',
         });
@@ -122,6 +124,7 @@ export class HikcentralService {
           cardNo: p.card,
           date: dateStr,
           time: `${String(baseHour + 9).padStart(2, '0')}:00:00`,
+          eventTime: `${dateStr}T${String(baseHour + 9).padStart(2, '0')}:00:00`,
           direction: 'exit',
           deviceName: 'Турникет №1',
         });

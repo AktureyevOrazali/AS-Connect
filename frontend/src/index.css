@@ -1570,6 +1570,79 @@ details.report-details .table-wrap {
   resize: vertical;
 }
 
+.ts-schedule-grid {
+  display: grid;
+  grid-template-columns: 140px 100px 120px;
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.ts-schedule-head,
+.ts-schedule-row > div {
+  padding: 12px 14px;
+  background: #fff;
+}
+
+.ts-schedule-head {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.ts-schedule-row {
+  display: contents;
+}
+
+.ts-schedule-day {
+  font-weight: 600;
+}
+
+.ts-schedule-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ts-schedule-check input {
+  min-height: auto;
+  width: 18px;
+  height: 18px;
+}
+
+.ts-schedule-hours input {
+  width: 80px;
+  padding: 8px 10px;
+  min-height: auto;
+}
+
+.ts-schedule-total {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.holiday-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.holiday-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
 .detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
