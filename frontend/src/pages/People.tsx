@@ -13,11 +13,23 @@ export function PeoplePage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<Person | null>(null);
-  const [form, setForm] = useState<CreatePersonDto>({ name: '', iin: '', position: '', cardNumber: '', branchId: '', departmentId: '', portal: false });
+  const [form, setForm] = useState<CreatePersonDto>({
+    name: '',
+    iin: '',
+    position: '',
+    cardNumber: '',
+    branchId: '',
+    departmentId: '',
+    portal: false,
+  });
 
   const fetchItems = async () => {
     try {
-      const [data, b, d] = await Promise.all([peopleApi.getAll(), branchesApi.getAll(), departmentsApi.getAll()]);
+      const [data, b, d] = await Promise.all([
+        peopleApi.getAll(),
+        branchesApi.getAll(),
+        departmentsApi.getAll(),
+      ]);
       setItems(data);
       setBranches(b);
       setDepartments(d);
@@ -26,17 +38,35 @@ export function PeoplePage() {
     }
   };
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => {
+    fetchItems();
+  }, []);
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ name: '', iin: '', position: '', cardNumber: '', branchId: branches[0]?.id || '', departmentId: '', portal: false });
+    setForm({
+      name: '',
+      iin: '',
+      position: '',
+      cardNumber: '',
+      branchId: branches[0]?.id || '',
+      departmentId: '',
+      portal: false,
+    });
     setIsModalOpen(true);
   };
 
   const openEdit = (item: Person) => {
     setEditing(item);
-    setForm({ name: item.name, iin: item.iin || '', position: item.position || '', cardNumber: item.cardNumber || '', branchId: item.branchId, departmentId: item.departmentId || '', portal: item.portal });
+    setForm({
+      name: item.name,
+      iin: item.iin || '',
+      position: item.position || '',
+      cardNumber: item.cardNumber || '',
+      branchId: item.branchId,
+      departmentId: item.departmentId || '',
+      portal: item.portal,
+    });
     setIsModalOpen(true);
   };
 
@@ -56,58 +86,197 @@ export function PeoplePage() {
 
   const filteredDepartments = departments.filter((d) => d.branchId === form.branchId);
 
-  if (loading) return <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading) {
+    return (
+      <div className="empty">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Сотрудники</h1>
-        <button onClick={openCreate} className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors"><Plus size={18} />Добавить</button>
+      <div className="page-head">
+        <div>
+          <h2>Физические лица и пользователи</h2>
+          <p>ФИО используется как логин; пароль и роль задаются индивидуально</p>
+        </div>
+        <div className="actions">
+          <button type="button" className="btn btn-success">
+            Загрузить из СКУД
+          </button>
+          <button type="button" onClick={openCreate} className="btn btn-primary">
+            <Plus size={16} />
+            Создать
+          </button>
+        </div>
       </div>
-      <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-slate-50"><tr><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">ФИО</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Должность</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Филиал</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Отдел</th><th className="text-right px-4 py-3 text-sm font-medium text-slate-700">Действия</th></tr></thead>
-          <tbody className="divide-y">
-            {items.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3">{item.name}</td>
-                <td className="px-4 py-3 text-slate-600">{item.position || '—'}</td>
-                <td className="px-4 py-3 text-slate-600">{item.branch?.name || '—'}</td>
-                <td className="px-4 py-3 text-slate-600">{item.department?.name || '—'}</td>
-                <td className="px-4 py-3 text-right">
-                  <button onClick={() => openEdit(item)} className="text-slate-600 hover:text-primary mr-3"><Pencil size={18} /></button>
-                  <button onClick={() => handleDelete(item.id)} className="text-slate-600 hover:text-danger"><Trash2 size={18} /></button>
-                </td>
-              </tr>
+
+      <div className="card">
+        <div className="toolbar">
+          <input placeholder="ФИО, ИИН, должность" />
+          <select>
+            <option value="">Все филиалы</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
             ))}
-          </tbody>
-        </table>
-        {items.length === 0 && <div className="p-8 text-center text-slate-500">Нет сотрудников</div>}
+          </select>
+          <select>
+            <option value="">Все организации</option>
+          </select>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ФИО / логин</th>
+                <th>ИИН</th>
+                <th>№ карты</th>
+                <th>Филиал</th>
+                <th>Подразделение</th>
+                <th>Должность</th>
+                <th>Роль</th>
+                <th>Доступ</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.name}</td>
+                  <td>{item.iin || '—'}</td>
+                  <td>{item.cardNumber || '—'}</td>
+                  <td>{item.branch?.name || '—'}</td>
+                  <td>{item.department?.name || '—'}</td>
+                  <td>{item.position || '—'}</td>
+                  <td>—</td>
+                  <td>{item.portal ? 'Да' : 'Нет'}</td>
+                  <td>
+                    <button
+                      onClick={() => openEdit(item)}
+                      className="btn btn-light btn-sm"
+                      style={{ marginRight: 8 }}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="btn btn-danger btn-sm"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {items.length === 0 && (
+                <tr>
+                  <td colSpan={9}>
+                    <div className="empty">Нет сотрудников</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Изменить сотрудника' : 'Новый сотрудник'}>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">ФИО</label><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">ИИН</label><input type="text" value={form.iin} onChange={(e) => setForm({ ...form, iin: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">Должность</label><input type="text" value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">№ карты СКУД</label><input type="text" value={form.cardNumber} onChange={(e) => setForm({ ...form, cardNumber: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" /></div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Филиал</label>
-            <select value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value, departmentId: '' })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required>
-              <option value="">Выберите</option>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-            </select>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editing ? 'Изменить сотрудника' : 'Новое физическое лицо / пользователь'}
+      >
+        <form onSubmit={handleSubmit}>
+          <div className="form-grid">
+            <div className="form-group">
+              <label>ФИО — будет логином</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>ИИН</label>
+              <input
+                type="text"
+                value={form.iin}
+                onChange={(e) => setForm({ ...form, iin: e.target.value })}
+                maxLength={12}
+              />
+            </div>
+            <div className="form-group">
+              <label>Филиал</label>
+              <select
+                value={form.branchId}
+                onChange={(e) =>
+                  setForm({ ...form, branchId: e.target.value, departmentId: '' })
+                }
+                required
+              >
+                <option value="">Выберите</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Подразделение</label>
+              <select
+                value={form.departmentId}
+                onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
+              >
+                <option value="">Без отдела</option>
+                {filteredDepartments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label>Должность</label>
+              <input
+                type="text"
+                value={form.position}
+                onChange={(e) => setForm({ ...form, position: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
+              <label>№ карты СКУД</label>
+              <input
+                type="text"
+                value={form.cardNumber}
+                onChange={(e) => setForm({ ...form, cardNumber: e.target.value })}
+                placeholder="Для синхронизации с HikCentral"
+              />
+            </div>
+            <div className="form-group full">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.portal}
+                  onChange={(e) => setForm({ ...form, portal: e.target.checked })}
+                />{' '}
+                Доступ к порталу
+              </label>
+            </div>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Отдел</label>
-            <select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
-              <option value="">Без отдела</option>
-              {filteredDepartments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </div>
-          <div className="flex items-center gap-2"><input type="checkbox" id="portal" checked={form.portal} onChange={(e) => setForm({ ...form, portal: e.target.checked })} className="rounded" /><label htmlFor="portal" className="text-sm text-slate-700">Доступ к порталу</label></div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Отмена</button>
-            <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">Сохранить</button>
+          <div className="modal-foot" style={{ margin: '18px -24px -24px' }}>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="btn btn-light"
+            >
+              Отмена
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Сохранить
+            </button>
           </div>
         </form>
       </Modal>

@@ -12,10 +12,16 @@ export function CatalogPage() {
   const [form, setForm] = useState<CreateCatalogItemDto>({ code: '', name: '', group: '', limit: 0 });
 
   const fetchItems = async () => {
-    try { setItems(await catalogApi.getAll()); } finally { setLoading(false); }
+    try {
+      setItems(await catalogApi.getAll());
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useEffect(() => { fetchItems(); }, []);
+  useEffect(() => {
+    fetchItems();
+  }, []);
 
   const openCreate = () => {
     setEditing(null);
@@ -43,43 +49,136 @@ export function CatalogPage() {
     fetchItems();
   };
 
-  if (loading) return <div className="flex justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>;
+  if (loading) {
+    return (
+      <div className="empty">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+      </div>
+    );
+  }
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Справочник номенклатуры</h1>
-        <button onClick={openCreate} className="flex items-center gap-2 bg-primary text-white px-4 py-2 rounded-lg hover:bg-primary-dark transition-colors"><Plus size={18} />Добавить</button>
+      <div className="page-head">
+        <div>
+          <h2>Номенклатура</h2>
+          <p>Виды и группы расходов</p>
+        </div>
+        <button type="button" onClick={openCreate} className="btn btn-primary">
+          <Plus size={16} />
+          Добавить
+        </button>
       </div>
-      <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-slate-50"><tr><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Код</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Группа</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Название</th><th className="text-left px-4 py-3 text-sm font-medium text-slate-700">Лимит</th><th className="text-right px-4 py-3 text-sm font-medium text-slate-700">Действия</th></tr></thead>
-          <tbody className="divide-y">
-            {items.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-50">
-                <td className="px-4 py-3">{item.code}</td>
-                <td className="px-4 py-3 text-slate-600">{item.group || '—'}</td>
-                <td className="px-4 py-3">{item.name}</td>
-                <td className="px-4 py-3 text-slate-600">{item.limit.toLocaleString('ru-KZ')}</td>
-                <td className="px-4 py-3 text-right">
-                  <button onClick={() => openEdit(item)} className="text-slate-600 hover:text-primary mr-3"><Pencil size={18} /></button>
-                  <button onClick={() => handleDelete(item.id)} className="text-slate-600 hover:text-danger"><Trash2 size={18} /></button>
-                </td>
+
+      <div className="card">
+        <div className="toolbar">
+          <input placeholder="Код или наименование" />
+          <select>
+            <option value="">Все группы</option>
+          </select>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Код</th>
+                <th>Группа</th>
+                <th>Наименование</th>
+                <th>Лимит</th>
+                <th>Активна</th>
+                <th></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {items.length === 0 && <div className="p-8 text-center text-slate-500">Нет номенклатуры</div>}
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td>{item.code}</td>
+                  <td>{item.group || '—'}</td>
+                  <td>{item.name}</td>
+                  <td>{item.limit.toLocaleString('ru-KZ')}</td>
+                  <td>Да</td>
+                  <td>
+                    <button
+                      onClick={() => openEdit(item)}
+                      className="btn btn-light btn-sm"
+                      style={{ marginRight: 8 }}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(item.id)}
+                      className="btn btn-danger btn-sm"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {items.length === 0 && (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty">Нет номенклатуры</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editing ? 'Изменить номенклатуру' : 'Новая номенклатура'}>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">Код</label><input type="text" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">Группа</label><input type="text" value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">Название</label><input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" required /></div>
-          <div><label className="block text-sm font-medium text-slate-700 mb-1">Лимит</label><input type="number" value={form.limit} onChange={(e) => setForm({ ...form, limit: Number(e.target.value) })} className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" /></div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-slate-600 hover:bg-slate-100 rounded-lg">Отмена</button>
-            <button type="submit" className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark">Сохранить</button>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editing ? 'Изменить номенклатуру' : 'Новая номенклатура'}
+      >
+        <form onSubmit={handleSubmit}>
+          <div className="form-grid">
+            <div className="form-group">
+              <label>Код</label>
+              <input
+                type="text"
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Группа</label>
+              <input
+                type="text"
+                value={form.group}
+                onChange={(e) => setForm({ ...form, group: e.target.value })}
+              />
+            </div>
+            <div className="form-group full">
+              <label>Наименование</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label>Лимит</label>
+              <input
+                type="number"
+                value={form.limit}
+                onChange={(e) => setForm({ ...form, limit: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+          <div className="modal-foot" style={{ margin: '18px -24px -24px' }}>
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="btn btn-light"
+            >
+              Отмена
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Сохранить
+            </button>
           </div>
         </form>
       </Modal>

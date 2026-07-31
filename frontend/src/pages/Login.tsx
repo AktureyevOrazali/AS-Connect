@@ -27,47 +27,84 @@ export function LoginPage() {
     }
   };
 
+  const fillDemo = () => {
+    setEmail('admin@azia.local');
+    setPassword('admin123');
+  };
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center mb-2">Азия Портал</h1>
-        <p className="text-slate-500 text-center mb-6">Вход в систему</p>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 text-red-600 rounded-lg text-sm">{error}</div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
+    <div className="login-screen">
+      <div className="login-card">
+        <section className="login-info">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-            />
+            <div className="login-logo">
+              <img src="/img/logo.png" alt="AS-Connect" className="login-logo-img" />
+            </div>
+            <h1>Единое пространство компании</h1>
+            <p>
+              Служебные документы, расходы, сотрудники, филиалы и отчеты с разграничением
+              доступа по должностям.
+            </p>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Пароль</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-            />
+          <div className="benefits">
+            <div className="benefit">
+              <i>✓</i>
+              <span>Менеджер и директор филиала видят только свой филиал.</span>
+            </div>
+            <div className="benefit">
+              <i>✓</i>
+              <span>Заместитель директора и директор контролируют всю компанию.</span>
+            </div>
+            <div className="benefit">
+              <i>✓</i>
+              <span>Каждое действие сохраняется в журнале.</span>
+            </div>
           </div>
+        </section>
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-primary text-white py-2 rounded-lg hover:bg-primary-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isLoading ? 'Вход...' : 'Войти'}
-          </button>
-        </form>
+        <section className="login-form">
+          <h2>Вход в систему</h2>
+          <p>Логином является email пользователя.</p>
+
+          <form onSubmit={handleSubmit}>
+            <div className="form-field">
+              <label htmlFor="loginEmail">Email</label>
+              <input
+                id="loginEmail"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+                required
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="loginPassword">Пароль</label>
+              <input
+                id="loginPassword"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+            <button type="submit" className="btn btn-primary" disabled={isLoading}>
+              {isLoading ? 'Вход...' : 'Войти'}
+            </button>
+            {error && <div className="login-error">{error}</div>}
+          </form>
+
+          <div className="demo-box">
+            <b>Демо-доступ</b>
+            <div className="demo-grid">
+              <button type="button" className="demo-user" onClick={fillDemo}>
+                <strong>admin@azia.local</strong>
+                <span>пароль: admin123</span>
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   );
