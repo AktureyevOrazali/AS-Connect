@@ -16,6 +16,7 @@ import { NewsModule } from './news/news.module';
 import { GlobalTasksModule } from './global-tasks/global-tasks.module';
 import { AuditModule } from './audit/audit.module';
 import { TimesheetModule } from './timesheet/timesheet.module';
+import { VacationsModule } from './vacations/vacations.module';
 import { HikcentralModule } from './hikcentral/hikcentral.module';
 
 @Module({
@@ -35,6 +36,7 @@ import { HikcentralModule } from './hikcentral/hikcentral.module';
     GlobalTasksModule,
     AuditModule,
     TimesheetModule,
+    VacationsModule,
     HikcentralModule,
   ],
   controllers: [AppController],

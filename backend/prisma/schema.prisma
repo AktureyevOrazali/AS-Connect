@@ -67,6 +67,7 @@ model Branch {
   people      Person[]
   documents   Document[]
   meetings    Meeting[]
+  vacations   Vacation[]
 }
 
 model Department {
@@ -102,6 +103,7 @@ model Person {
   user User?
 
   documents    Document[]
+  vacations    Vacation[]
   dossier      Dossier?
   qualifications PersonQualification[]
 }
@@ -190,7 +192,9 @@ model Vacation {
   id        String   @id @default(uuid())
   legacyId  String?
   personId  String
+  person    Person   @relation(fields: [personId], references: [id])
   branchId  String
+  branch    Branch   @relation(fields: [branchId], references: [id])
   startDate DateTime
   endDate   DateTime
   status    String   @default("Запланирован")
