@@ -1,66 +1,94 @@
-# QyzmetFlow — Внутренний портал
+# Азия Портал
 
-Внутренний корпоративный портал (SPA на чистом HTML/CSS/JS, без внешних зависимостей).
+Полноценная клиент-серверная архитектура внутреннего портала.
 
-## Разделы портала
-- **Главная** — дашборд, новости, глобальные задачи
-- **Служебные документы** — письма, авансовые отчёты, заявления на отпуск (маршруты согласования)
-- **Командировки** — подробные командировки с workflow утверждения
-- **График отпусков**
-- **HR и оплата труда** — кадровые изменения
-- **Физические лица**, **Номенклатура**, **Филиалы** — справочники
-- **Сводные отчеты** — с выгрузкой в CSV
-- **Журнал действий** — аудит
+## Стек
 
-## Структура проекта
+- **Бэкенд**: NestJS + Prisma ORM + PostgreSQL
+- **Фронтенд**: React 19 + TypeScript + Vite + TailwindCSS
+- **Авторизация**: JWT (Passport)
+- **База данных**: PostgreSQL 16
+
+## Структура
+
 ```
 azia-service-portal/
-├── index.html        — разметка портала
-├── css/
-│   └── style.css     — все стили
-├── js/
-│   ├── app.js        — данные, роли, рендер, обработчики
-│   └── extend.js     — расширение v7 (новости, задачи, HR, командировки)
-├── .vscode/          — настройки VS Code (Live Server)
-├── start.bat         — запуск локального сервера через browser-sync
-├── open-port.ps1     — разрешение порта 8000 в Windows Firewall
-└── README.md
+├── backend/       # NestJS API
+├── frontend/    # React SPA
+└── legacy/        # Старый сайт (для справки и миграции)
 ```
 
-## Запуск в VS Code
-1. Откройте папку проекта: **File → Open Folder…**
-2. Установите рекомендованное расширение **Live Server** (VS Code предложит само).
-3. Правый клик по `index.html` → **Open with Live Server**
-   (или просто откройте `index.html` двойным кликом — сборка не требуется).
+## Подготовка
 
-## Доступ с другого компьютера в сети
-В проекте нет отдельного backend — портал работает как статическое SPA.  
-Чтобы открыть его с другого ПК в той же локальной сети:
+### 1. PostgreSQL
 
-1. На компьютере-источнике запустите сервер:
-   ```bat
-   start.bat
+Установлен PostgreSQL 16. База данных и пользователь созданы:
+
+- БД: `azia_service_portal`
+- Пользователь: `azia_user`
+- Пароль: `azia_password`
+
+### 2. Бэкенд
+
+```bash
+cd backend
+cp .env.example .env  # если нужно
+npm install
+npx prisma generate
+npx prisma migrate dev
+npm run start:dev
+```
+
+По умолчанию сервер запускается на `http://localhost:3000`.
+
+Администратор создаётся автоматически при первом запуске:
+
+- Email: `admin@azia.local`
+- Пароль: `admin123`
+
+### 3. Фронтенд
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Откройте `http://localhost:5173`.
+
+## Миграция данных из localStorage
+
+1. Откройте `legacy/index.html` в браузере.
+2. В консоли выполните:
+   ```js
+   const data = localStorage.getItem('aziaPortalV6');
+   const blob = new Blob([data], { type: 'application/json' });
+   const url = URL.createObjectURL(blob);
+   const a = document.createElement('a');
+   a.href = url;
+   a.download = 'azia-portal-export.json';
+   a.click();
    ```
-   По умолчанию browser-sync слушает порт **8000** на всех сетевых интерфейсах.
-2. Разрешите входящие подключения на порт 8000 в Windows Firewall.
-   Откройте PowerShell от имени администратора и выполните:
-   ```powershell
-   .\open-port.ps1
+3. Сохраните файл и запустите:
+   ```bash
+   cd backend
+   npx ts-node scripts/migrate-localstorage.ts /path/to/azia-portal-export.json
    ```
-   (Если скрипты запрещены политикой, сначала выполните: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`.)
-3. На другом компьютере откройте браузер по адресу:
-   ```
-   http://<IP-адрес-источника>:8000
-   ```
-   Например: `http://192.168.15.94:8000`. IP-адрес можно узнать командой `ipconfig`.
 
-> Если порт всё равно недоступен — проверьте, не блокирует ли его антивирус или корпоративный firewall, и убедитесь, что оба компьютера находятся в одной сети.
+## Переменные окружения
 
-## Демо-доступ
-На экране входа есть кнопки демо-пользователей (директор, заместитель,
-директор филиала, менеджер, бухгалтерия, HR). Пароли подставляются автоматически.
+### backend/.env
 
-## Роли и маршруты согласования
-Роли: Директор → Заместитель директора → Директор филиала → Менеджер филиала → Бухгалтерия → HR.
-Документы проходят цепочку: Создано → Подписано директором филиала →
-Согласовано заместителем директора → Подписано директором.
+```
+DATABASE_URL="postgresql://azia_user:azia_password@127.0.0.1:5432/azia_service_portal?schema=public"
+JWT_SECRET="your-secret-key"
+JWT_EXPIRES_IN="7d"
+PORT=3000
+ADMIN_EMAIL="admin@azia.local"
+ADMIN_PASSWORD="admin123"
+```
+
+## Разработка
+
+- Бэкенд: `npm run start:dev`
+- Фронтенд: `npm run dev`

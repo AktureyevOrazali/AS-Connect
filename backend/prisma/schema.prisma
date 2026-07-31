@@ -1,0 +1,316 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  DIRECTOR
+  DEPUTY
+  BRANCH_DIRECTOR
+  MANAGER
+  ACCOUNTING
+  HR
+  NONE
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      UserRole @default(NONE)
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  personId String? @unique
+  person   Person? @relation(fields: [personId], references: [id])
+
+  documents       Document[]
+  auditLogs       AuditLog[]
+  meetingsChair   Meeting[] @relation("MeetingChair")
+  meetingsSecretary Meeting[] @relation("MeetingSecretary")
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  name      String
+  bin       String?
+  city      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branches Branch[]
+}
+
+model Branch {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  name      String
+  city      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parentId String?
+  parent   Branch?  @relation("BranchHierarchy", fields: [parentId], references: [id])
+  children Branch[] @relation("BranchHierarchy")
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  departments Department[]
+  people      Person[]
+  documents   Document[]
+  meetings    Meeting[]
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  people Person[]
+}
+
+model Person {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  name      String
+  iin       String?
+  position  String?
+  cardNumber String?
+  portal    Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+
+  user User?
+
+  documents    Document[]
+  dossier      Dossier?
+  qualifications PersonQualification[]
+}
+
+model Dossier {
+  id        String   @id @default(uuid())
+  personId  String   @unique
+  person    Person   @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  totalExp   Int?
+  companyExp Int?
+  birthDate  String?
+  birthPlace String?
+  citizenship String?
+  marital    String?
+  address    String?
+  phone      String?
+  email      String?
+  about      String?
+  skills     String?
+  notes      String?
+
+  languages      Json? @default("[]")
+  workExperience Json? @default("[]")
+  education      Json? @default("[]")
+  certificates   Json? @default("[]")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CatalogItem {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  code      String
+  name      String
+  group     String?
+  limit     Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum DocumentType {
+  LETTER
+  ADVANCE
+  LEAVE
+  TRIP
+  HR_CHANGE
+}
+
+model Document {
+  id        String       @id @default(uuid())
+  legacyId  String?
+  type      DocumentType
+  number    String?
+  date      DateTime?
+  status    String       @default("Создано")
+  stage     Int          @default(0)
+  rejected  Boolean      @default(false)
+
+  subject   String?
+  amount    Float?
+  used      Float?
+  startDate DateTime?
+  endDate   DateTime?
+  destination String?
+  comment   String?
+
+  data       Json? @default("{}")
+  signatures Json? @default("[]")
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  personId String
+  person   Person @relation(fields: [personId], references: [id])
+
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Vacation {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  personId  String
+  branchId  String
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("Запланирован")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Meeting {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  number    String
+  date      DateTime
+  place     String
+  subject   String
+  status    String   @default("Черновик")
+  participants String[]
+  agenda    Json?    @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branchId String
+  branch   Branch @relation(fields: [branchId], references: [id])
+
+  chairId String
+  chair   User   @relation("MeetingChair", fields: [chairId], references: [id])
+
+  secretaryId String
+  secretary   User   @relation("MeetingSecretary", fields: [secretaryId], references: [id])
+}
+
+model News {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  title     String
+  date      DateTime
+  type      String
+  text      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GlobalTask {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  title     String
+  dueDate   DateTime?
+  priority  String
+  owners    String
+  text      String
+  status    String   @default("В работе")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  date      DateTime @default(now())
+  role      String
+  type      String
+  object    String
+  action    String
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  branchId String?
+}
+
+model QualificationStage {
+  id        String   @id @default(uuid())
+  legacyId  String?
+  title     String
+  subtitle  String?
+  level     Int
+  icon      String?
+  color     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  qualifications PersonQualification[]
+}
+
+model PersonQualification {
+  id        String   @id @default(uuid())
+  personId  String
+  person    Person   @relation(fields: [personId], references: [id])
+
+  stageId String
+  stage   QualificationStage @relation(fields: [stageId], references: [id])
+
+  completedAt DateTime?
+  notes       String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([personId, stageId])
+}
+
+model TimesheetSettings {
+  id        String   @id @default(uuid())
+  year      Int
+  month     Int
+  branchId  String?
+  workDays  Int      @default(5)
+  weekStart String   @default("Mon")
+  schedule  Json     @default("{}")
+  transfers Json     @default("[]")
+  holidays  Json     @default("[]")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TimesheetRecord {
+  id        String   @id @default(uuid())
+  personId  String
+  date      DateTime
+  hours     Float?
+  type      String?
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

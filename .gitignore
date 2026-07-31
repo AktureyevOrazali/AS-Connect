@@ -25,6 +25,11 @@ Thumbs.db
 tmp_*/
 tmp_*
 
+# --- Сборки ---
+dist/
+backend/dist/
+frontend/dist/
+
 # --- Артефакты отладки и генерации ---
 *.lines.txt
 app_line*.txt
