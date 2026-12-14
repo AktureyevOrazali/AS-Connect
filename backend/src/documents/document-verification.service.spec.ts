@@ -6,6 +6,7 @@ import request from 'supertest';
 import { PrismaService } from '../prisma/prisma.service';
 import { DocumentVerificationController } from './document-verification.controller';
 import { DocumentVerificationService } from './document-verification.service';
+import { testSignatureSerial } from './test-signature';
 
 describe('Public document verification', () => {
   const id = '6872528e-a577-48d1-822f-86b05d3255cc';
@@ -102,6 +103,17 @@ describe('Public document verification', () => {
         .set('Authorization', `Bearer ${token}`)
         .expect(404);
     }
+  });
+
+  it('marks simulated signatures without returning the test certificate identifier', async () => {
+    findFirst.mockResolvedValueOnce({
+      signing: { hash, signerName: 'Тестовый автор', verifiedAt: date, serialNumber: testSignatureSerial },
+      approvalSteps: [{ hash, signerName: 'Тестовый автор', signedAt: date, serialNumber: testSignatureSerial }],
+    });
+    await request(server)
+      .get(path)
+      .set('Authorization', `Bearer ${service.token(id, hash)}`)
+      .expect(200, [{ name: 'Тестовый автор', verifiedAt: date.toISOString(), status: 'simulated' }]);
   });
 
   it('rejects unavailable and unsigned versions', async () => {

@@ -3,6 +3,8 @@ import { NotificationToasts } from './bencho/NotificationToasts';
 import { DeviceAlertEvents } from './DeviceAlertEvents';
 import { useDeviceAlerts } from '../store/deviceAlerts';
 import { EmployeeWelcome } from './EmployeeWelcome';
+import { PortalTour, type PortalTourStep } from './PortalTour';
+import { CircleHelp } from 'lucide-react';
 import { useFeedback } from './feedback';
 import { TableExpandControls } from './TableExpandControls';
 import { useQuery } from '@tanstack/react-query';
@@ -143,6 +145,7 @@ export function Layout({ children }: LayoutProps) {
   const unreadCount = notifications.data?.filter(item => !item.read).length || 0;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
+  const [tourOpen, setTourOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('as-connect-nav-view') === 'compact');
   const [sectionOverrides, setSectionOverrides] = useState(readSectionPreferences);
   const mobileTrigger = useRef<HTMLButtonElement>(null);
@@ -152,6 +155,15 @@ export function Layout({ children }: LayoutProps) {
   const searching = navSearch.trim().length > 0;
   const searchResults = searching ? findNavigationPages(navSearch, permissions, user?.role) : [];
   const availableSections = portalSections.map(section => ({ ...section, pages: visiblePages(section, permissions) })).filter(section => section.pages.length);
+  const tourSteps: PortalTourStep[] = [
+    { route: '/', anchor: 'notifications', title: 'Уведомления', text: 'Здесь появляются новые поручения и изменения по вашим документам. Нажмите на уведомление, чтобы перейти к нужной карточке.' },
+    { route: '/tasks?view=board', anchor: 'task-board', title: 'Доска задач', text: 'Переключитесь на доску, чтобы видеть задачи по статусам. Карточку можно открыть, чтобы прочитать поручение и обновить подзадачи.' },
+  ];
+  const availablePaths = new Set(availableSections.flatMap(section => section.pages.map(page => page.path)));
+  if (availablePaths.has('/service-docs')) tourSteps.push({ route: '/service-docs', anchor: 'new-document', title: 'Новый документ', text: 'Создайте заявление или служебный документ. После отправки маршрут покажет, у кого сейчас документ и какой этап следующий.' });
+  if (user?.personId) tourSteps.push({ route: '/my-calendar', anchor: 'calendar-month', title: 'Мой календарь', text: 'Выберите месяц, чтобы увидеть рабочие дни, подтверждённые отпуска, командировки и сроки задач.' });
+  if (availablePaths.has('/community')) tourSteps.push({ route: '/community', anchor: 'new-chat', title: 'Новый чат', text: 'Создайте личный или групповой чат. В списке также доступны каналы и официальные новости.' });
+  const startTour = () => { setMobileOpen(false); setTourOpen(true); };
   const selectDestination = () => {
     setNavSearch('');
     setMobileOpen(false);
@@ -251,14 +263,15 @@ export function Layout({ children }: LayoutProps) {
         <header className="portal-topbar">
           <SectionNavigation unreadCount={unreadCount} />
           {location.pathname === '/people' && <MagnifyingDock inline />}
-          <div className="portal-topbar-actions"><Link to="/notifications" className="portal-topbar-notifications" aria-label={`Уведомления${unreadCount ? `: ${unreadCount} непрочитанных` : ''}`} title="Уведомления"><Bell size={18} />{unreadCount > 0 && <span>{unreadCount}</span>}</Link><Link to="/profile" className="portal-topbar-profile" aria-label="Мой профиль" title={user?.name}><span className="portal-avatar">{getInitials(user?.name)}</span></Link></div>
+          <div className="portal-topbar-actions"><button type="button" className="portal-topbar-notifications" data-tour="help" aria-label="Инструкция по порталу" title="Инструкция по порталу" onClick={startTour}><CircleHelp size={18} /></button><Link to="/notifications" data-tour="notifications" className="portal-topbar-notifications" aria-label={`Уведомления${unreadCount ? `: ${unreadCount} непрочитанных` : ''}`} title="Уведомления"><Bell size={18} />{unreadCount > 0 && <span>{unreadCount}</span>}</Link><Link to="/profile" className="portal-topbar-profile" aria-label="Мой профиль" title={user?.name}><span className="portal-avatar">{getInitials(user?.name)}</span></Link></div>
         </header>
         <section id="portal-content" tabIndex={-1} className="content"><div ref={pageContent} className="section-page-content">{children}</div></section>
       </main>
       {location.pathname !== '/people' && <MagnifyingDock />}
       <NotificationToasts key={user?.id} items={notifications.data} onNavigate={navigate} />
       {user && <DeviceAlertEvents key={user.id} userId={user.id} items={notifications.data} navigate={navigate} />}
-      <EmployeeWelcome key={`welcome-${user?.id}`} />
+      <EmployeeWelcome key={`welcome-${user?.id}`} onStartTour={startTour} />
+      {tourOpen && <PortalTour steps={tourSteps} onClose={() => setTourOpen(false)} />}
       <TableExpandControls />
       <Suspense fallback={null}><GlobalCommunityCalls /></Suspense>
     </div>

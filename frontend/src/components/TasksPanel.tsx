@@ -439,7 +439,7 @@ export function TasksPanel({ compact = false }: { compact?: boolean }) {
         <label className="tracker-search"><Search size={17} aria-hidden="true" /><input type="search" aria-label="Найти задачу" placeholder="Найти задачу" value={search} onChange={e => setSearch(e.target.value)} /></label>
         <div className="tracker-view" role="group" aria-label="Вид задач">
           <button type="button" aria-pressed={!board} onClick={() => selectView(false)}><ClipboardList size={16} aria-hidden="true" />Список</button>
-          <button type="button" aria-pressed={board} onClick={() => selectView(true)}><Layers size={16} aria-hidden="true" />Доска</button>
+          <button type="button" data-tour="task-board" aria-pressed={board} onClick={() => selectView(true)}><Layers size={16} aria-hidden="true" />Доска</button>
         </div>
         {board && <button type="button" className="btn btn-light tracker-columns-button" disabled={busy || taskBoard.isPending || taskBoard.isError} onClick={() => setColumnsOpen(true)}><Settings size={16} /> Настроить столбцы</button>}
       </div>}

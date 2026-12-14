@@ -17,7 +17,7 @@ export function DocumentVerificationPage() {
   </main>;
 }
 
-type VerifiedSigner = { name: string; verifiedAt: string; status: 'verified' };
+type VerifiedSigner = { name: string; verifiedAt: string; status: 'verified' | 'simulated' };
 
 function VerificationResult({ id, token }: { id: string; token: string }) {
   const query = useQuery({
@@ -43,11 +43,14 @@ function VerificationResult({ id, token }: { id: string; token: string }) {
     return <><p role="alert">Не удалось загрузить сведения о подписях.</p><button type="button" className="btn btn-light" onClick={() => void query.refetch()}>Повторить</button></>;
   }
   if (!query.data?.length) return <p role="status">Подписи по этой ссылке недоступны. Запросите актуальную копию у отправителя.</p>;
-  return <ul className="verification-signers">
+  return <>
+    {query.data.some(signer => signer.status === 'simulated') && <p role="status"><strong>Тестовый документ.</strong> Записи с пометкой «Имитация подписи» предназначены для проверки маршрута.</p>}
+    <ul className="verification-signers">
     {query.data.map((signer, index) => <li key={`${signer.name}-${signer.verifiedAt}-${index}`}>
       <strong>{signer.name}</strong>
-      <span>Проверено {workflowDateTime(signer.verifiedAt)}</span>
-      {signer.status === 'verified' && <span>ЭЦП проверена</span>}
+      <span>{signer.status === 'simulated' ? 'Тестовая отметка' : 'Проверено'} {workflowDateTime(signer.verifiedAt)}</span>
+      <span>{signer.status === 'simulated' ? 'Имитация подписи' : 'ЭЦП проверена'}</span>
     </li>)}
-  </ul>;
+    </ul>
+  </>;
 }

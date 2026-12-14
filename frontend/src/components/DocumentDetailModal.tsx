@@ -1,6 +1,7 @@
 import { Download as ActionDownloadIcon, Pencil as ActionPencilIcon, Upload as ActionUploadIcon, X as ActionXIcon } from '../icons';
 import { ActionButton } from './ActionButton';
 import { documentTitle } from '../utils/documentSubjects';
+import { isTestSignature } from '../utils/documentVerification';
 import { DocumentApprovalProgress } from './DocumentApprovalProgress';
 import { documentProgress, workflowDateTime } from '../utils/documentProgress';
 import { DialogShell } from './DialogShell';
@@ -473,7 +474,7 @@ function DocumentDetailContent({
 
         <section className="document-audit" aria-label="Согласование и подписи">
           <DocumentApprovalProgress document={doc} />
-          {doc.signing?.verifiedAt && <details className="document-disclosure"><summary>Электронная подпись · {formatDate(doc.signing.verifiedAt)}</summary><section className="signature-stamp"><CheckCircle2 size={18} aria-hidden="true" /><div className="signature-stamp-content"><div className="signature-stamp-main"><b>Подписано ЭЦП</b><span>{workflowDateTime(doc.signing.verifiedAt)}</span></div><strong>{doc.signing.signerName}</strong><small>Сертификат: {doc.signing.serialNumber || '—'}</small><small>SHA-256: {doc.signing.hash}</small></div></section></details>}
+          {doc.signing?.verifiedAt && <details className="document-disclosure"><summary>{isTestSignature(doc.signing.serialNumber) ? 'Имитация подписи' : 'Электронная подпись'} · {formatDate(doc.signing.verifiedAt)}</summary><section className="signature-stamp"><CheckCircle2 size={18} aria-hidden="true" /><div className="signature-stamp-content"><div className="signature-stamp-main"><b>{isTestSignature(doc.signing.serialNumber) ? 'Имитация подписи' : 'Подписано ЭЦП'}</b><span>{workflowDateTime(doc.signing.verifiedAt)}</span></div><strong>{doc.signing.signerName}</strong>{!isTestSignature(doc.signing.serialNumber) && <small>Сертификат: {doc.signing.serialNumber || '—'}</small>}<small>SHA-256: {doc.signing.hash}</small></div></section></details>}
           {!doc.signing?.verifiedAt && doc.signedAt && <p className="document-signing-date">Подписан: {workflowDateTime(doc.signedAt)}</p>}
         </section>
 
@@ -613,7 +614,7 @@ function DocumentDetailContent({
             )}
           </div>
         )}
-        {payload?.cms && (
+        {payload?.cms && !isTestSignature(doc.signing?.serialNumber) && (
           <details className="document-disclosure"><summary>Файлы электронной подписи</summary><div className="workflow-proof">
             <button
               className="link"

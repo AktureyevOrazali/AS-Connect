@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { testSignatureSerial } from './test-signature';
 
 @Injectable()
 export class DocumentVerificationService {
@@ -31,11 +32,11 @@ export class DocumentVerificationService {
         status: { notIn: ['Создано', 'Черновик', 'Отклонено', 'Отказано'] },
       },
       select: {
-        signing: { select: { hash: true, signerName: true, verifiedAt: true } },
+        signing: { select: { hash: true, signerName: true, verifiedAt: true, serialNumber: true } },
         approvalSteps: {
           where: { state: 'signed' },
           orderBy: { position: 'asc' },
-          select: { hash: true, signerName: true, signedAt: true },
+          select: { hash: true, signerName: true, signedAt: true, serialNumber: true },
         },
       },
     });
@@ -50,9 +51,9 @@ export class DocumentVerificationService {
       throw unavailable();
 
     const signers = doc.approvalSteps.flatMap(
-      ({ hash, signerName, signedAt }) =>
+      ({ hash, signerName, signedAt, serialNumber }) =>
         hash === final.hash && signerName && signedAt
-          ? [{ name: signerName, verifiedAt: signedAt }]
+          ? [{ name: signerName, verifiedAt: signedAt, serialNumber }]
           : [],
     );
     if (
@@ -64,13 +65,14 @@ export class DocumentVerificationService {
           verifiedAt.getTime() === final.verifiedAt?.getTime(),
       )
     ) {
-      signers.push({ name: final.signerName, verifiedAt: final.verifiedAt });
+      signers.push({ name: final.signerName, verifiedAt: final.verifiedAt, serialNumber: final.serialNumber });
     }
     if (!signers.length) throw unavailable();
 
-    return signers.map((signer) => ({
-      ...signer,
-      status: 'verified' as const,
+    return signers.map(({ name, verifiedAt, serialNumber }) => ({
+      name,
+      verifiedAt,
+      status: serialNumber === testSignatureSerial ? 'simulated' as const : 'verified' as const,
     }));
   }
 }

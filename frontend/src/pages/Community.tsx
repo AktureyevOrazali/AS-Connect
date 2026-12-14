@@ -203,7 +203,7 @@ export function CommunityPage() {
   </>;
   return <div className={`cm-page${mobileConversation ? ' cm-conversation-open' : ''}`}>
     <aside className="cm-sidebar" aria-label="Новости и чаты">
-      <div className="cm-sidebar-head"><h2>Чаты</h2><button type="button" className="cm-icon cm-create-chat" title="Новый чат" aria-label="Новый чат" onClick={() => setChatDialog(true)}><Plus size={21} /></button></div>
+      <div className="cm-sidebar-head"><h2>Чаты</h2><button type="button" data-tour="new-chat" className="cm-icon cm-create-chat" title="Новый чат" aria-label="Новый чат" onClick={() => setChatDialog(true)}><Plus size={21} /></button></div>
       <div className="cm-search"><Search size={17} /><input aria-label="Поиск чатов" placeholder="Поиск" value={search} onChange={event => setSearch(event.target.value)} /></div>
       <div className="cm-chat-filters" role="group" aria-label="Фильтр чатов">{([{ id: 'all', label: 'Все' }, { id: 'chats', label: 'Чаты' }, { id: 'news', label: 'Каналы' }] as const).map(tab => <button type="button" key={tab.id} aria-pressed={filter === tab.id} onClick={() => setFilter(tab.id)}>{tab.label}</button>)}</div>
       <div className="cm-channel-list">

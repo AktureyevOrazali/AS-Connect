@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import type { Document } from '../api/documents';
 import { tripCosts, money } from './spending.ts';
 import { personnelRequestLayout } from './hrDocuments.ts';
-import { documentVerificationUrl } from './documentVerification.ts';
+import { documentVerificationUrl, isTestSignature } from './documentVerification.ts';
 
 type SigningCopy = { content: string; hash: string; verificationToken?: string };
 type Snapshot = Record<string, unknown>;
@@ -92,11 +92,12 @@ export async function buildDocumentDocx(doc: Document, signing?: SigningCopy, or
     }
   }
   if (doc.signing?.verifiedAt) {
-    body.push(paragraph('Электронная подпись', 'Heading1'));
+    const test = isTestSignature(doc.signing.serialNumber);
+    body.push(paragraph(test ? 'Имитация подписи · тестовый документ' : 'Электронная подпись', 'Heading1'));
     body.push(paragraph(`${doc.signing.signerName || 'Подписант'} · ${new Date(doc.signing.verifiedAt).toLocaleString('ru-RU', { timeZone: 'Asia/Qyzylorda' })}`));
-    body.push(paragraph(`Сертификат: ${doc.signing.serialNumber || '—'}`, 'Caption'));
+    if (!test) body.push(paragraph(`Сертификат: ${doc.signing.serialNumber || '—'}`, 'Caption'));
     body.push(paragraph(`SHA-256 оригинала: ${signing?.hash || doc.signing.hash}`, 'Caption'));
-    body.push(paragraph('Печатная копия. Электронный оригинал хранится в JSON и CMS.', 'Caption'));
+    if (!test) body.push(paragraph('Печатная копия. Электронный оригинал хранится в JSON и CMS.', 'Caption'));
   }
   const zip = new JSZip();
   const relationship = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';

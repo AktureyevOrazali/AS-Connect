@@ -2,6 +2,8 @@ import type { Document } from '../api/documents';
 
 type VerificationSnapshot = { hash: string; verificationToken?: string };
 
+export const isTestSignature = (serialNumber?: string | null) => serialNumber === 'AS-CONNECT-QA-NOT-A-CERTIFICATE';
+
 export function isVerificationTarget(id: string, token: string) {
   return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) &&
     /^[A-Za-z0-9_-]{43}$/.test(token);

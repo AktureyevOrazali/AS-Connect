@@ -4,7 +4,7 @@ import { documentTitle } from '../utils/documentSubjects';
 import './DocumentPaper.css';
 import { PersonnelRequestPaper } from './PersonnelRequestPaper';
 import { DocumentVerificationStamp } from './DocumentVerificationStamp';
-import { documentVerificationUrl } from '../utils/documentVerification';
+import { documentVerificationUrl, isTestSignature } from '../utils/documentVerification';
 
 export function DocumentPaper({ document: current, signing }: { document: Document; signing?: { content: string; hash: string; verificationToken?: string } | null }) {
   const [language, setLanguage] = useState<'ru' | 'kk'>('ru');
@@ -22,7 +22,9 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
   const kazakh = data.language === 'kk' || (bilingual && language === 'kk');
   const date = (value?: string) => value ? new Date(value).toLocaleDateString('ru-RU', { timeZone: 'Asia/Qyzylorda' }) : '—';
   const verificationUrl = documentVerificationUrl(current, signing, window.location.origin);
-  const verification = verificationUrl && <DocumentVerificationStamp url={verificationUrl} />;
+  const test = isTestSignature(doc.signing?.serialNumber);
+  const signature = doc.signing?.verifiedAt ? `${test ? 'Имитация подписи' : 'Подписано ЭЦП'}: ${doc.signing.signerName || 'подписант'} · ${date(doc.signing.verifiedAt)}` : undefined;
+  const verification = verificationUrl && <DocumentVerificationStamp url={verificationUrl} test={test} />;
   if (doc.type === 'LEAVE') return <PersonnelRequestPaper
     kind={String(data.kind || '')}
     organization={String(data.organizationName || doc.department?.organization?.name || '')}
@@ -30,7 +32,7 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
     employee={doc.person?.name || String(data.employeeName || '')}
     text={doc.comment}
     date={doc.date || doc.createdAt ? date(doc.date || doc.createdAt) : undefined}
-    signature={doc.signing?.verifiedAt ? `Подписано ЭЦП: ${doc.signing.signerName || 'подписант'} · ${date(doc.signing.verifiedAt)}` : undefined}
+    signature={signature}
     verification={verification}
   />;
   return <article className="document-paper" aria-label="Печатный вид документа">
@@ -47,7 +49,7 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
     {doc.type !== 'HR_CHANGE' && doc.amount != null && <p><b>Сумма: {Number(doc.amount).toLocaleString('ru-KZ')} ₸</b></p>}
     {!!doc.lines?.length && <table><thead><tr><th>Наименование</th><th>Сумма</th></tr></thead><tbody>{doc.lines.map(line => <tr key={line.id}><td>{line.name}</td><td>{Number(line.totalAmount ?? line.quantity * (line.unitPrice || 0)).toLocaleString('ru-KZ')} ₸</td></tr>)}</tbody></table>}
     </div></div>
-    <footer>{doc.type === 'HR_CHANGE' && <span>Дата: {date(doc.date || doc.createdAt)}</span>}<span>Подготовил(а): {doc.author?.name || '—'}</span><span>{doc.signing?.verifiedAt ? `Подписано ЭЦП: ${doc.signing.signerName || 'подписант'} · ${date(doc.signing.verifiedAt)}` : doc.type === 'HR_CHANGE' ? 'Подпись: ________________' : 'Электронные подписи — в маршруте согласования'}</span></footer>
+    <footer>{doc.type === 'HR_CHANGE' && <span>Дата: {date(doc.date || doc.createdAt)}</span>}<span>Подготовил(а): {doc.author?.name || '—'}</span><span>{signature || (doc.type === 'HR_CHANGE' ? 'Подпись: ________________' : 'Электронные подписи — в маршруте согласования')}</span></footer>
     {verification}
   </article>;
 }

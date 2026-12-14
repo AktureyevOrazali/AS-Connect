@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RequestUser } from '../auth/interfaces/request-user.interface';
 import { DocumentsService } from './documents.service';
 import { SignatureVerifierService } from './signature-verifier.service';
+import { testSignatureSerial } from './test-signature';
 import { SignDocumentDto } from './dto/workflow.dto';
 import { lockDelegations } from './approval-access';
 import { completeEmployeeAdmission } from './employee-admission';
@@ -623,7 +624,7 @@ export class DocumentWorkflowService {
           signatures: [
             ...history,
             {
-              action: 'Подписано ЭЦП',
+              action: verified.serialNumber === testSignatureSerial ? 'Тестовая отметка подписи' : 'Подписано ЭЦП',
               user: verified.signerName,
               userId: user.userId,
               ...(permission.actingFor

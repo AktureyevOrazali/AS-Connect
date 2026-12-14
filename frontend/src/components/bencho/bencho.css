@@ -35,7 +35,8 @@
 .bencho-context-legend { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
 .bencho-context-legend button { display:flex; align-items:center; gap:6px; border:1px solid var(--ui-line); background:var(--ui-soft); padding:6px 9px; border-radius:20px; font:inherit; color:var(--ui-text); font-size:12px; }
 .bencho-context-legend i { width:8px; }
-.bencho-toasts { position:fixed; right:20px; bottom:80px; width:min(350px,calc(100vw - 32px)); z-index:90; pointer-events:none; }
+.bencho-toasts { position:fixed; right:20px; bottom:80px; width:min(350px,calc(100vw - 32px)); z-index:1201; pointer-events:none; }
+#root[inert] .bencho-toasts { visibility:hidden; }
 .bencho-toast { position:absolute; bottom:0; left:0; width:100%; min-height:92px; max-height:96px; display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid var(--ui-line); border-radius:12px; background:var(--ui-panel); color:var(--ui-text); box-shadow:var(--shadow-lg); pointer-events:auto; transform-origin:bottom center; }
 .bencho-toast > svg { flex:none; margin-top:2px; color:var(--ui-primary); }
 .bencho-toast > div { flex:1; min-width:0; }

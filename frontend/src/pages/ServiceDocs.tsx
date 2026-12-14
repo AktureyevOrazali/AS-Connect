@@ -248,6 +248,7 @@ export function ServiceDocsPage() {
             <ActionButton
               icon={<Plus size={18} />}
               className="btn btn-primary"
+              data-tour="new-document"
               onClick={() => startCreate(type || undefined)}
             >
               Новый документ

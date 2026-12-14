@@ -36,7 +36,7 @@ const birthdayMessage = {
   ],
 };
 
-export function EmployeeWelcome() {
+export function EmployeeWelcome({ onStartTour }: { onStartTour?: () => void }) {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -54,7 +54,7 @@ export function EmployeeWelcome() {
   const { birthday } = data;
   const message = birthday ? birthdayMessage : welcomeMessage;
 
-  const close = async (openCommunity = false) => {
+  const close = async (destination?: 'community' | 'tour') => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -65,7 +65,8 @@ export function EmployeeWelcome() {
       client.setQueryData<typeof data>(key, (events) =>
         events && (birthday ? { ...events, birthday: null } : { ...events, welcome: false }),
       );
-      if (openCommunity) navigate("/community");
+      if (destination === 'community') navigate("/community");
+      if (destination === 'tour') onStartTour?.();
     } catch {
       setError("Не удалось сохранить закрытие окна. Попробуйте ещё раз.");
     } finally {
@@ -88,10 +89,11 @@ export function EmployeeWelcome() {
       <div className="modal-foot">
         {error && <p role="alert" className="employee-welcome-error">{error}</p>}
         {!birthday && (
-          <button type="button" className="btn btn-light" disabled={busy} onClick={() => void close(true)}>
+          <button type="button" className="btn btn-light" disabled={busy} onClick={() => void close('community')}>
             Познакомиться с коллегами
           </button>
         )}
+        {!birthday && onStartTour && <button type="button" className="btn btn-light" disabled={busy} onClick={() => void close('tour')}>Показать инструкцию</button>}
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void close()}>
           {birthday ? "Спасибо!" : "Начать работу"}
         </button>
