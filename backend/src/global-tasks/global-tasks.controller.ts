@@ -4,46 +4,111 @@ import {
   Delete,
   Get,
   Param,
+  ParseEnumPipe,
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import type { RequestUser } from '../auth/interfaces/request-user.interface';
 import { GlobalTasksService } from './global-tasks.service';
 import { CreateGlobalTaskDto } from './dto/create-global-task.dto';
 import { UpdateGlobalTaskDto } from './dto/update-global-task.dto';
-
-@UseGuards(JwtAuthGuard)
+import { TaskStatusDto, WorkStatusDto } from './dto/task-status.dto';
+import { boardScopes, SaveTaskBoardDto, type BoardScope } from './dto/task-board.dto';
+const boardScopeParam = new ParseEnumPipe(Object.fromEntries(boardScopes.map(scope => [scope, scope])));
+@UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('global-tasks')
 export class GlobalTasksController {
-  constructor(private readonly globalTasksService: GlobalTasksService) {}
-
-  @Get()
-  findAll() {
-    return this.globalTasksService.findAll();
+  constructor(private readonly service: GlobalTasksService) {}
+  @Get() findAll(
+    @CurrentUser() user: RequestUser,
+    @Query('scope') scope?: string,
+  ) {
+    if (scope === 'team') return this.service.findTeam(user);
+    return this.service.findAll(user, scope === 'mine');
   }
-
-  @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.globalTasksService.findOne(id);
+  @Get('board/:scope') getBoard(
+    @Param('scope', boardScopeParam) scope: BoardScope,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.getBoard(scope, user);
   }
-
-  @Post()
-  create(@Body() dto: CreateGlobalTaskDto) {
-    return this.globalTasksService.create(dto);
+  @Put('board/:scope') saveBoard(
+    @Param('scope', boardScopeParam) scope: BoardScope,
+    @Body() dto: SaveTaskBoardDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.saveBoard(scope, dto, user);
   }
-
-  @Patch(':id')
-  update(
+  @Get(':id') findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestUser,
+    @Query('scope') scope?: string,
+  ) {
+    return scope === 'team'
+      ? this.service.findTeamTask(id, user)
+      : this.service.findOne(id, user);
+  }
+  @Post() @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') create(
+    @Body() dto: CreateGlobalTaskDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.create(dto, user);
+  }
+  @Patch(':id/status') setStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TaskStatusDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.setStatus(id, dto, user);
+  }
+  @Patch(':id/subtasks/:subtaskId/status') setSubtaskStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('subtaskId', ParseUUIDPipe) subtaskId: string,
+    @Body() dto: WorkStatusDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.setSubtaskStatus(id, subtaskId, dto.status, user);
+  }
+  @Patch(':id/created-status') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') setCreatedStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TaskStatusDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.setCreatedStatus(id, dto, user);
+  }
+  @Patch(':id/company-status') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') setCompanyStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TaskStatusDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.setCompanyStatus(id, dto, user);
+  }
+  @Patch(':id/team-status') setTeamStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TaskStatusDto,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.setTeamStatus(id, dto, user);
+  }
+  @Patch(':id') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateGlobalTaskDto,
+    @CurrentUser() user: RequestUser,
   ) {
-    return this.globalTasksService.update(id, dto);
+    return this.service.update(id, dto, user);
   }
-
-  @Delete(':id')
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.globalTasksService.remove(id);
+  @Delete(':id') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: RequestUser,
+  ) {
+    return this.service.remove(id, user);
   }
 }

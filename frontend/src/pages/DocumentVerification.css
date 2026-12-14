@@ -1,0 +1,6 @@
+.verification-page { min-height: 100dvh; padding: clamp(16px, 5vw, 56px); }
+.verification-page section { max-width: 640px; margin-inline: auto; padding: clamp(18px, 4vw, 36px); background: var(--ui-panel); border: 1px solid var(--border); border-radius: 12px; }
+.verification-page h1 { margin: 0 0 16px; font-size: 28px; }
+.verification-signers { display: grid; gap: 12px; }
+.verification-signers li + li { padding-top: 12px; border-top: 1px solid var(--border); }
+.verification-signers span, .verification-signers strong { display: block; overflow-wrap: anywhere; }

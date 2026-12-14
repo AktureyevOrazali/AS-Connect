@@ -8,6 +8,14 @@ export class CreateDepartmentDto {
   @IsString()
   legacyId?: string;
 
+  @IsOptional()
+  @IsString()
+  city?: string | null;
+
   @IsUUID()
-  branchId: string;
+  organizationId: string;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
 }

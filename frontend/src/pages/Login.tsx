@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { AuthShell, PasswordField } from '../components/AuthShell';
+import { authError, authRoles } from '../utils/auth';
+import { demoMode } from '../config';
 import { authApi } from '../api/auth';
 import { useAuthStore } from '../store/auth';
 
@@ -8,104 +10,44 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const loginAs = async (emailValue: string, demo = false) => {
     setError('');
     setIsLoading(true);
-
     try {
-      const response = await authApi.login({ email, password });
+      const response = await authApi.login({ email: emailValue.trim(), password: demo ? 'demo123' : password, demo });
       login(response.access_token, response.user);
-      navigate('/');
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Ошибка входа');
+    } catch (err: unknown) {
+      setError(authError(err, 'Не удалось войти. Попробуйте ещё раз.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const fillDemo = () => {
-    setEmail('admin@azia.local');
-    setPassword('admin123');
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    void loginAs(email);
   };
 
   return (
-    <div className="login-screen">
-      <div className="login-card">
-        <section className="login-info">
-          <div>
-            <div className="login-logo">
-              <img src="/img/logo.png" alt="AS-Connect" className="login-logo-img" />
-            </div>
-            <h1>Единое пространство компании</h1>
-            <p>
-              Служебные документы, расходы, сотрудники, филиалы и отчеты с разграничением
-              доступа по должностям.
-            </p>
+    <AuthShell title="Вход" mode="login">
+      <form className="auth-form" onSubmit={handleSubmit} aria-busy={isLoading}>
+        <fieldset disabled={isLoading}>
+          <div className="auth-field">
+            <label htmlFor="loginEmail">Логин или email</label>
+            <input id="loginEmail" type="text" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} placeholder="Ваш логин или email" required />
           </div>
-          <div className="benefits">
-            <div className="benefit">
-              <i>✓</i>
-              <span>Менеджер и директор филиала видят только свой филиал.</span>
-            </div>
-            <div className="benefit">
-              <i>✓</i>
-              <span>Заместитель директора и директор контролируют всю компанию.</span>
-            </div>
-            <div className="benefit">
-              <i>✓</i>
-              <span>Каждое действие сохраняется в журнале.</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="login-form">
-          <h2>Вход в систему</h2>
-          <p>Логином является email пользователя.</p>
-
-          <form onSubmit={handleSubmit}>
-            <div className="form-field">
-              <label htmlFor="loginEmail">Email</label>
-              <input
-                id="loginEmail"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                required
-              />
-            </div>
-            <div className="form-field">
-              <label htmlFor="loginPassword">Пароль</label>
-              <input
-                id="loginPassword"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={isLoading}>
-              {isLoading ? 'Вход...' : 'Войти'}
-            </button>
-            {error && <div className="login-error">{error}</div>}
-          </form>
-
-          <div className="demo-box">
-            <b>Демо-доступ</b>
-            <div className="demo-grid">
-              <button type="button" className="demo-user" onClick={fillDemo}>
-                <strong>admin@azia.local</strong>
-                <span>пароль: admin123</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      </div>
-    </div>
+          <PasswordField id="loginPassword" value={password} onChange={setPassword} />
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <button type="submit" className="auth-submit">{isLoading ? 'Входим…' : 'Войти'}</button>
+        </fieldset>
+      </form>
+      {demoMode && <details className="auth-demo">
+        <summary>Демо-вход</summary>
+        <p>Просмотр от имени роли без входа в учётную запись сотрудника.</p>
+        <div>{authRoles.map((role) => <button key={role.value} type="button" onClick={() => void loginAs(role.email, true)} disabled={isLoading}>{role.label}</button>)}</div>
+      </details>}
+    </AuthShell>
   );
 }

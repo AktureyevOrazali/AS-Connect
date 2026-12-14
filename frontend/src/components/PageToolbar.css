@@ -1,0 +1,33 @@
+.portal-app .main[data-section][data-page] .page-toolbar {
+  display: flex; align-items: center; flex-shrink: 0; gap: 16px;
+  min-width: 0; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--ui-line);
+}
+.portal-app .main[data-section][data-page] .page-toolbar-tabs { flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+.portal-app .main[data-section][data-page] .page-toolbar-tabs > :is(div, nav) {
+  display: flex; align-items: center; flex-wrap: nowrap; gap: 8px;
+  width: max-content; min-width: 100%; margin: 0; padding: 2px 0; border: 0; background: transparent;
+}
+.portal-app .main[data-section][data-page] .page-toolbar-tabs :is(button, a) { flex-shrink: 0; white-space: nowrap; }
+.portal-app .main[data-section][data-page] .page-toolbar-tabs > .timesheet-tabs { gap: 18px; }
+.portal-app .main[data-section][data-page] .timesheet-table-card > .page-toolbar { padding: 2px 12px 8px; margin-bottom: 0; }
+.portal-app .main[data-section][data-page] :is(.page-toolbar-actions, .page-toolbar-actions > .actions, .page-toolbar-actions > .ts-table-tools) {
+  display: flex; align-items: center; flex: 0 0 auto; flex-wrap: nowrap; width: auto; gap: 8px; margin: 0;
+}
+.portal-app .main[data-section][data-page] .page-controls { min-height: 0; margin: 0 0 10px; gap: 10px; }
+.portal-app .main[data-section][data-page] .page-controls > :is(.actions, .expense-controls) { margin-inline-start: auto; width: auto; }
+.portal-app .main[data-section][data-page] .page-controls > div:empty { display: none; }
+.portal-app .main[data-section][data-page] .toolbar > .actions,
+.portal-app .main[data-section][data-page] .filter-bar > .actions { width: auto; margin-inline-start: auto; flex: 0 0 auto; flex-wrap: nowrap; }
+@media (max-width: 760px) {
+  .portal-app .main[data-section][data-page] .page-toolbar { gap: 8px; margin-bottom: 8px; padding-bottom: 6px; }
+  .portal-app .main[data-section][data-page] .page-toolbar-actions .btn { flex: 0 0 auto; }
+  .portal-app .main[data-section][data-page] .page-toolbar-actions .toolbar-text-action { width: 44px; min-width: 44px; min-height: 44px; padding-inline: 0; justify-content: center; }
+  .portal-app .main[data-section][data-page] .page-toolbar-actions .toolbar-text-action > span { display: none; }
+  .portal-app .main[data-section][data-page] .page-toolbar-tabs > :is(.tasks-status-filters, .attention-deadlines) { width: 100%; flex-wrap: wrap; }
+  .portal-app .main[data-section][data-page='/notifications'] .page-toolbar { flex-wrap: wrap; }
+  .portal-app .main[data-section][data-page='/notifications'] .page-toolbar-tabs { flex-basis: 100%; }
+  .portal-app .main[data-section][data-page='/notifications'] .page-toolbar-actions { margin-inline-start: auto; }
+}
+@media print {
+  .portal-app .main[data-section][data-page] .page-toolbar { display: none; }
+}

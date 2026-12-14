@@ -1,4 +1,4 @@
-import { IsDateString, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsUUID } from 'class-validator';
 
 export enum VacationStatus {
   PLANNED = 'Запланирован',
@@ -12,16 +12,16 @@ export class CreateVacationDto {
   personId: string;
 
   @IsUUID()
-  branchId: string;
+  departmentId: string;
 
   @IsEnum(VacationStatus)
   @IsOptional()
   status?: VacationStatus;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   startDate: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   endDate: string;
 }
 
@@ -32,17 +32,17 @@ export class UpdateVacationDto {
 
   @IsUUID()
   @IsOptional()
-  branchId?: string;
+  departmentId?: string;
 
   @IsEnum(VacationStatus)
   @IsOptional()
   status?: VacationStatus;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsOptional()
   startDate?: string;
 
-  @IsDateString()
+  @IsDateString({ strict: true })
   @IsOptional()
   endDate?: string;
 }

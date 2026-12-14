@@ -41,7 +41,7 @@ export class UpdateMeetingDto {
 
   @IsOptional()
   @IsUUID()
-  branchId?: string;
+  departmentId?: string;
 
   @IsOptional()
   @IsUUID()

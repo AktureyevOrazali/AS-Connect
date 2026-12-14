@@ -15,5 +15,5 @@ export class CreateAuditLogDto {
 
   @IsOptional()
   @IsUUID()
-  branchId?: string;
+  departmentId?: string;
 }

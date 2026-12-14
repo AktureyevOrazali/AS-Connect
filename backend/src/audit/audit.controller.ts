@@ -1,37 +1,30 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Query,
-  Req,
-  UseGuards,
-} from '@nestjs/common';
-import { Request } from 'express';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RequestUser } from '../auth/interfaces/request-user.interface';
 import { AuditService } from './audit.service';
-import { CreateAuditLogDto } from './dto/create-audit-log.dto';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { PageQueryDto } from '../common/page-query.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('audit')
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}
 
+  @Get('page')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'DIRECTOR', 'DEPUTY')
+  findPage(@Query() query: PageQueryDto) {
+    return this.auditService.findPage(query);
+  }
+
   @Get()
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN', 'DIRECTOR', 'DEPUTY')
   findAll(
     @Query('type') type?: string,
     @Query('userId') userId?: string,
-    @Query('branchId') branchId?: string,
+    @Query('departmentId') departmentId?: string,
   ) {
-    return this.auditService.findAll({ type, userId, branchId });
-  }
-
-  @Post()
-  create(
-    @Body() dto: CreateAuditLogDto,
-    @Req() req: Request & { user: RequestUser },
-  ) {
-    return this.auditService.create(dto, req.user);
+    return this.auditService.findAll({ type, userId, departmentId });
   }
 }

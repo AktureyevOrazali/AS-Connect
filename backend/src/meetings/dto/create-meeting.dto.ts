@@ -35,7 +35,7 @@ export class CreateMeetingDto {
   agenda?: unknown[];
 
   @IsUUID()
-  branchId: string;
+  departmentId: string;
 
   @IsUUID()
   chairId: string;

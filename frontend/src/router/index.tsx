@@ -1,83 +1,107 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
-import { useAuthStore } from '../store/auth';
-import { Layout } from '../components/Layout';
-import { LoginPage } from '../pages/Login';
-import { DashboardPage } from '../pages/Dashboard';
-import { OrganizationsPage } from '../pages/Organizations';
-import { BranchesPage } from '../pages/Branches';
-import { DepartmentsPage } from '../pages/Departments';
-import { PeoplePage } from '../pages/People';
-import { CatalogPage } from '../pages/Catalog';
-import { ServiceDocsPage } from '../pages/ServiceDocs';
-import { LettersPage } from '../pages/Letters';
-import { AdvancesPage } from '../pages/Advances';
-import { LeavesPage } from '../pages/Leaves';
-import { TripsPage } from '../pages/Trips';
-import { VacationsPage } from '../pages/Vacations';
-import { HrPage } from '../pages/Hr';
-import { TimesheetPage } from '../pages/Timesheet';
-import { TimesheetSettingsPage } from '../pages/TimesheetSettings';
-import { ReportsPage } from '../pages/Reports';
-import { AuditPage } from '../pages/Audit';
-import { MeetingsPage } from '../pages/Meetings';
-import { AboutPage } from '../pages/About';
+import { Suspense } from 'react';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { ProtectedRoute } from '../components/ProtectedRoute';
+import { PublicRoute } from '../components/PublicRoute';
+import { ChangePasswordPage } from '../pages/ChangePassword';
+import { DocumentRegisterRedirect } from './DocumentRegisterRedirect';
+import {
+  AboutPage,
+  HonorBoardPage,
+  RegisterPage,
+  ProfilePage,
+  TasksPage,
+  MyCalendarPage,
+  WorkSchedulesPage,
+  ApprovalMetricsPage,
+  AttentionPage,
+  NotificationsPage,
+  AttendanceReviewPage,
+  AdvanceLedgerPage,
+  FinancePage,
+  SpendingPage,
+  ApprovalRoutesPage,
+  AuditPage,
+  CatalogPage,
+  CommunityPage,
+  DashboardPage,
+  DocumentComposePage,
+  DocumentVerificationPage,
+  DepartmentsPage,
+  IntegrationsPage,
+  MeetingsPage,
+  OrganizationsPage,
+  PeoplePage,
+  ReportsPage,
+  ServiceDocsPage,
+  TimesheetPage,
+  TimesheetSettingsPage,
+  TripsPage,
+  VacationsPage,
+  UserAdminPage,
+} from './pages';
 
-function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuthStore();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <Layout><Outlet /></Layout> : <Navigate to="/login" replace />;
-}
-
-function PublicRoute() {
-  const { isAuthenticated, isLoading } = useAuthStore();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  return isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />;
+function withSuspense(Component: React.ComponentType) {
+  return (
+    <Suspense fallback={<LoadingSkeleton />}>
+      <Component />
+    </Suspense>
+  );
 }
 
 export const router = createBrowserRouter([
+  { path: '/verify-document/:id/:legacyHash?', element: withSuspense(DocumentVerificationPage) },
   {
     path: '/login',
     element: <PublicRoute />,
   },
   {
+    path: '/register',
+    element: <PublicRoute>{withSuspense(RegisterPage)}</PublicRoute>,
+  },
+  {
     path: '/',
     element: <ProtectedRoute />,
     children: [
-      { index: true, element: <DashboardPage /> },
-      { path: 'organizations', element: <OrganizationsPage /> },
-      { path: 'branches', element: <BranchesPage /> },
-      { path: 'departments', element: <DepartmentsPage /> },
-      { path: 'people', element: <PeoplePage /> },
-      { path: 'catalog', element: <CatalogPage /> },
-      { path: 'service-docs', element: <ServiceDocsPage /> },
-      { path: 'letters', element: <LettersPage /> },
-      { path: 'advances', element: <AdvancesPage /> },
-      { path: 'leaves', element: <LeavesPage /> },
-      { path: 'trips', element: <TripsPage /> },
-      { path: 'vacations', element: <VacationsPage /> },
-      { path: 'hr', element: <HrPage /> },
-      { path: 'timesheet', element: <TimesheetPage /> },
-      { path: 'timesheet-settings', element: <TimesheetSettingsPage /> },
-      { path: 'reports', element: <ReportsPage /> },
-      { path: 'audit', element: <AuditPage /> },
-      { path: 'meetings', element: <MeetingsPage /> },
-      { path: 'about', element: <AboutPage /> },
+      { index: true, element: withSuspense(DashboardPage) },
+      { path: 'profile', element: withSuspense(ProfilePage) },
+      { path: 'change-password', element: <ChangePasswordPage /> },
+      { path: 'my-calendar', element: withSuspense(MyCalendarPage) },
+      { path: 'tasks', element: withSuspense(TasksPage) },
+      { path: 'attention', element: withSuspense(AttentionPage) },
+      { path: 'notifications', element: withSuspense(NotificationsPage) },
+      { path: 'attendance-review', element: withSuspense(AttendanceReviewPage) },
+      { path: 'advance-ledger', element: withSuspense(AdvanceLedgerPage) },
+      { path: 'my-advance-reports', element: withSuspense(AdvanceLedgerPage) },
+      { path: 'finance', element: withSuspense(FinancePage) },
+      { path: 'spending', element: withSuspense(SpendingPage) },
+      { path: 'approval-routes', element: withSuspense(ApprovalRoutesPage) },
+      { path: 'work-schedules', element: withSuspense(WorkSchedulesPage) },
+      { path: 'approval-metrics', element: withSuspense(ApprovalMetricsPage) },
+      { path: 'documents/new', element: withSuspense(DocumentComposePage) },
+      { path: 'organizations', element: withSuspense(OrganizationsPage) },
+      { path: 'departments', element: withSuspense(DepartmentsPage) },
+      { path: 'people', element: withSuspense(PeoplePage) },
+      { path: 'catalog', element: withSuspense(CatalogPage) },
+      { path: 'service-docs', element: withSuspense(ServiceDocsPage) },
+      { path: 'letters', element: <DocumentRegisterRedirect type="LETTER" /> },
+      { path: 'advances', element: <DocumentRegisterRedirect type="ADVANCE" /> },
+      { path: 'leaves', element: <DocumentRegisterRedirect type="LEAVE" /> },
+      { path: 'trips', element: <DocumentRegisterRedirect type="TRIP" /> },
+      { path: 'trip-calendar', element: withSuspense(TripsPage) },
+      { path: 'vacations', element: withSuspense(VacationsPage) },
+      { path: 'hr', element: <DocumentRegisterRedirect type="HR_CHANGE" /> },
+      { path: 'timesheet', element: withSuspense(TimesheetPage) },
+      { path: 'timesheet-settings', element: withSuspense(TimesheetSettingsPage) },
+      { path: 'reports', element: withSuspense(ReportsPage) },
+      { path: 'audit', element: withSuspense(AuditPage) },
+      { path: 'meetings', element: withSuspense(MeetingsPage) },
+      { path: 'community', element: withSuspense(CommunityPage) },
+      { path: 'honor-board', element: withSuspense(HonorBoardPage) },
+      { path: 'integrations', element: withSuspense(IntegrationsPage) },
+      { path: 'users', element: withSuspense(UserAdminPage) },
+      { path: 'about', element: withSuspense(AboutPage) },
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);

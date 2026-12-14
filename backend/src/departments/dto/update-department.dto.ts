@@ -10,6 +10,14 @@ export class UpdateDepartmentDto {
   legacyId?: string;
 
   @IsOptional()
+  @IsString()
+  city?: string | null;
+
+  @IsOptional()
   @IsUUID()
-  branchId?: string;
+  organizationId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
 }

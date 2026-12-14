@@ -9,7 +9,7 @@ import { CreateMeetingDto } from './dto/create-meeting.dto';
 import { UpdateMeetingDto } from './dto/update-meeting.dto';
 
 const MEETING_INCLUDE = {
-  branch: true,
+  department: true,
   chair: {
     select: {
       id: true,
@@ -65,16 +65,16 @@ export class MeetingsService {
   }
 
   create(dto: CreateMeetingDto): Promise<MeetingWithRelations> {
-    const { branchId, chairId, secretaryId, ...rest } = dto;
+    const { departmentId, chairId, secretaryId, ...rest } = dto;
     return this.prisma.meeting.create({
       data: {
         ...rest,
         status: dto.status ?? 'Черновик',
-        branch: { connect: { id: branchId } },
+        department: { connect: { id: departmentId } },
         chair: { connect: { id: chairId } },
         secretary: { connect: { id: secretaryId } },
         agenda: (dto.agenda ?? []) as Prisma.InputJsonValue,
-      } as Prisma.MeetingCreateInput,
+      },
       include: this.include(),
     });
   }
@@ -84,10 +84,12 @@ export class MeetingsService {
     dto: UpdateMeetingDto,
   ): Promise<MeetingWithRelations> {
     await this.findOne(id);
-    const { branchId, chairId, secretaryId, ...rest } = dto;
-    const data: Prisma.MeetingUpdateInput = { ...rest } as any;
-    if (branchId) {
-      data.branch = { connect: { id: branchId } };
+    const { departmentId, chairId, secretaryId, ...rest } = dto;
+    const data: Prisma.MeetingUpdateInput = {
+      ...rest,
+    } as Prisma.MeetingUpdateInput;
+    if (departmentId) {
+      data.department = { connect: { id: departmentId } };
     }
     if (chairId) {
       data.chair = { connect: { id: chairId } };
@@ -136,7 +138,9 @@ export class MeetingsService {
     const agenda = ((meeting.agenda as AgendaItem[]) || []).slice();
 
     if (index < 0 || index >= agenda.length) {
-      throw new BadRequestException(`Agenda item index ${index} is out of range`);
+      throw new BadRequestException(
+        `Agenda item index ${index} is out of range`,
+      );
     }
 
     const item = agenda[index];

@@ -1,0 +1,15 @@
+@media screen {
+  /* Applied only after the replacement controls have mounted. */
+  html.overlay-scrollbars, .overlay-scrollbars * { scrollbar-width: none !important; scrollbar-gutter: auto !important; }
+  .overlay-scrollbars::-webkit-scrollbar, .overlay-scrollbars *::-webkit-scrollbar { display: none !important; width: 0; height: 0; }
+}
+.scrollbar-layer { position: fixed; inset: 0; z-index: 1200; pointer-events: none; }
+.overlay-scrollbar { position: absolute; pointer-events: auto; touch-action: none; border-radius: 8px; opacity: .45; transition: opacity .15s; }
+.overlay-scrollbar[hidden] { display: none; }
+.overlay-scrollbar-thumb { border: 1px solid var(--ui-panel); border-radius: inherit; background: var(--ui-muted); cursor: grab; }
+.overlay-scrollbar:hover, .overlay-scrollbar:focus-visible, .overlay-scrollbar.dragging { opacity: 1; background: color-mix(in srgb, var(--ui-muted) 12%, transparent); }
+.overlay-scrollbar.dragging .overlay-scrollbar-thumb { cursor: grabbing; }
+.overlay-scrollbar:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 1px; }
+@media (pointer: coarse) { .overlay-scrollbar { pointer-events: none; } }
+@media print { .scrollbar-layer { display: none; } }
+@media (prefers-reduced-motion: reduce) { .overlay-scrollbar { transition: none; } }

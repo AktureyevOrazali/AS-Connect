@@ -1,0 +1,401 @@
+.ui-dialog.employee-card {
+  width: min(880px, calc(100vw - 48px));
+}
+
+.employee-card .ui-dialog-head {
+  min-height: 56px;
+  padding: 8px 20px;
+}
+
+.employee-card .ui-dialog-title h3 {
+  font-size: 15px;
+}
+
+.employee-card-body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-height: 0;
+  min-width: 0;
+  padding: 16px 20px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+
+.employee-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.employee-profile img,
+.employee-profile .employee-avatar {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--ui-line);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.employee-profile .employee-avatar {
+  display: grid;
+  place-items: center;
+  background: var(--ui-primary-soft);
+  color: var(--ui-primary);
+  font-size: 18px;
+}
+
+.employee-identity {
+  overflow-wrap: anywhere;
+}
+
+.employee-identity h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.employee-identity p {
+  margin: 4px 0 0;
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.employee-status {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ui-soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.employee-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #19865c;
+}
+
+.employee-status.is-inactive::before {
+  background: var(--ui-muted);
+}
+
+.employee-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+  background: var(--ui-soft);
+  overflow-wrap: anywhere;
+}
+
+.employee-details dt {
+  color: var(--ui-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.employee-details dd {
+  margin: 3px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.employee-employments {
+  grid-column: span 2;
+}
+
+.employee-employments dd {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px 16px;
+}
+
+.employee-employment span {
+  display: block;
+}
+
+.employee-employment .employee-muted {
+  margin: 2px 0 0;
+}
+
+.employee-card-body h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.employee-contracts {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.employee-contracts h3 {
+  margin-bottom: 2px;
+}
+
+.employee-disclosure {
+  min-width: 0;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+}
+
+.employee-disclosure > summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.employee-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.employee-disclosure > summary:hover {
+  background: var(--ui-soft);
+}
+
+.employee-disclosure > summary::before {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  border-right: 1.5px solid var(--ui-muted);
+  border-bottom: 1.5px solid var(--ui-muted);
+  transform: rotate(-45deg);
+}
+
+.employee-disclosure[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.employee-contract-details {
+  display: flex;
+  margin: 0 8px 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+}
+
+.employee-contract-details:empty {
+  display: none;
+}
+
+.employee-contract-details > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.employee-contract-details > .employee-contract-text {
+  flex-grow: 2;
+}
+
+.employee-card .employee-work-profile {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.employee-work-message {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ui-soft);
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.employee-work-switches button {
+  overflow-wrap: anywhere;
+}
+
+.employee-attendance {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 10px;
+}
+
+.employee-section-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.employee-period-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.employee-period-actions label {
+  min-width: 0;
+}
+
+.employee-card .employee-period-actions input[type="month"] {
+  display: block;
+  width: 170px;
+  height: 36px;
+  min-height: 36px;
+  padding-inline: 8px;
+}
+
+.employee-card .employee-period-actions .btn {
+  height: 36px;
+  min-height: 36px;
+}
+
+.employee-summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.employee-summary-metrics > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--ui-soft);
+  overflow-wrap: anywhere;
+}
+
+.employee-summary-metrics strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.employee-summary-metrics span {
+  display: block;
+  margin-top: 3px;
+  color: var(--ui-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.employee-summary-metrics .needs-review strong {
+  color: #a56912;
+}
+
+[data-theme="dark"] .employee-summary-metrics .needs-review strong {
+  color: #efb65d;
+}
+
+.employee-timing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin-top: 10px;
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.employee-timing strong {
+  margin-left: 4px;
+  color: var(--ui-text);
+  font-weight: 500;
+}
+
+.employee-muted {
+  margin: 8px 0 0;
+  color: var(--ui-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.employee-notes-body {
+  padding: 8px 12px 12px;
+}
+
+@media (max-width: 760px) {
+  .ui-dialog.employee-card {
+    width: calc(100vw - 24px);
+  }
+
+  .employee-contract-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-contract-text {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .employee-card .ui-dialog-head {
+    padding-inline: 14px;
+  }
+
+  .employee-card-body {
+    padding: 12px 12px 14px;
+    gap: 10px;
+  }
+
+  .employee-profile {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .employee-profile img,
+  .employee-profile .employee-avatar {
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+  }
+
+  .employee-status {
+    grid-column: 2;
+  }
+
+  .employee-identity h2 {
+    font-size: 18px;
+  }
+
+  .employee-details,
+  .employee-summary-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-details,
+  .employee-attendance {
+    padding: 10px;
+  }
+
+  .employee-disclosure > summary,
+  .employee-card .employee-period-actions input[type="month"],
+  .employee-card .employee-period-actions .btn {
+    min-height: 40px;
+  }
+}

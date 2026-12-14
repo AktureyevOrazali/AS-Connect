@@ -3,6 +3,7 @@ import { AuditLog, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RequestUser } from '../auth/interfaces/request-user.interface';
 import { CreateAuditLogDto } from './dto/create-audit-log.dto';
+import { PageQueryDto } from '../common/page-query.dto';
 
 const AUDIT_INCLUDE = {
   user: {
@@ -27,10 +28,39 @@ export class AuditService {
     return AUDIT_INCLUDE;
   }
 
+  async findPage(query: PageQueryDto) {
+    const search = query.search?.trim();
+    const where: Prisma.AuditLogWhereInput = search
+      ? {
+          OR: [
+            ...['object', 'action', 'type'].map((field) => ({
+              [field]: { contains: search, mode: 'insensitive' },
+            })),
+            { user: { name: { contains: search, mode: 'insensitive' } } },
+            { user: { email: { contains: search, mode: 'insensitive' } } },
+          ],
+        }
+      : {};
+    const [items, total] = await this.prisma.$transaction(
+      [
+        this.prisma.auditLog.findMany({
+          where,
+          include: this.include(),
+          orderBy: [{ date: 'desc' }, { id: 'desc' }],
+          skip: (query.page - 1) * query.limit,
+          take: query.limit,
+        }),
+        this.prisma.auditLog.count({ where }),
+      ],
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    return { items, total, page: query.page, limit: query.limit };
+  }
+
   findAll(filters: {
     type?: string;
     userId?: string;
-    branchId?: string;
+    departmentId?: string;
   }): Promise<AuditLogWithUser[]> {
     const where: Prisma.AuditLogWhereInput = {};
     if (filters.type) {
@@ -39,8 +69,8 @@ export class AuditService {
     if (filters.userId) {
       where.userId = filters.userId;
     }
-    if (filters.branchId) {
-      where.branchId = filters.branchId;
+    if (filters.departmentId) {
+      where.departmentId = filters.departmentId;
     }
     return this.prisma.auditLog.findMany({
       where,
@@ -67,7 +97,7 @@ export class AuditService {
         type: dto.type,
         object: dto.object,
         action: dto.action,
-        branchId: dto.branchId,
+        departmentId: dto.departmentId,
         user: { connect: { id: user.userId } },
       },
       include: this.include(),
@@ -80,7 +110,7 @@ export class AuditService {
     type: string,
     object: string,
     action: string,
-    branchId?: string,
+    departmentId?: string,
   ): Promise<AuditLog> {
     return this.prisma.auditLog.create({
       data: {
@@ -89,7 +119,7 @@ export class AuditService {
         type,
         object,
         action,
-        branchId,
+        departmentId,
       },
     });
   }

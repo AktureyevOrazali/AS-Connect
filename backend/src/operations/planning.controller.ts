@@ -1,0 +1,87 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import type { RequestUser } from '../auth/interfaces/request-user.interface';
+import { PlanningService } from './planning.service';
+import {
+  ScheduleDto,
+  ExpenseDto,
+  ExpenseDecisionDto,
+  ExpenseSigningPayloadDto,
+  SignExpenseDto,
+} from './planning.dto';
+@UseGuards(JwtAuthGuard)
+@Controller('operations')
+export class PlanningController {
+  constructor(private readonly service: PlanningService) {}
+  @Get('my-calendar') myCalendar(
+    @Query('month') month: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.myCalendar(month, req.user);
+  }
+  @Get('schedules') schedules(
+    @Query('month') month: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.schedules(month, req.user);
+  }
+  @Post('schedules') saveSchedule(
+    @Body() dto: ScheduleDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.saveSchedule(dto, req.user);
+  }
+  @Get('approval-metrics') metrics(@Req() req: { user: RequestUser }) {
+    return this.service.metrics(req.user);
+  }
+  @Get('advances/:id/expenses') expenses(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.expenses(id, req.user);
+  }
+  @Post('advances/:id/expenses') submit(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ExpenseDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.submitExpense(id, dto, req.user);
+  }
+  @Post('expenses/:id/decision') decide(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ExpenseDecisionDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.decideExpense(id, dto, req.user);
+  }
+  @Post('expenses/:id/signing') signing(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ExpenseSigningPayloadDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.expenseSigningPayload(id, dto, req.user);
+  }
+  @Post('expenses/:id/sign') sign(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SignExpenseDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.signExpense(id, dto, req.user);
+  }
+  @Get('expenses/:id/signature') signature(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.expenseSignature(id, req.user);
+  }
+}

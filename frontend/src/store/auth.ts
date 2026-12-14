@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { User } from '../types';
+import { queryClient } from '../queryClient.ts';
 
 interface AuthState {
   user: User | null;
@@ -18,10 +19,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) => set({ user, isAuthenticated: !!user }),
   setLoading: (isLoading) => set({ isLoading }),
   login: (token, user) => {
+    queryClient.clear();
     localStorage.setItem('token', token);
     set({ user, isAuthenticated: true, isLoading: false });
   },
   logout: () => {
+    queryClient.clear();
     localStorage.removeItem('token');
     set({ user: null, isAuthenticated: false, isLoading: false });
   },

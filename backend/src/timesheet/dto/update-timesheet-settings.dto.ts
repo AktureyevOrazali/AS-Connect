@@ -1,10 +1,4 @@
-import {
-  IsInt,
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUUID,
-} from 'class-validator';
+import { IsInt, IsObject, IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class UpdateTimesheetSettingsDto {
   @IsOptional()
@@ -17,7 +11,7 @@ export class UpdateTimesheetSettingsDto {
 
   @IsOptional()
   @IsUUID()
-  branchId?: string;
+  departmentId?: string;
 
   @IsOptional()
   @IsInt()

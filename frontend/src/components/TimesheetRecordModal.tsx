@@ -1,8 +1,15 @@
+import { Plus as ActionPlusIcon, Save as ActionSaveIcon, Trash2 as ActionTrash2Icon, X as ActionXIcon } from '../icons';
+import { ActionButton } from './ActionButton';
+import { EmployeeOptions } from './EmployeeDirectory';
+import { DialogShell } from './DialogShell';
 import { useEffect, useMemo, useState } from 'react';
-import { branchesApi } from '../api/branches';
+import { departmentsApi } from '../api/departments';
 import { peopleApi } from '../api/people';
 import { timesheetApi } from '../api/timesheet';
-import type { Branch, Person } from '../types';
+import { useQuery } from '@tanstack/react-query';
+import { planningApi, type DayPlan } from '../api/planning';
+import { useAuthStore } from '../store/auth';
+import type { Department, Person } from '../types';
 
 export type TimesheetRecordModalMode = 'arrival' | 'departure' | 'break';
 
@@ -40,18 +47,24 @@ function buildComment(
   return JSON.stringify({ arrival, departure, breaks, note });
 }
 
+function computeHours(arrival: string, departure: string, plan?: DayPlan): number | undefined {
+  const start = parseTime(arrival), end = parseTime(departure);
+  if (start == null || end == null || end <= start) return undefined;
+  return Math.max(0, (plan ? plan.isWorking ? plan.creditHours : 0 : 7) - (Math.max(0, start - (plan ? parseTime(plan.workStart)! : 540)) + Math.max(0, (plan ? parseTime(plan.workEnd)! : 1080) - end)) / 60);
+}
+
 export function TimesheetRecordModal({
   isOpen,
   onClose,
   onSaved,
   mode = 'arrival',
 }: TimesheetRecordModalProps) {
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const [branchId, setBranchId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [personId, setPersonId] = useState('');
   const [date, setDate] = useState(todayStr());
   const [arrival, setArrival] = useState(mode === 'arrival' ? '09:00' : '');
@@ -60,31 +73,43 @@ export function TimesheetRecordModal({
     mode === 'break' ? [{ start: '13:00', end: '14:00', reason: 'Обед' }] : [],
   );
   const [note, setNote] = useState('');
+  const [hours, setHours] = useState<number | ''>('');
+  const [hoursManual, setHoursManual] = useState(false);
+  const userId = useAuthStore(s => s.user?.id);
+  const plans = useQuery({ queryKey: ['work-schedules', userId, date.slice(0, 7)], queryFn: () => planningApi.schedules(date.slice(0, 7)), enabled: isOpen && !!date });
+  const plan = plans.data?.plans.find(p => p.personId === personId && p.date.slice(0, 10) === date);
+  const maxHours = plan?.isWorking ? plan.creditHours : 7;
 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
-    branchesApi.getAll().then(setBranches);
+    departmentsApi.getAll().then(setDepartments);
     peopleApi.getAll().then(setPeople);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (hoursManual) return;
+    const computed = computeHours(arrival, departure, plan);
+    setHours(computed === undefined ? '' : Number(computed.toFixed(1)));
+  }, [arrival, departure, breaks, hoursManual, plan]);
+
   const filteredPeople = useMemo(() => {
-    if (!branchId) return people;
-    return people.filter((p) => p.branchId === branchId);
-  }, [people, branchId]);
+    if (!departmentId) return people;
+    return people.filter((p) => p.departmentId === departmentId);
+  }, [people, departmentId]);
 
   useEffect(() => {
-    if (branchId && filteredPeople.length > 0 && !filteredPeople.find((p) => p.id === personId)) {
+    if (departmentId && filteredPeople.length > 0 && !filteredPeople.find((p) => p.id === personId)) {
       setPersonId(filteredPeople[0].id);
     }
-  }, [branchId, filteredPeople, personId]);
+  }, [departmentId, filteredPeople, personId]);
 
   const title =
     mode === 'arrival'
       ? 'Отметить приход'
       : mode === 'departure'
         ? 'Отметить уход'
-        : 'Добавить запись';
+        : 'Отметить перерыв';
 
   const addBreak = () => setBreaks((prev) => [...prev, { start: '13:00', end: '14:00', reason: '' }]);
 
@@ -94,21 +119,6 @@ export function TimesheetRecordModal({
   const updateBreak = (index: number, field: keyof BreakEntry, value: string) =>
     setBreaks((prev) => prev.map((b, i) => (i === index ? { ...b, [field]: value } : b)));
 
-  const computeHours = (): number | undefined => {
-    const arrivalMin = parseTime(arrival);
-    const departureMin = parseTime(departure);
-    if (arrivalMin == null || departureMin == null) return undefined;
-    let total = departureMin - arrivalMin;
-    for (const b of breaks) {
-      const s = parseTime(b.start);
-      const e = parseTime(b.end);
-      if (s != null && e != null && e > s) {
-        total -= e - s;
-      }
-    }
-    return Math.max(0, total / 60);
-  };
-
   const handleSubmit = async () => {
     if (!personId || !date) {
       setError('Выберите сотрудника и дату');
@@ -117,13 +127,16 @@ export function TimesheetRecordModal({
     setLoading(true);
     setError('');
     try {
-      const hours = computeHours();
+      const computedHours =
+        hours === ''
+          ? computeHours(arrival, departure, plan)
+          : Number(hours);
       const type = mode === 'break' ? 'break' : 'work';
       await timesheetApi.createBulkRecords([
         {
           personId,
           date,
-          hours,
+          hours: computedHours,
           type,
           comment: buildComment(arrival, departure, breaks, note),
         },
@@ -131,11 +144,13 @@ export function TimesheetRecordModal({
       onSaved();
       onClose();
       setPersonId('');
-      setBranchId('');
+      setDepartmentId('');
       setArrival('');
       setDeparture('');
       setBreaks([]);
       setNote('');
+      setHours('');
+      setHoursManual(false);
     } catch (err: any) {
       setError(err.response?.data?.message || 'Ошибка сохранения записи');
     } finally {
@@ -146,14 +161,7 @@ export function TimesheetRecordModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop show" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h3>{title}</h3>
-          <button type="button" className="close" onClick={onClose}>
-            ✕
-          </button>
-        </div>
+    <DialogShell isOpen={isOpen} onClose={onClose} title={<><h3>{title}</h3></>} className="modal">
         <div className="modal-body">
           {error && (
             <div
@@ -169,90 +177,105 @@ export function TimesheetRecordModal({
           )}
           <div className="form-grid">
             <div className="form-group">
-              <label>Сотрудник</label>
-              <select
+              <label htmlFor="timesheetrecordmodal-field-1">Сотрудник</label>
+              <select id="timesheetrecordmodal-field-1"
                 value={personId}
                 onChange={(e) => {
                   setPersonId(e.target.value);
                   const p = people.find((x) => x.id === e.target.value);
-                  if (p) setBranchId(p.branchId);
+                  if (p) setDepartmentId(p.departmentId || '');
                 }}
               >
                 <option value="">Выберите сотрудника</option>
-                {filteredPeople.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+                {<EmployeeOptions people={filteredPeople} />}
+              </select>
+            </div>
+            <div className="form-group">
+              <label htmlFor="timesheetrecordmodal-field-2">Подразделение</label>
+              <select id="timesheetrecordmodal-field-2" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+                <option value="">Все подразделения</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
                   </option>
                 ))}
               </select>
             </div>
             <div className="form-group">
-              <label>Филиал</label>
-              <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                <option value="">Все филиалы</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+              <label htmlFor="timesheetrecordmodal-field-3">Дата</label>
+              <input id="timesheetrecordmodal-field-3" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
             <div className="form-group">
-              <label>Дата</label>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <label htmlFor="timesheetrecordmodal-field-4">Приход</label>
+              <input id="timesheetrecordmodal-field-4" type="time" value={arrival} onChange={(e) => setArrival(e.target.value)} />
             </div>
             <div className="form-group">
-              <label>Приход</label>
-              <input type="time" value={arrival} onChange={(e) => setArrival(e.target.value)} />
-            </div>
-            <div className="form-group">
-              <label>Уход</label>
-              <input
+              <label htmlFor="timesheetrecordmodal-field-5">Уход</label>
+              <input id="timesheetrecordmodal-field-5"
                 type="time"
                 value={departure}
                 onChange={(e) => setDeparture(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="timesheetrecordmodal-field-6">Зачтённые часы (до {maxHours})</label>
+              <input id="timesheetrecordmodal-field-6"
+                type="number"
+                step="0.5"
+                min="0"
+                max={maxHours}
+                value={hours}
+                onChange={(e) => {
+                  setHoursManual(true);
+                  const value = e.target.value;
+                  setHours(value === '' ? '' : Math.max(0, Math.min(maxHours, Number(value))));
+                }}
+                placeholder="Авто"
               />
             </div>
             <div className="form-group full">
               <label>Перерывы</label>
               <div style={{ display: 'grid', gap: 8 }}>
                 {breaks.map((b, idx) => (
-                  <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <div key={idx} className="timesheet-break-row">
                     <input
                       type="time"
+                      aria-label={`Начало перерыва ${idx + 1}`}
                       value={b.start}
                       onChange={(e) => updateBreak(idx, 'start', e.target.value)}
                     />
                     <span>—</span>
                     <input
                       type="time"
+                      aria-label={`Конец перерыва ${idx + 1}`}
                       value={b.end}
                       onChange={(e) => updateBreak(idx, 'end', e.target.value)}
                     />
                     <input
                       type="text"
                       placeholder="Причина"
+                      aria-label={`Причина перерыва ${idx + 1}`}
                       value={b.reason}
                       onChange={(e) => updateBreak(idx, 'reason', e.target.value)}
                       style={{ flex: 1 }}
                     />
-                    <button
+                    <ActionButton icon={<ActionTrash2Icon size={18} />}
                       type="button"
                       className="btn btn-danger btn-sm"
                       onClick={() => removeBreak(idx)}
                     >
                       Удалить
-                    </button>
+                    </ActionButton>
                   </div>
                 ))}
-                <button type="button" className="btn btn-light btn-sm" onClick={addBreak}>
+                <ActionButton icon={<ActionPlusIcon size={18} />} type="button" className="btn btn-light btn-sm" onClick={addBreak}>
                   + Добавить перерыв
-                </button>
+                </ActionButton>
               </div>
             </div>
             <div className="form-group full">
-              <label>Примечание</label>
-              <input
+              <label htmlFor="timesheetrecordmodal-field-7">Примечание</label>
+              <input id="timesheetrecordmodal-field-7"
                 type="text"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
@@ -262,14 +285,13 @@ export function TimesheetRecordModal({
           </div>
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn btn-light" onClick={onClose}>
+          <ActionButton icon={<ActionXIcon size={18} />} type="button" className="btn btn-light" onClick={onClose}>
             Отмена
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
+          </ActionButton>
+          <ActionButton icon={<ActionSaveIcon size={18} />} type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
             {loading ? 'Сохранение...' : 'Сохранить'}
-          </button>
+          </ActionButton>
         </div>
-      </div>
-    </div>
+      </DialogShell>
   );
 }

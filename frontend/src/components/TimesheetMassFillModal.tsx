@@ -1,8 +1,12 @@
+import { CalendarDays as ActionCalendarDaysIcon, Save as ActionSaveIcon, X as ActionXIcon } from '../icons';
+import { ActionButton } from './ActionButton';
+import { EmployeeGroups, EmployeeName } from './EmployeeDirectory';
+import { DialogShell } from './DialogShell';
 import { useEffect, useMemo, useState } from 'react';
-import { branchesApi } from '../api/branches';
+import { departmentsApi } from '../api/departments';
 import { peopleApi } from '../api/people';
 import { timesheetApi } from '../api/timesheet';
-import type { Branch, Person, ScheduleDay, TimesheetSettings } from '../types';
+import type { Department, Person, ScheduleDay, TimesheetSettings } from '../types';
 
 interface TimesheetMassFillModalProps {
   isOpen: boolean;
@@ -24,11 +28,11 @@ function formatDate(year: number, month: number, day: number): string {
 
 function defaultSchedule(): Record<string, ScheduleDay> {
   return {
-    monday: { isWorking: true, hours: 8 },
-    tuesday: { isWorking: true, hours: 8 },
-    wednesday: { isWorking: true, hours: 8 },
-    thursday: { isWorking: true, hours: 8 },
-    friday: { isWorking: true, hours: 8 },
+    monday: { isWorking: true, hours: 7 },
+    tuesday: { isWorking: true, hours: 7 },
+    wednesday: { isWorking: true, hours: 7 },
+    thursday: { isWorking: true, hours: 7 },
+    friday: { isWorking: true, hours: 7 },
     saturday: { isWorking: false, hours: 0 },
     sunday: { isWorking: false, hours: 0 },
   };
@@ -41,25 +45,29 @@ export function TimesheetMassFillModal({
   year,
   month,
 }: TimesheetMassFillModalProps) {
-  const [branches, setBranches] = useState<Branch[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [settings, setSettings] = useState<TimesheetSettings | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingPeople, setLoadingPeople] = useState(false);
   const [error, setError] = useState('');
 
   const [selectedYear, setSelectedYear] = useState(year);
   const [selectedMonth, setSelectedMonth] = useState(month);
-  const [branchId, setBranchId] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [hours, setHours] = useState(8);
+  const [hours, setHours] = useState(7);
 
   useEffect(() => {
     if (!isOpen) return;
     setError('');
     setSelectedYear(year);
     setSelectedMonth(month);
-    branchesApi.getAll().then(setBranches);
-    peopleApi.getAll().then(setPeople);
+    setLoadingPeople(true);
+    Promise.all([departmentsApi.getAll(), peopleApi.getAll()])
+      .then(([d, p]) => { setDepartments(d); setPeople(p); })
+      .catch(() => setError('Не удалось загрузить сотрудников. Закройте окно и попробуйте снова.'))
+      .finally(() => setLoadingPeople(false));
     timesheetApi
       .getSettings({ year, month })
       .then((list) => setSettings(list[0] ?? null))
@@ -67,9 +75,9 @@ export function TimesheetMassFillModal({
   }, [isOpen, year, month]);
 
   const filteredPeople = useMemo(() => {
-    if (!branchId) return people;
-    return people.filter((p) => p.branchId === branchId);
-  }, [people, branchId]);
+    if (!departmentId) return people;
+    return people.filter((p) => p.departmentId === departmentId);
+  }, [people, departmentId]);
 
   const schedule = useMemo(() => {
     const s = (settings?.schedule as Record<string, ScheduleDay> | undefined) ?? defaultSchedule();
@@ -88,7 +96,7 @@ export function TimesheetMassFillModal({
   };
 
   const toggleAll = () => {
-    const ids = filteredPeople.map((p) => p.id);
+    const ids = filteredPeople.map(person => person.id);
     setSelectedIds((prev) => (prev.length === ids.length ? [] : ids));
   };
 
@@ -122,7 +130,7 @@ export function TimesheetMassFillModal({
       onSaved();
       onClose();
       setSelectedIds([]);
-      setBranchId('');
+      setDepartmentId('');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Ошибка массового заполнения');
     } finally {
@@ -133,14 +141,7 @@ export function TimesheetMassFillModal({
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop show" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 560 }}>
-        <div className="modal-head">
-          <h3>Заполнить месяц</h3>
-          <button type="button" className="close" onClick={onClose}>
-            ✕
-          </button>
-        </div>
+    <DialogShell isOpen={isOpen} onClose={onClose} title={<><h3>Заполнить месяц</h3></>} className="modal" style={{ maxWidth: 560 }}>
         <div className="modal-body">
           {error && (
             <div
@@ -156,16 +157,16 @@ export function TimesheetMassFillModal({
           )}
           <div className="form-grid">
             <div className="form-group">
-              <label>Год</label>
-              <input
+              <label htmlFor="timesheetmassfillmodal-field-1">Год</label>
+              <input id="timesheetmassfillmodal-field-1"
                 type="number"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
               />
             </div>
             <div className="form-group">
-              <label>Месяц</label>
-              <select
+              <label htmlFor="timesheetmassfillmodal-field-2">Месяц</label>
+              <select id="timesheetmassfillmodal-field-2"
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
               >
@@ -177,22 +178,22 @@ export function TimesheetMassFillModal({
               </select>
             </div>
             <div className="form-group">
-              <label>Филиал (фильтр)</label>
-              <select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                <option value="">Все филиалы</option>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
+              <label htmlFor="timesheetmassfillmodal-field-3">Подразделение (фильтр)</label>
+              <select id="timesheetmassfillmodal-field-3" value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
+                <option value="">Все подразделения</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
                   </option>
                 ))}
               </select>
             </div>
             <div className="form-group">
-              <label>Часов по умолчанию</label>
-              <input
+              <label htmlFor="timesheetmassfillmodal-field-4">Часов по умолчанию</label>
+              <input id="timesheetmassfillmodal-field-4"
                 type="number"
                 min={0}
-                max={24}
+                max={7}
                 step={0.5}
                 value={hours}
                 onChange={(e) => setHours(Number(e.target.value))}
@@ -222,32 +223,25 @@ export function TimesheetMassFillModal({
                   />
                   Выбрать всех
                 </label>
-                {filteredPeople.map((p) => (
-                  <label key={p.id} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.includes(p.id)}
-                      onChange={() => togglePerson(p.id)}
-                    />
-                    {p.name}
-                  </label>
-                ))}
+                <EmployeeGroups items={filteredPeople}>{person => <div className="employee-check-row" key={person.id}>
+                  <input type="checkbox" aria-label={`Выбрать: ${person.name}`} checked={selectedIds.includes(person.id)} onChange={() => togglePerson(person.id)} />
+                  <EmployeeName personId={person.id} name={person.name} />
+                </div>}</EmployeeGroups>
                 {filteredPeople.length === 0 && (
-                  <div style={{ color: 'var(--muted)' }}>Нет сотрудников</div>
+                  <div role="status" style={{ color: 'var(--muted)' }}>{loadingPeople ? 'Загрузка…' : 'Нет сотрудников'}</div>
                 )}
               </div>
             </div>
           </div>
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn btn-light" onClick={onClose}>
+          <ActionButton icon={<ActionXIcon size={18} />} type="button" className="btn btn-light" onClick={onClose}>
             Отмена
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
+          </ActionButton>
+          <ActionButton icon={loading ? (<ActionSaveIcon size={18} />) : (<ActionCalendarDaysIcon size={18} />)} type="button" className="btn btn-primary" onClick={handleSubmit} disabled={loading || loadingPeople || selectedIds.length === 0}>
             {loading ? 'Сохранение...' : 'Заполнить'}
-          </button>
+          </ActionButton>
         </div>
-      </div>
-    </div>
+      </DialogShell>
   );
 }

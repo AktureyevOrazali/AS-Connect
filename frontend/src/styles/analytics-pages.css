@@ -1,0 +1,57 @@
+/* Shared with the spending dashboard; scoped to the redesigned pages. */
+.portal-app .main[data-page] .analytics-workspace { gap: 12px; }
+.portal-app .main[data-page] .analytics-workspace > .expense-heading { margin: 0 0 6px; }
+.analytics-workspace .expense-heading .actions { flex-wrap: wrap; }
+.analytics-workspace .expense-dashboard-top { margin-bottom: 0; }
+.finance-flow > header > span { color: var(--ui-muted); font-size: 10px; }
+.finance-flow .expense-article-row { grid-template-columns: minmax(130px, 1fr) minmax(35px, 1fr) auto; padding: 10px 0; font-size: 11px; }
+.portal-app .main[data-page] .analytics-workspace .personal-card { border: 1px solid color-mix(in srgb, var(--ui-line) 55%, transparent); border-radius: 14px; box-shadow: none; }
+.portal-app .main[data-page] .analytics-workspace .expense-company-summary { background: #282b2d; border-color: #282b2d; color: #f7f6f3; }
+.portal-app .main[data-page] .analytics-workspace .operation-detail { padding: 18px 20px; }
+.analytics-workspace .analytics-register > .page-head { margin-bottom: 12px; align-items: center; }
+.analytics-workspace .analytics-register h3 { font-size: 13px; font-weight: 500; }
+.analytics-workspace .analytics-register > .page-head > span { font-size: 10px; color: var(--ui-muted); }
+.analytics-workspace .analytics-register td > div { margin-top: 5px; color: var(--ui-muted); font-size: 11px; }
+.analytics-workspace .table-wrap { border: 0; box-shadow: none; }
+.analytics-workspace .advance-results { display: grid; gap: 12px; }
+.analytics-workspace .ledger-card > .page-head { margin-bottom: 14px; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card h3 { font-size: 14px; font-weight: 500; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; gap: 12px; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item { border: 0; border-radius: 0; border-right: 1px solid var(--ui-line); padding: 4px 12px 4px 0; min-height: 0; background: transparent; box-shadow: none; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item:last-child { border-right: 0; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item strong { font-size: 20px; font-weight: 450; letter-spacing: -.04em; }
+.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item dt > span { font-size: 10px; font-weight: 400; }
+.analytics-list-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 8px 2px; color: var(--ui-muted); font-size: 11px; }
+.analytics-workspace .attendance-overview { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.7fr); gap: 12px; }
+.portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: 12px; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat { padding: 16px; min-height: 120px; gap: 10px; box-shadow: none; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat strong { font-size: 30px; font-weight: 450; letter-spacing: -.04em; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat > span { font-size: 11px; font-weight: 400; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat:first-child { background: #282b2d; border-color: #282b2d; color: #f7f6f3; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat:first-child strong { color: #f7f6f3; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat:first-child > span,
+.portal-app .main[data-page] .analytics-workspace .reports-stat:first-child small { color: #d0d1d2; }
+.portal-app .main[data-page] .analytics-workspace .reports-stat.selected { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+.portal-app .main[data-page] .analytics-workspace .reports-trend { display: flex; flex-direction: column; padding: 18px 20px; }
+.portal-app .main[data-page] .analytics-workspace .reports-trend .card-head { padding: 0; border: 0; gap: 12px; flex-wrap: wrap; }
+.portal-app .main[data-page] .analytics-workspace .reports-trend h3 { font-size: 13px; font-weight: 500; }
+.analytics-workspace .reports-trend .reports-chart-scroll { margin-top: auto; padding: 24px 0 0; }
+.analytics-workspace .reports-chart { min-width: 480px; }
+.analytics-workspace .reports-late { background: #c84d61; }
+.analytics-workspace .reports-early { background: #b69a6a; }
+.analytics-workspace .reports-source { font-size: 11px; }
+.portal-app .main[data-page] .analytics-workspace .analytics-register > .card-head { padding: 0 0 14px; margin-bottom: 0; border-bottom: 1px solid var(--ui-line); }
+.analytics-workspace button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 3px; }
+@media (max-width: 1050px) {
+  .analytics-workspace .attendance-overview { grid-template-columns: 1fr; }
+  .portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .analytics-workspace .expense-heading .actions { width: 100%; gap: 8px; }
+  .finance-flow .expense-article-row { grid-template-columns: minmax(100px, 1fr) minmax(20px, .5fr) auto; gap: 8px; font-size: 10px; }
+  .portal-app .main[data-page] .analytics-workspace .operation-detail { padding: 16px; }
+  .portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-app .main[data-page] .analytics-workspace .reports-stat { min-height: 110px; padding: 14px; }
+  .portal-app .main[data-page] .analytics-workspace .reports-trend { padding: 16px; }
+}

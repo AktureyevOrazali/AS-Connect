@@ -1,11 +1,11 @@
 import {
   IsEmail,
-  IsEnum,
   IsOptional,
   IsString,
+  IsUUID,
+  MaxLength,
   MinLength,
 } from 'class-validator';
-import { UserRole } from '@prisma/client';
 
 export class RegisterDto {
   @IsEmail()
@@ -16,9 +16,14 @@ export class RegisterDto {
   password: string;
 
   @IsString()
+  @MaxLength(200)
   name: string;
 
+  @IsUUID()
+  departmentId: string;
+
   @IsOptional()
-  @IsEnum(UserRole)
-  role?: UserRole;
+  @IsString()
+  @MaxLength(200)
+  position?: string;
 }

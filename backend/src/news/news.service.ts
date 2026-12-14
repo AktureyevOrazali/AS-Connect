@@ -23,7 +23,9 @@ export class NewsService {
   }
 
   create(dto: CreateNewsDto): Promise<News> {
-    return this.prisma.news.create({ data: dto });
+    return this.prisma.news.create({
+      data: { ...dto, date: new Date(dto.date) },
+    });
   }
 
   async update(id: string, dto: UpdateNewsDto): Promise<News> {

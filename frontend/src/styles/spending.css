@@ -1,0 +1,120 @@
+/* Compact financial workspace. Inherits portal fonts, surfaces and brand. */
+.trips-workspace, .spending-page { min-width: 0; }
+.trips-workspace .page-head, .spending-page .page-head { margin-bottom: 14px; }
+.spending-page .page-head p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.spending-filters { display: flex; align-items: end; gap: 10px; padding: 12px 0; flex-wrap: wrap; }
+.spending-filters > input, .spending-filters > select { flex: 1 1 150px; min-width: 0; width: auto; }
+.spending-filters label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
+.spending-filters label input { width: 145px; }
+.spending-filters input, .spending-filters select { min-height: 36px; font-size: 12px; }
+.trip-register.card { padding: 0; background: transparent; border: 0; box-shadow: none; }
+.trip-register .toolbar { margin: 0; }
+.trip-register-caption { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.trip-register .document-table { max-height: calc(100dvh - 330px); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.trip-register table { min-width: 680px; }
+.trip-register td { padding: 14px 16px; font-size: 12px; }
+.trip-register td:first-child { max-width: 280px; }
+.trip-register td small, .spending-page td small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.trip-open { padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.trip-open:hover { color: var(--primary); text-decoration: underline; }
+.trip-compose.ui-dialog { width: min(900px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); }
+.trip-compose .ui-dialog-head { padding: 16px 22px; }
+.trip-compose .modal-body { padding: 18px 22px; display: grid; gap: 18px; }
+.trip-compose .form-group { margin: 0; min-width: 0; }
+.ui-dialog.trip-compose .form-group { gap: 4px; }
+.ui-dialog.trip-compose input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .ui-dialog.trip-compose select { height: 36px; min-height: 36px; font-size: 12px; border-radius: 6px; }
+.spending-metric-switch { display: flex; gap: 12px; padding: 10px 0 0; }
+.spending-metric-switch button { background: transparent; border: 0; padding: 3px 0; color: var(--muted); font: inherit; font-size: 10px; cursor: pointer; }
+.spending-metric-switch button[aria-pressed=true] { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.spending-metric-switch button:disabled { opacity: .5; cursor: default; }
+.trip-compose .form-group label { display: block; font-size: 11px; margin-bottom: 6px; color: var(--muted); }
+.trip-compose input, .trip-compose select { min-height: 36px; height: 36px; padding: 7px 10px; font-size: 12px; border-radius: 6px; width: 100%; }
+.trip-route-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.trip-budget-editor { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; border-top: 1px solid var(--line); padding-top: 14px; }
+.spending-section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.spending-section-title h3, .spending-section-title h4 { font-size: 13px; margin: 0; }
+.spending-section-title > span { font-size: 10px; color: var(--muted); }
+.trip-cost-editor { border-left: 1px solid var(--line); padding-left: 24px; }
+.trip-cost-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.trip-cost-fields input { text-align: right; font-variant-numeric: tabular-nums; }
+.trip-participant-list { height: 160px; overflow: auto; margin-top: 8px; }
+.trip-person-row { display: flex; align-items: center; padding: 4px 8px; border-radius: 6px; border-bottom: 1px solid var(--line); }
+.trip-person-row.selected { background: var(--soft); }
+.trip-person-select { flex: 1; min-width: 0; padding: 6px 0; border: 0; background: transparent; text-align: left; font: inherit; font-size: 12px; cursor: pointer; color: var(--text); }
+.trip-person-select small { display: block; color: var(--muted); margin-top: 4px; font-size: 11px; }
+.spending-empty { padding: 24px 6px; color: var(--muted); font-size: 12px; line-height: 1.7; text-align: center; }
+.trip-compose .modal-foot { padding: 13px 22px; gap: 10px; }
+.trip-budget-total { margin-right: auto; display: grid; gap: 3px; }
+.trip-budget-total span { font-size: 10px; color: var(--muted); }
+.trip-budget-total strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.trip-detail .doc-detail-grid { gap: 0 20px; }
+.trip-detail .doc-detail-card { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; background: transparent; box-shadow: none; }
+.trip-detail .doc-detail-card b { font-size: 11px; color: var(--muted); }
+.trip-detail .doc-detail-card span { font-size: 12px; }
+.trip-detail .doc-detail-section { margin-top: 14px; }
+.trip-detail .doc-detail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.trip-detail .doc-detail-grid .doc-detail-card.full { grid-column: auto; }
+.trip-detail-budget details { border-top: 1px solid var(--line); padding: 10px 0; }
+.trip-detail-budget summary { cursor: pointer; font-size: 12px; }
+.trip-detail-budget summary strong { float: right; font-weight: 500; }
+.trip-detail-employee { margin-top: 12px; }
+.trip-detail-budget dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 12px 0 0; }
+.trip-detail-budget dt { font-size: 10px; color: var(--muted); }
+.trip-detail-budget dd { margin: 4px 0 0; font-size: 12px; }
+.spending-type-tabs, .spending-view-tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); overflow: auto; }
+.spending-type-tabs button, .spending-view-tabs button { flex: 0 0 auto; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 9px 0 12px; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.spending-type-tabs button[aria-pressed=true], .spending-view-tabs button[aria-pressed=true] { border-bottom-color: var(--primary); color: var(--text); }
+.spending-summary { display: grid; grid-template-columns: repeat(3, 1fr); padding: 16px 0; border-block: 1px solid var(--line); gap: 20px; }
+.spending-summary > div { display: grid; gap: 7px; }
+.spending-summary span { font-size: 11px; color: var(--muted); }
+.spending-summary strong { font-size: clamp(18px, 2vw, 27px); font-weight: 500; letter-spacing: -.7px; font-variant-numeric: tabular-nums; }
+.spending-dashboard { display: grid; grid-template-columns: minmax(0, 1fr) 265px; gap: 24px; padding-top: 16px; }
+.spending-main-panel { min-width: 0; }
+.spending-view-tabs { gap: 16px; }
+.spending-view-tabs button { font-size: 11px; padding-top: 0; }
+.spending-panel-scroll { max-height: max(140px, calc(100dvh - 650px)); overflow: auto; }
+.spending-chart-caption { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--muted); padding: 13px 0 5px; }
+.spending-bar-row { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(40px, 1fr) auto; gap: 18px; align-items: center; min-height: 51px; border-bottom: 1px solid var(--line); font-size: 12px; }
+.spending-bar-row small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+.spending-bar-row strong { text-align: right; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.spending-bar-track { height: 5px; background: var(--soft); border-radius: 3px; overflow: hidden; }
+.spending-bar-track > span { display: block; height: 100%; background: #738b7a; border-radius: inherit; }
+.spending-side-panel { border-left: 1px solid var(--line); padding-left: 24px; }
+.spending-category { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 11px; }
+.spending-category strong { white-space: nowrap; font-size: 12px; font-weight: 500; }
+.spending-category small { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; }
+.spending-method { margin-top: 16px; font-size: 10px; line-height: 1.65; color: var(--muted); }
+.spending-method p { margin: 7px 0; }
+.spending-method b { color: var(--text); font-weight: 500; }
+.spending-method summary { cursor: pointer; color: var(--text); }
+.spending-view-tabs button:disabled { opacity: .45; cursor: default; }
+.spending-footnote { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 9px; color: var(--muted); font-size: 10px; }
+.spending-page table { min-width: 550px; font-size: 12px; }
+.spending-page button:focus-visible, .trip-person-select:focus-visible, .trip-open:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 1100px) {
+  .spending-dashboard { grid-template-columns: minmax(0, 1fr) 215px; gap: 16px; }
+  .spending-side-panel { padding-left: 16px; }
+}
+@media (max-width: 700px) {
+  .trip-detail .doc-detail-grid { grid-template-columns: 1fr 1fr; }
+  .trip-detail-budget dl { grid-template-columns: 1fr 1fr; }
+  .trip-compose.ui-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+  .trip-compose .modal-body { padding: 14px; }
+  .trip-route-fields { grid-template-columns: 1fr 1fr; }
+  .trip-purpose { grid-column: 1 / -1; }
+  .trip-budget-editor { grid-template-columns: 1fr; gap: 16px; }
+  .trip-cost-editor { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+  .trip-participant-list { height: auto; max-height: 150px; }
+  .trip-compose .modal-foot { flex-wrap: wrap; padding: 12px 14px; }
+  .trip-budget-total strong { font-size: 16px; }
+  .trip-compose .modal-foot .btn { font-size: 11px; padding-inline: 10px; }
+  .spending-dashboard { grid-template-columns: 1fr; }
+  .spending-side-panel { border-left: 0; border-top: 1px solid var(--line); padding: 16px 0 0; }
+  .spending-summary { gap: 10px; }
+  .spending-summary strong { font-size: 16px; }
+  .spending-summary span { font-size: 10px; }
+  .spending-filters label { flex: 1; }
+  .spending-filters label input { width: 100%; }
+  .spending-panel-scroll { max-height: 320px; }
+  .trip-register .document-table { max-height: 60dvh; }
+}

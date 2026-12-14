@@ -1,11 +1,21 @@
 import {
+  IsEnum,
   IsBoolean,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
 } from 'class-validator';
+import { UserRole } from '@prisma/client';
 
 export class CreatePersonDto {
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
+
+  @IsOptional()
+  @IsUUID()
+  managedOrganizationId?: string | null;
   @IsString()
   name: string;
 
@@ -15,6 +25,7 @@ export class CreatePersonDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^(?:\d{12})?$/, { message: 'ИИН должен содержать 12 цифр' })
   iin?: string;
 
   @IsOptional()
@@ -26,13 +37,14 @@ export class CreatePersonDto {
   cardNumber?: string;
 
   @IsOptional()
+  @IsString()
+  photo?: string;
+
+  @IsOptional()
   @IsBoolean()
   portal?: boolean;
 
-  @IsUUID()
-  branchId: string;
-
   @IsOptional()
   @IsUUID()
-  departmentId?: string;
+  departmentId?: string | null;
 }

@@ -1,0 +1,5 @@
+.btn.action-icon-button, .ui-dialog .btn.action-icon-button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto!important; width:36px!important; min-width:36px!important; height:36px!important; min-height:36px!important; padding:0!important; gap:0; }
+.action-icon { display:inline-flex; align-items:center; justify-content:center; pointer-events:none; }
+.action-icon svg { width:18px; height:18px; }
+.action-icon-button:focus-visible { outline:2px solid var(--ui-primary); outline-offset:3px; }
+@media(max-width:600px), (pointer:coarse) { .btn.action-icon-button, .ui-dialog .btn.action-icon-button { width:44px!important; min-width:44px!important; height:44px!important; min-height:44px!important; } }

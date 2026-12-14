@@ -72,37 +72,38 @@ async function main() {
       console.log('Created organization:', created.name);
     }
 
-    // 2. Branches
+    // 2. Branches become root departments
     const branchMap = new Map<string, string>();
     const branchNameMap = new Map<string, string>();
     for (const branch of state.branches || []) {
-      const created = await tx.branch.create({
+      const created = await tx.department.create({
         data: {
           legacyId: branch.id,
           name: branch.name,
-          city: branch.city,
           parentId: branch.parent ? branchMap.get(branch.parent) : undefined,
           organizationId: orgMap.get(branch.org) || orgMap.values().next().value,
         },
       });
       branchMap.set(branch.id, created.id);
       branchNameMap.set(branch.name, created.id);
-      console.log('Created branch:', created.name);
+      console.log('Created root department:', created.name);
     }
 
-    // 3. Departments
+    // 3. Departments become child departments
     const deptMap = new Map<string, string>();
     for (const dept of state.departments || []) {
-      const branchId = branchMap.get(dept.branch) || branchNameMap.get(dept.branch);
-      if (!branchId) {
-        console.warn('Skipping department, branch not found:', dept.name, dept.branch);
+      const parentId = branchMap.get(dept.branch) || branchNameMap.get(dept.branch);
+      if (!parentId) {
+        console.warn('Skipping department, parent not found:', dept.name, dept.branch);
         continue;
       }
+      const parent = await tx.department.findUnique({ where: { id: parentId } });
       const created = await tx.department.create({
         data: {
           legacyId: dept.id,
           name: dept.name,
-          branchId,
+          parentId,
+          organizationId: parent?.organizationId || orgMap.values().next().value,
         },
       });
       deptMap.set(dept.id, created.id);
@@ -112,9 +113,9 @@ async function main() {
     // 4. People
     const peopleMap = new Map<string, string>();
     for (const person of state.people || []) {
-      const branchId = branchMap.get(person.branch) || branchNameMap.get(person.branch);
-      if (!branchId) {
-        console.warn('Skipping person, branch not found:', person.name, person.branch);
+      const departmentId = deptMap.get(person.department) || branchMap.get(person.branch) || branchNameMap.get(person.branch);
+      if (!departmentId) {
+        console.warn('Skipping person, department not found:', person.name, person.branch);
         continue;
       }
 
@@ -126,8 +127,7 @@ async function main() {
           position: person.position,
           cardNumber: person.cardNumber,
           portal: person.portal || false,
-          branchId,
-          departmentId: person.department ? deptMap.get(person.department) || undefined : undefined,
+          departmentId,
         },
       });
       peopleMap.set(person.id, created.id);
@@ -239,8 +239,8 @@ async function main() {
 
     // 10. Meetings
     for (const meeting of state.meetings || []) {
-      const branchId = branchMap.get(meeting.branch) || branchNameMap.get(meeting.branch);
-      if (!branchId) continue;
+      const departmentId = branchMap.get(meeting.branch) || branchNameMap.get(meeting.branch);
+      if (!departmentId) continue;
 
       const chairId = peopleMap.get(meeting.chair);
       const secretaryId = peopleMap.get(meeting.secretary);
@@ -267,7 +267,7 @@ async function main() {
           place: meeting.place,
           subject: meeting.subject,
           status: meeting.status,
-          branchId,
+          departmentId,
           chairId: chairUser.id,
           secretaryId: secretaryUser.id,
           participants: meeting.participants?.map((p: string) => peopleMap.get(p)).filter(Boolean) as string[] || [],
@@ -278,15 +278,15 @@ async function main() {
 
     // 11. Vacations
     for (const vacation of state.vacations || []) {
-      const branchId = branchMap.get(vacation.branch) || branchNameMap.get(vacation.branch);
+      const departmentId = branchMap.get(vacation.branch) || branchNameMap.get(vacation.branch);
       const personId = peopleMap.get(vacation.person);
-      if (!branchId || !personId) continue;
+      if (!departmentId || !personId) continue;
 
       await tx.vacation.create({
         data: {
           legacyId: vacation.id,
           personId,
-          branchId,
+          departmentId,
           startDate: toDate(vacation.start) || new Date(),
           endDate: toDate(vacation.end) || new Date(),
           status: vacation.status,
@@ -305,9 +305,9 @@ async function main() {
 
     for (const { key, type, personField } of docTypes) {
       for (const doc of (state[key] as any[]) || []) {
-        const branchId = branchMap.get(doc.branch) || branchNameMap.get(doc.branch);
+        const departmentId = branchMap.get(doc.branch) || branchNameMap.get(doc.branch);
         const personId = personField ? peopleMap.get(doc[personField]) : undefined;
-        if (!branchId) continue;
+        if (!departmentId) continue;
 
         const authorUser = await tx.user.findFirst();
         if (!authorUser) continue;
@@ -320,7 +320,7 @@ async function main() {
           status: (state as any).workflows?.[key]?.[doc.stage] || 'Создано',
           stage: doc.stage || 0,
           rejected: doc.rejected || false,
-          branchId,
+          departmentId,
           personId: personId || peopleMap.values().next().value,
           authorId: authorUser.id,
           signatures: doc.signatures || [],
@@ -377,7 +377,7 @@ async function main() {
           type: log.type,
           object: log.object,
           action: log.action,
-          branchId: branchMap.get(log.branch) || branchNameMap.get(log.branch) || undefined,
+          departmentId: branchMap.get(log.branch) || branchNameMap.get(log.branch) || undefined,
         },
       });
     }

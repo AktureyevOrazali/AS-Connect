@@ -1,0 +1,62 @@
+/* Filter controls stay compact; larger selections open in a shared dialog. */
+.filter-bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 10px 0; }
+.filter-bar-search { flex: 1 1 260px; max-width: 360px; min-width: 0; }
+.filter-bar-search > :is(input,select) { width: 100%; min-width: 0; }
+.filter-bar-toggle { display: inline-flex; flex-shrink: 0; align-items: center; gap: 7px; min-height: 36px; padding: 7px 11px; border: 1px solid var(--ui-line); border-radius: 9px; color: var(--ui-text); background: var(--ui-panel); font: inherit; font-size: 12px; cursor: pointer; }
+.filter-bar-toggle:hover { background: var(--ui-soft); }
+.filter-bar-toggle.is-active { border-color: var(--ui-primary); }
+.filter-bar-toggle > span { color: var(--ui-primary); font-size: 11px; }
+.filter-bar-toggle:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+.filter-dialog .filter-dialog-fields { display: grid; grid-template-columns: 1fr; align-content: start; gap: 12px; }
+.ui-dialog.filter-dialog, [data-theme] .ui-dialog.filter-dialog { width: min(440px, calc(100vw - 32px)); }
+.filter-dialog .ui-dialog-head { min-height: 56px; padding: 12px 18px; }
+.filter-dialog .ui-dialog-title h3 { font-size: 16px; }
+.filter-dialog > .modal-body { padding: 16px 18px; }
+.filter-dialog .modal-foot { padding: 12px 18px; }
+.filter-dialog .reports-filters { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.filter-dialog .reports-filters label { gap: 5px; }
+.filter-bar > .page-result-count { font-size: 11px; color: var(--ui-muted); white-space: nowrap; }
+.filter-dialog-fields > :is(input,select,label) { width: 100%; min-width: 0; }
+.filter-dialog-fields > label { display: grid; gap: 5px; font-size: 12px; color: var(--ui-muted); }
+.filter-dialog .modal-foot { justify-content: space-between; }
+.portal-app .main[data-section][data-page] .card > .filter-bar { padding: 10px 16px; border-bottom: 1px solid var(--ui-line); }
+.portal-app .main[data-section][data-page] .content :is(.toolbar,.filter-bar) { min-height: 0; gap: 8px; align-items: center; }
+.portal-app .main[data-section][data-page] :is(.toolbar,.card > .toolbar) { padding: 10px 16px; }
+.portal-app .main[data-section][data-page] .content :is(.toolbar,.filter-bar,.document-filters,.vc-filters,.ts-filters) :is(input:not([type=checkbox]):not([type=radio]),select) { height: 36px; min-height: 36px; padding-block: 6px; font-size: 12px; }
+.portal-app .main[data-section][data-page] .content .toolbar > input:not([type=checkbox]):not([type=radio]) { flex: 0 1 320px; width: 320px; min-width: 120px; }
+.portal-app .main[data-section][data-page] .content .toolbar > select { flex: 0 1 220px; width: 220px; min-width: 120px; }
+.portal-app .main[data-section][data-page] .content .toolbar > label:not(.operation-checkbox) { display: grid; flex: 0 1 auto; gap: 4px; font-size: 11px; color: var(--ui-muted); }
+.portal-app .main[data-section][data-page] .content .toolbar > label input { width: auto; max-width: 100%; }
+.portal-app .main[data-section][data-page] .content .toolbar > :is(.page-result-count,[role=status]) { font-size: 11px; color: var(--ui-muted); }
+.portal-app .main[data-section][data-page] .content .toolbar .btn { min-height: 36px; padding: 6px 10px; font-size: 12px; }
+.portal-app .main[data-section][data-page] .workspace-notification-filters { padding: 4px 0; }
+.portal-app .main[data-section][data-page] .people-table-tools { margin-left: auto; }
+.portal-app .main[data-section][data-page] .document-register .filter-bar { border-bottom: 1px solid var(--ui-line); }
+.portal-app .main[data-section][data-page] .document-search { min-height: 36px; height: 36px; }
+.portal-app .main[data-section][data-page] .document-search input { width: 100%; height: 34px; min-height: 34px; }
+.portal-app .main[data-section][data-page] .vc-calendar > .filter-bar { padding: 0 16px 10px; }
+.portal-app .main[data-section][data-page] .vc-top { padding: 14px 16px 10px; }
+.portal-app .main[data-section][data-page] .expense-heading { margin-bottom: 12px; }
+.portal-app .main[data-section][data-page] .timesheet-page .ts-filters { grid-template-columns: 140px 90px repeat(3, minmax(130px, 220px)); gap: 8px; padding-bottom: 8px; }
+.portal-app .main[data-section][data-page] .ts-filters label { gap: 3px; font-size: 11px; }
+.portal-app .main[data-section][data-page] .ts-source-status:empty { display: none; }
+@media (max-width: 1100px) and (min-width: 761px) {
+  .portal-app .main[data-section][data-page] .timesheet-page .ts-filters { grid-template-columns: 140px 90px minmax(160px, 1fr); }
+}
+@media (max-width: 760px) {
+  .portal-app .main[data-section][data-page] .card > .filter-bar { padding: 8px 12px; }
+  .filter-bar { padding-block: 8px; flex-wrap: wrap; }
+  .filter-bar-search { flex: 1 1 120px; max-width: none; }
+  .filter-bar-toggle { min-height: 40px; }
+  .portal-app .main[data-section][data-page] .content :is(.toolbar,.card > .toolbar) { padding: 8px 12px; }
+  .portal-app .main[data-section][data-page] .content :is(.toolbar,.filter-bar,.document-filters,.vc-filters,.ts-filters) :is(input:not([type=checkbox]):not([type=radio]),select) { height: 40px; min-height: 40px; font-size: 16px; }
+  .portal-app .main[data-section][data-page] .content .toolbar > input:not([type=checkbox]):not([type=radio]),
+  .portal-app .main[data-section][data-page] .content .toolbar > select { flex: 1 1 140px; min-width: 0; width: 140px; }
+  .portal-app .main[data-section][data-page] .content .toolbar > label input { width: 100%; }
+  .portal-app .main[data-section][data-page] .timesheet-page .ts-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .portal-app .main[data-section][data-page] .timesheet-page .ts-filters label:last-child { grid-column: 1 / -1; }
+  .portal-app .main[data-section][data-page] .document-search { height: 40px; min-height: 40px; }
+  .portal-app .main[data-section][data-page] .document-search input { height: 38px; min-height: 38px; }
+  .portal-app .main[data-section][data-page] .tasks-filters { padding: 12px; }
+  .portal-app .main[data-section][data-page] .people-table-tools .ts-scroll-controls { display: none; }
+}

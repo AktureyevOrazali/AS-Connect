@@ -4,6 +4,7 @@ node_modules/
 # --- Окружение и секреты ---
 .env
 .env.*
+!.env.example
 *.key
 *.pem
 hikcentral-config.json
@@ -24,10 +25,25 @@ Thumbs.db
 *.tmp
 tmp_*/
 tmp_*
+work/
+outputs/
+/archives/
+backend/uploads/
+*.dump
+*.tsbuildinfo
+coverage/
+/people*.json
+/records*.json
+/summary*.json
+/sync_result*.json
+/hik-*.json
+/hik-*.html
+/hik-*.txt
 
 # --- Сборки ---
 dist/
 backend/dist/
+backend/dist-dev/
 frontend/dist/
 
 # --- Артефакты отладки и генерации ---
@@ -35,12 +51,5 @@ frontend/dist/
 app_line*.txt
 simple-test-output.json
 
-# --- Скриншоты и сгенерированные изображения (кроме ассетов в img/) ---
-*.png
-!img/
-!img/*.png
-!img/**/*.png
-
-# --- Одноразовые тестовые/отладочные скрипты ---
-*test*.js
-headless-*.js
+# Артефакты проверок и генерации хранить в work/ или outputs/.
+# Исходные изображения и тесты в src/ не исключать широкими масками.

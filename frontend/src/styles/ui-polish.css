@@ -1,0 +1,32 @@
+/* Audited against Carbon empty states and shadcn field/disclosure patterns. */
+.ui-empty-state { display:flex; flex:1 0 auto; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height:160px; padding:24px 16px; text-align:center; }
+.ui-empty-state h3 { margin:0; font-size:17px; color:var(--ui-text); }
+.ui-empty-state p { max-width:400px; margin:0; color:var(--ui-muted); font-size:13px; line-height:1.6; }
+.ui-empty-state-actions { margin-top:6px; }
+.my-calendar .page-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.my-calendar .page-header label { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ui-muted); }
+.form-draft-status { margin:0 0 10px; font-size:11px; color:var(--ui-muted); line-height:1.5; }
+:is(.ui-dialog,.compose-form) .document-workflow-guide { padding:0; border:0; background:transparent; margin:0 0 14px; }
+.document-workflow-guide summary, .ui-inline-help summary { cursor:pointer; color:var(--ui-muted); font-size:12px; line-height:1.6; padding:4px 0; }
+.document-workflow-guide summary > span { display:inline-block; margin-left:8px; font-size:11px; color:var(--ui-text); }
+.document-workflow-guide[open] { padding-bottom:8px; border-bottom:1px solid var(--ui-line); }
+.document-workflow-guide p, .ui-inline-help p { margin:6px 0 10px; font-size:12px; line-height:1.6; color:var(--ui-muted); max-width:720px; }
+.ui-inline-help { margin:4px 0 12px; }
+.trip-calendar-agenda { display:none; }
+.trip-calendar-count { color:var(--ui-muted); font-size:12px; }
+.trip-calendar-count b { color:var(--ui-text); font-variant-numeric:tabular-nums; }
+.ui-dialog.request-modal textarea#request-comment { min-height:92px; }
+@media(max-width:760px) {
+  .ui-empty-state p { font-size:12px; }
+  .trip-calendar .trip-calendar-scroll { display:none; }
+  .trip-calendar-agenda { display:grid; gap:8px; }
+  .trip-agenda-item { display:flex; flex-direction:column; align-items:flex-start; gap:5px; width:100%; min-width:0; padding:12px; border:1px solid var(--ui-line); border-radius:9px; background:var(--ui-panel); color:var(--ui-text); text-align:left; font:inherit; }
+  .trip-agenda-item strong { font-size:13px; font-weight:550; }
+  .trip-agenda-item > span { font-size:12px; color:var(--ui-muted); overflow-wrap:anywhere; }
+  .trip-agenda-item .trip-agenda-period { font-size:11px; font-variant-numeric:tabular-nums; }
+  .trip-agenda-item small { font-size:11px; color:var(--ui-primary); }
+  .trip-agenda-item:focus-visible { outline:2px solid var(--ui-primary); outline-offset:2px; }
+  .ui-dialog.request-modal > form > .modal-foot { display:grid; grid-template-columns:1fr 1fr; }
+  .ui-dialog.request-modal > form > .modal-foot > .btn:last-child { grid-column:1/-1; }
+  .ui-dialog.request-modal > form > .modal-foot > .btn { width:100%; min-height:44px; white-space:normal; }
+}

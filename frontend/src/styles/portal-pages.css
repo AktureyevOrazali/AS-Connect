@@ -1,0 +1,177 @@
+/* Shared page treatment. Colors come exclusively from the portal design tokens. */
+.portal-app .main[data-section]:not([data-section="workspace"]) .content { padding: 30px 36px 24px; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation { margin-bottom: 24px; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-heading h1 { margin: 0 0 14px; font-size: 27px; font-weight: 650; letter-spacing: -.8px; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-links { gap: 20px; padding-bottom: 0; flex-wrap: nowrap; overflow-x: auto; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-link { flex-shrink: 0; padding: 10px 0 12px; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; transform: none; transition: color .15s ease; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-link.active { border-bottom-color: var(--ui-primary); color: var(--ui-link, var(--ui-primary)); background: transparent; box-shadow: none; }
+.portal-app .main[data-section]:not([data-section="workspace"]) :is(.page-head, .page-header, .document-register-head) { gap: 16px; margin-bottom: 22px; align-items: center; }
+.portal-app .main[data-section]:not([data-section="workspace"]) :is(.page-head, .page-header, .document-register-head) :is(h1,h2) { font-size: 21px; font-weight: 600; letter-spacing: -.4px; margin: 0; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .btn { border-radius: 9px; box-shadow: none; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .card { box-shadow: none; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-page-content .card:has(> .table-wrap) { border: 0; border-radius: 0; background: transparent; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .section-page-content .card:has(> .table-wrap) > .toolbar { padding: 14px 18px; border-bottom: 1px solid var(--ui-line); gap: 12px; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .table-wrap { border-radius: 0; box-shadow: none; border-inline: 0; }
+.portal-app .main[data-section]:not([data-section="workspace"]) table { background: var(--ui-panel); border-radius: 0; box-shadow: none; }
+.portal-app .main[data-section]:not([data-section="workspace"]) th { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.portal-app .main[data-section]:not([data-section="workspace"]) td { font-size: 13px; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .status { font-size: 11px; font-weight: 500; border-radius: 6px; padding: 4px 8px; white-space: nowrap; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .empty { font-size: 13px; color: var(--ui-muted); }
+.portal-app .main[data-section]:not([data-section="workspace"]) .tabs { gap: 4px; background: transparent; border: 0; padding: 0 0 16px; border-bottom: 1px solid var(--ui-line); border-radius: 0; box-shadow: none; flex-wrap: wrap; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .tab { border: 0; border-radius: 8px; padding: 8px 12px; min-height: 40px; color: var(--ui-muted); font-size: 12px; background: transparent; box-shadow: none; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .tab.active { color: var(--ui-link, var(--ui-primary)); background: var(--ui-primary-soft); }
+.page-summary { display: flex; align-items: stretch; flex-wrap: wrap; gap: 12px 30px; margin: 0 0 24px; padding: 16px 0; border-block: 1px solid var(--ui-line); }
+.page-summary-item { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+.page-summary-item :is(dt,dd) { margin: 0; }
+.page-summary-item dd { order: -1; }
+.page-summary-item strong { color: var(--ui-text); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.page-summary-item span { color: var(--ui-muted); font-size: 12px; }
+.page-inline-section { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; padding: 16px 0; margin-bottom: 22px; border-bottom: 1px solid var(--ui-line); font-size: 13px; }
+.page-inline-section p { margin: 0; color: var(--ui-muted); }
+.page-result-count { color: var(--ui-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.page-secondary-details { border-top: 1px solid var(--ui-line); margin-block: 20px; padding: 16px 0; }
+.page-secondary-details > summary { cursor: pointer; color: var(--ui-muted); font-size: 13px; }
+.page-secondary-details[open] > summary { margin-bottom: 20px; }
+/* Documents: a register instead of a card surrounding another table. */
+.portal-app .main[data-section="documents"] .document-register { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.portal-app .main[data-section="documents"] .document-register-toolbar { display: flex; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--ui-line); }
+.portal-app .main[data-section="documents"] .document-register-toolbar .document-tabs { flex: 1; min-width: 0; margin: 0; padding: 2px 0; border: 0; flex-wrap: nowrap; overflow-x: auto; }
+.portal-app .main[data-section="documents"] .document-register-toolbar .document-tabs button { flex-shrink: 0; white-space: nowrap; }
+.portal-app .main[data-section="documents"] .document-register-toolbar .actions { flex: 0 0 auto; width: auto; align-items: center; flex-wrap: nowrap; gap: 8px; }
+@media (max-width: 760px) {
+  .portal-app .main[data-section="documents"] .document-register-toolbar { gap: 8px; }
+  .portal-app .main[data-section="documents"] .document-register-toolbar .actions > .btn-light:has(svg) { width: 44px; padding-inline: 0; font-size: 0; gap: 0; }
+}
+.portal-app .main[data-section="documents"] .document-tabs { margin: 0; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--ui-line); background: transparent; border-radius: 0; gap: 5px; box-shadow: none; }
+.portal-app .main[data-section="documents"] .document-tabs button { border: 0; border-radius: 8px; padding: 8px 12px; font-size: 12px; box-shadow: none; color: var(--ui-muted); background: transparent; }
+.portal-app .main[data-section="documents"] .document-tabs button[aria-current] { color: var(--ui-link, var(--ui-primary)); background: var(--ui-primary-soft); }
+.portal-app .main[data-section="documents"] .document-tabs span { background: var(--ui-soft); padding: 1px 5px; font-weight: 400; font-size: 11px; }
+.portal-app .main[data-section="documents"] .document-filters { padding: 16px 0; gap: 12px; flex-wrap: wrap; align-items: center; }
+.portal-app .main[data-section="documents"] .document-search { background: var(--ui-panel); min-height: 44px; }
+.portal-app .main[data-section="documents"] .document-title { font-size: 13px; font-weight: 500; }
+.portal-app .main[data-section="documents"] .document-register-table small { font-size: 11px; color: var(--ui-muted); }
+.portal-app .main[data-page="/approval-routes"] .operations-page .action-list { display: flex; flex-direction: column; gap: 0; }
+.portal-app .main[data-page="/approval-routes"] .operations-page .operation-detail { border: 0; border-bottom: 1px solid var(--ui-line); border-radius: 0; padding: 20px; box-shadow: none; background: transparent; }
+.portal-app .main[data-page="/approval-routes"] .operation-detail h3 { font-size: 15px; font-weight: 600; }
+@media (max-width: 760px) {
+  .portal-app .main[data-section]:not([data-section="workspace"]) .content { padding: 78px 18px 16px; }
+  .portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation { margin-bottom: 20px; }
+  .portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-heading h1 { font-size: 24px; }
+  .portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-links { gap: 18px; }
+  .portal-app .main[data-section]:not([data-section="workspace"]) :is(.page-head,.page-header,.document-register-head) { flex-wrap: wrap; align-items: flex-start; }
+  .portal-app .main[data-section="documents"] .document-filters { flex-direction: column; align-items: stretch; }
+  .portal-app .main[data-section="documents"] .document-filters :is(select,.document-search) { max-width: 100%; width: 100%; min-width: 0; flex: auto; }
+  .page-summary { gap: 12px 24px; }
+  .page-summary-item strong { font-size: 20px; }
+  .portal-app .main[data-section]:not([data-section="workspace"]) .toolbar > :is(input,select) { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .portal-app .main[data-section]:not([data-section="workspace"]) .section-navigation-link { transition: none; } }
+/* Employees: the directory and calendar keep their own scroll regions. */
+.portal-app .main[data-section="employees"] .people-page .card > .toolbar { padding-top: 0; }
+.portal-app .main[data-section="employees"] .vc-calendar { border: 0; border-radius: 0; background: transparent; }
+.portal-app .main[data-section="employees"] .vc-top { padding: 16px 18px; }
+.portal-app .main[data-section="employees"] .vc-filters { padding: 0 18px 16px; background: transparent; }
+.portal-app .main[data-section="employees"] .vc-footer { padding: 12px 18px; background: transparent; }
+.portal-app .main[data-section="employees"] .vc-count { color: var(--ui-muted); font-size: 12px; }
+/* Working time: keep dense grids, simplify the surrounding controls. */
+.portal-app .main[data-section="time"] .operations-page > .toolbar { padding: 14px 18px; border: 0; border-bottom: 1px solid var(--ui-line); border-radius: 0; background: transparent; }
+.portal-app .main[data-section="time"] .operation-detail { border: 0; border-bottom: 1px solid var(--ui-line); border-radius: 0; padding: 20px; background: transparent; }
+.portal-app .main[data-section="time"] .operation-detail h3 { font-size: 15px; font-weight: 600; }
+.portal-app .main[data-section="time"] .review-layout > .card { border: 0; border-radius: 0; box-shadow: none; }
+.portal-app .main[data-section="time"] .review-layout > aside { padding: 18px; border-left: 1px solid var(--ui-line); background: var(--ui-panel); }
+.portal-app .main[data-page="/timesheet"] .ts-page-header { position: static; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 14px; }
+.portal-app .main[data-page="/timesheet"] .ts-page-header h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.4px; }
+.portal-app .main[data-page="/timesheet"] .section-navigation-heading { padding-right: 0; }
+.portal-app .main[data-page="/timesheet"] .timesheet-table-card { border: 0; border-radius: 0; background: transparent; }
+.portal-app .main[data-page="/timesheet"] .timesheet-tabs { padding-inline: 16px; gap: 22px; }
+.portal-app .main[data-page="/timesheet"] .timesheet-tabs button.active { border-bottom-color: var(--ui-primary); color: var(--ui-link, var(--ui-primary)); }
+.portal-app .main[data-page="/timesheet"] .table-toolbar { padding-inline: 16px; }
+.portal-app .main[data-page="/timesheet-settings"] .section-page-content > div > .card { border: 0; background: transparent; border-radius: 0; }
+.portal-app .main[data-page="/timesheet-settings"] .card-body { padding: 18px; }
+.page-form-heading { grid-column: 1 / -1; font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+@media (max-width: 760px) {
+  .portal-app .main[data-page="/timesheet"] .ts-page-header { flex-wrap: wrap; align-items: flex-start; }
+  .portal-app .main[data-page="/timesheet"] .timesheet-tabs { gap: 18px; overflow-x: auto; flex-wrap: nowrap; }
+  .portal-app .main[data-page="/timesheet"] .timesheet-tabs button { flex-shrink: 0; }
+  .portal-app .main[data-section="time"] .review-layout > aside { border-left: 0; border-top: 1px solid var(--ui-line); }
+}
+/* Finance: one ledger section per advance, with a compact line of amounts. */
+.portal-app .main[data-section="finance"] .operations-page > .toolbar { border: 0; border-bottom: 1px solid var(--ui-line); padding: 0 0 16px; border-radius: 0; background: transparent; }
+.portal-app .main[data-section="finance"] .advance-results > .operation-detail { border: 0; border-top: 1px solid var(--ui-line); border-radius: 0; box-shadow: none; background: transparent; padding: 20px; }
+.portal-app .main[data-section="finance"] .advance-results > .operation-detail > .page-head h3 { font-size: 16px; font-weight: 600; }
+.portal-app .main[data-section="finance"] .page-summary { margin-block: 12px 16px; gap: 18px 30px; border: 0; }
+.portal-app .main[data-section="finance"] .page-summary-item { align-items: flex-start; flex-direction: column; gap: 4px; }
+.portal-app .main[data-section="finance"] .page-summary-item strong { font-size: 20px; }
+/* Analytics: metrics remain clickable; charts and detail lists become flat sections. */
+.portal-app .main[data-section="analytics"] .reports-page > .card,
+.portal-app .main[data-section="analytics"] .operations-page > .operation-detail { border: 0; border-bottom: 1px solid var(--ui-line); border-radius: 0; box-shadow: none; background: transparent; }
+.portal-app .main[data-section="analytics"] .reports-filters { padding: 16px 18px; }
+.portal-app .main[data-section="analytics"] .reports-stats { gap: 0; border-block: 1px solid var(--ui-line); }
+.portal-app .main[data-section="analytics"] .reports-stats .reports-stat { gap: 8px; padding: 16px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; background: transparent; }
+.portal-app .main[data-section="analytics"] .reports-stats .reports-stat + .reports-stat { border-left: 1px solid var(--ui-line); }
+.portal-app .main[data-section="analytics"] .reports-stats .reports-stat strong { font-size: 24px; font-weight: 600; }
+.portal-app .main[data-section="analytics"] .reports-stats .reports-stat:hover,
+.portal-app .main[data-section="analytics"] .reports-stats .reports-stat.selected { background: var(--ui-primary-soft); border-bottom-color: var(--ui-primary); }
+.portal-app .main[data-section="analytics"] .reports-page .card-head { padding: 14px 18px; border-bottom: 1px solid var(--ui-line); }
+.portal-app .main[data-section="analytics"] .reports-page .card-head h3,
+.portal-app .main[data-section="analytics"] .operation-detail h3 { font-size: 15px; font-weight: 600; }
+.portal-app .main[data-section="analytics"] .reports-chart-scroll { padding-inline: 18px; }
+.portal-app .main[data-section="analytics"] .operations-page > .operation-detail { padding: 20px; }
+@media (max-width: 760px) {
+  .portal-app .main[data-section="analytics"] .reports-stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .portal-app .main[data-section="analytics"] .reports-stats .reports-stat { padding: 14px 10px; }
+  .portal-app .main[data-section="analytics"] .reports-stats .reports-stat:nth-child(3) { border-left: 0; }
+  .portal-app .main[data-section="analytics"] .reports-stats .reports-stat:nth-child(n+3) { border-top: 1px solid var(--ui-line); }
+}
+/* Communication: flat announcements, familiar message bubbles. */
+.portal-app .main[data-page="/community"] .cm-page { border: 0; border-top: 1px solid var(--ui-line); border-radius: 0; font-family: inherit; }
+.portal-app .main[data-page="/community"] .section-navigation { margin-bottom: 14px; }
+.portal-app .main[data-page="/community"] .cm-news-conversation .cm-broadcast-message { align-self: stretch; max-width: 100%; width: 100%; padding: 20px; border: 0; border-bottom: 1px solid var(--ui-line); border-radius: 0; background: transparent; }
+.portal-app .main[data-page="/community"] .cm-news-conversation .cm-message-list { gap: 0; }
+.portal-app .main[data-page="/community"] .cm-message-head { margin-bottom: 12px; }
+.portal-app .main[data-page="/community"] .cm-message-body p { font-size: 13px; line-height: 1.75; }
+.portal-app .main[data-page="/community"] .cm-sidebar { padding-top: 18px; }
+.portal-app .main[data-page="/community"] .cm-channel { border-radius: 8px; }
+.portal-app .main[data-page="/meetings"] .meeting-tabs { margin-bottom: 18px; }
+/* Reference data and system pages use the same flat registers. */
+.portal-app .main[data-section="directories"] .toolbar { gap: 12px; }
+.portal-app .main[data-section="directories"] .toolbar .page-result-count { margin-left: auto; }
+.portal-app .main[data-page="/users"] .card > .card-head { padding: 0 0 16px; background: transparent; border: 0; border-bottom: 1px solid var(--ui-line); gap: 12px; flex-wrap: wrap; }
+.portal-app .main[data-page="/integrations"] .section-page-content > div > .card { border: 0; border-radius: 0; background: transparent; }
+.portal-app .main[data-page="/integrations"] .card-head { padding: 0 0 18px; }
+.portal-app .main[data-page="/integrations"] .card-head h3 { font-size: 16px; }
+.portal-app .main[data-page="/integrations"] .card-body { padding: 20px; }
+.portal-app .main[data-page="/integrations"] .modal-foot { padding-inline: 0 !important; background: transparent; }
+.portal-app .main[data-page="/about"] .about-intro { max-width: 740px; font-size: 14px; color: var(--ui-muted); line-height: 1.8; }
+.portal-app .main[data-page="/about"] .about-roles { border: 0; border-radius: 0; background: transparent; }
+.portal-app .main[data-page="/about"] .about-roles .card-head { padding: 14px 18px; }
+.portal-app .main[data-page="/about"] .about-roles .card-head h3 { font-size: 15px; font-weight: 600; }
+.portal-app .main[data-page="/about"] .about-roles .card-body { padding: 18px; }
+@media (max-width: 760px) {
+  .portal-app .main[data-page="/community"] .content { padding: 76px 12px 12px; }
+  .portal-app .main[data-page="/community"] .cm-message-scroll { padding: 18px; }
+  .portal-app .main[data-page="/integrations"] .modal-foot { flex-wrap: wrap; justify-content: flex-start; }
+  .portal-app .main[data-page="/integrations"] .card-head { flex-wrap: wrap; gap: 12px; }
+}
+@media (max-width: 760px) {
+  .portal-app .main[data-page="/timesheet"] .ts-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .portal-app .main[data-page="/timesheet"] .ts-filters label:last-child { grid-column: 1 / -1; }
+  .portal-app .main[data-page="/timesheet"] .ts-filters select { min-height: 44px; height: 44px; font-size: 12px; }
+}
+.portal-app .main[data-page="/users"] .table-wrap table { min-width: 940px; }
+.portal-app .main[data-page="/users"] td:first-child { width: 22%; }
+.portal-app .main[data-page="/users"] td:nth-child(2) { width: 21%; }
+.portal-app .main[data-page="/users"] td:nth-child(3) { width: 31%; }
+.portal-app .main[data-page="/users"] td select { width: 100%; min-width: 150px; }
+.portal-app .main[data-page="/users"] .user-access-toggle { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 12px; }
+.portal-app .main[data-page="/users"] .user-access-toggle input { width: 18px; min-width: 18px; height: 18px; min-height: 18px; margin: 0; }
+@media (max-width: 760px) {
+  .portal-app .main[data-section="analytics"] .reports-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .portal-app .main[data-section="analytics"] .reports-filters label { min-width: 0; }
+  .portal-app .main[data-section="analytics"] .reports-filters :is(input,select) { min-width: 0; width: 100%; }
+}
+.portal-app .main[data-section]:not([data-section="workspace"]) .operation-checkbox { font-size: 12px; white-space: nowrap; }
+.portal-app .main[data-section]:not([data-section="workspace"]) .operation-checkbox > input[type="checkbox"] { flex: 0 0 18px; width: 18px; min-width: 18px; max-width: 18px; height: 18px; min-height: 18px; padding: 0; margin: 0; appearance: auto; }
+.portal-app .main[data-page="/community"] .cm-channel.cm-selected strong,
+.portal-app .main[data-page="/community"] .cm-chat-filters button[aria-pressed="true"] { color: var(--ui-link, var(--ui-primary)); }
+

@@ -1,0 +1,41 @@
+/* A single working toolbar leaves the viewport to the employee table. */
+.people-page .people-search-controls { display:flex; align-items:center; gap:14px; min-width:0; width:100%; }
+.people-page .people-search-controls > input { flex:1; min-width:140px; max-width:360px; }
+.portal-app .main[data-page='/people'][data-section] .people-status-tabs { display:flex; flex:none; gap:4px; margin:0; padding:0; border:0; }
+.portal-app .main[data-page='/people'][data-section] .people-status-tabs .tab { min-height:34px; padding:7px 10px; white-space:nowrap; }
+.people-page .people-actions { flex:none; gap:6px; flex-wrap:nowrap; }
+.people-table-wrap .people-actions-cell { width:1%; padding-inline:8px; text-align:center; white-space:nowrap; }
+.people-employer { display:block; font-weight:600; }
+.people-position { display:block; color:var(--ui-muted); }
+.ui-menu .people-account-status { padding:8px 12px; color:var(--ui-muted); font-size:13px; }
+.portal-app .main[data-page='/people'] .people-table-tools { margin:0; flex:none; }
+.portal-app .main[data-page='/people'] .filter-bar-search { flex:1; min-width:0; max-width:none; }
+.portal-app .main[data-page='/people'] .people-result-count { margin-left:auto; font-size:11px; flex:none; }
+.portal-app .main[data-page='/people'][data-section] .card > .filter-bar { padding:8px 0; flex:none; }
+@media(min-width:761px) {
+  .portal-app .main[data-page='/people'] #portal-content.content { padding:12px 24px 8px; }
+  .portal-app .main[data-page='/people'] .section-navigation { display:flex; align-items:center; gap:24px; margin-bottom:8px; }
+  .portal-app .main[data-page='/people'][data-section] .section-navigation-heading h1 { margin:0; font-size:22px; white-space:nowrap; }
+  .portal-app .main[data-page='/people'] .section-navigation-links { padding:0; }
+  .portal-app .main[data-page='/people'] .section-page-content { padding-right:0; }
+  .portal-app .main[data-page='/people'] .people-pagination { padding:5px 0 0; font-size:11px; }
+  .portal-app .main[data-page='/people'] .people-pagination .btn { min-height:30px; height:30px; }
+  .portal-app .bencho-dock.bencho-dock-inline { position:static; left:auto; bottom:auto; transform:none; margin-left:auto; margin-right:20px; padding:3px; border:0; border-radius:10px; box-shadow:none; background:transparent; }
+  .bencho-dock-inline a { width:38px; height:36px; }
+  .bencho-dock-inline a span { top:54px; bottom:auto; }
+}
+@media(min-width:761px) and (max-width:1250px) {
+  .people-page .people-search-controls { gap:8px; }
+  .portal-app .main[data-page='/people'] .people-result-count { display:none; }
+  .people-page .people-actions { gap:4px; }
+}
+@media(max-width:760px) {
+  .portal-app .main[data-page='/people'] .filter-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; }
+  .portal-app .main[data-page='/people'] .filter-bar-search { grid-column:1 / -1; }
+  .portal-app .main[data-page='/people'] .filter-bar-toggle { justify-self:start; grid-column:1 / -1; }
+  .people-page .people-search-controls { flex-wrap:wrap; gap:8px; }
+  .people-page .people-search-controls > input { flex-basis:100%; max-width:none; }
+  .portal-app .main[data-page='/people'] .people-result-count { display:none; }
+  .portal-app .main[data-page='/people'] .people-actions { width:auto; margin:0; }
+  .portal-app .main[data-page='/people'] .people-table-tools { grid-column:2; grid-row:auto; }
+}

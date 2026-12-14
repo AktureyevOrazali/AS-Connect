@@ -1,3 +1,6 @@
+import { CalendarDays as ActionCalendarDaysIcon, FilterX as ActionFilterXIcon, Plus as ActionPlusIcon, Save as ActionSaveIcon, Trash2 as ActionTrash2Icon } from '../icons';
+import { ActionButton } from '../components/ActionButton';
+import { useFeedback } from '../components/feedback';
 import { useEffect, useMemo, useState } from 'react';
 import { timesheetApi } from '../api/timesheet';
 import type { ScheduleDay } from '../types';
@@ -14,17 +17,18 @@ const DAYS = [
 
 function defaultSchedule(): Record<string, ScheduleDay> {
   return {
-    monday: { isWorking: true, hours: 8 },
-    tuesday: { isWorking: true, hours: 8 },
-    wednesday: { isWorking: true, hours: 8 },
-    thursday: { isWorking: true, hours: 8 },
-    friday: { isWorking: true, hours: 8 },
+    monday: { isWorking: true, hours: 7 },
+    tuesday: { isWorking: true, hours: 7 },
+    wednesday: { isWorking: true, hours: 7 },
+    thursday: { isWorking: true, hours: 7 },
+    friday: { isWorking: true, hours: 7 },
     saturday: { isWorking: false, hours: 0 },
     sunday: { isWorking: false, hours: 0 },
   };
 }
 
 export function TimesheetSettingsPage() {
+  const { confirm } = useFeedback();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -35,6 +39,7 @@ export function TimesheetSettingsPage() {
   const [success, setSuccess] = useState('');
 
   const [workDays, setWorkDays] = useState(5);
+
   const [weekStart, setWeekStart] = useState('Mon');
   const [dayStart, setDayStart] = useState('09:00');
   const [dayEnd, setDayEnd] = useState('18:00');
@@ -53,11 +58,11 @@ export function TimesheetSettingsPage() {
         const s = list[0];
         if (s) {
           setSettingsId(s.id);
-          setWorkDays(s.workDays);
-          setWeekStart(s.weekStart);
           const savedSchedule = (s.schedule as Record<string, ScheduleDay>) || defaultSchedule();
           const merged = { ...defaultSchedule(), ...savedSchedule };
           setSchedule(merged);
+          setWorkDays(merged.saturday?.isWorking ? 6 : s.workDays || 5);
+          setWeekStart(s.weekStart);
           setDayStart((s.schedule as Record<string, string>)?.dayStart as string || '09:00');
           setDayEnd((s.schedule as Record<string, string>)?.dayEnd as string || '18:00');
           setHolidays((s.holidays as { date: string; name: string }[]) || []);
@@ -82,16 +87,10 @@ export function TimesheetSettingsPage() {
   const toggleWorking = (key: string) => {
     setSchedule((prev) => ({
       ...prev,
-      [key]: { ...prev[key], isWorking: !prev[key].isWorking },
+      [key]: { ...prev[key], isWorking: !prev[key].isWorking, hours: !prev[key].isWorking ? 7 : 0 },
     }));
   };
 
-  const updateHours = (key: string, value: number) => {
-    setSchedule((prev) => ({
-      ...prev,
-      [key]: { ...prev[key], hours: value },
-    }));
-  };
 
   const addHoliday = () => {
     if (!newHolidayDate || !newHolidayName) return;
@@ -102,6 +101,23 @@ export function TimesheetSettingsPage() {
 
   const removeHoliday = (index: number) => {
     setHolidays((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const fillHolidays = async () => {
+    try {
+      const list = await timesheetApi.getHolidays(year);
+      const monthStr = String(month).padStart(2, '0');
+      setHolidays(list.filter((h) => h.date.slice(5, 7) === monthStr));
+      setSuccess('Праздники заполнены автоматически. Проверь и скорректируй список.');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Ошибка загрузки праздников');
+    }
+  };
+
+  const clearHolidays = async () => {
+    if (await confirm('Очистить список праздников?')) {
+      setHolidays([]);
+    }
   };
 
   const handleSave = async () => {
@@ -137,14 +153,11 @@ export function TimesheetSettingsPage() {
 
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h2>Настройки табеля</h2>
-          <p>График работы, выходные дни и праздники</p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
+      <div className="page-head page-controls">
+        
+        <ActionButton icon={<ActionSaveIcon size={18} />} type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? 'Сохранение...' : 'Сохранить настройки'}
-        </button>
+        </ActionButton>
       </div>
 
       <div className="card">
@@ -177,17 +190,18 @@ export function TimesheetSettingsPage() {
             <div className="empty">Загрузка...</div>
           ) : (
             <div className="form-grid">
+              <h3 className="page-form-heading">Период и рабочая неделя</h3>
               <div className="form-group">
-                <label>Год</label>
-                <input
+                <label htmlFor="timesheetsettings-field-1">Год</label>
+                <input id="timesheetsettings-field-1"
                   type="number"
                   value={year}
                   onChange={(e) => setYear(Number(e.target.value))}
                 />
               </div>
               <div className="form-group">
-                <label>Месяц</label>
-                <select value={month} onChange={(e) => setMonth(Number(e.target.value))}>
+                <label htmlFor="timesheetsettings-field-2">Месяц</label>
+                <select id="timesheetsettings-field-2" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
                   {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                     <option key={m} value={m}>
                       {m.toString().padStart(2, '0')}
@@ -196,30 +210,30 @@ export function TimesheetSettingsPage() {
                 </select>
               </div>
               <div className="form-group">
-                <label>Рабочая неделя</label>
-                <select value={workDays} onChange={(e) => setWorkDays(Number(e.target.value))}>
+                <label htmlFor="timesheetsettings-field-3">Рабочая неделя</label>
+                <select id="timesheetsettings-field-3" value={workDays} onChange={(e) => { const count = Number(e.target.value); setWorkDays(count); setSchedule(prev => ({...prev, saturday: {...prev.saturday, isWorking: count === 6, hours: count === 6 ? 7 : 0}})); }}>
                   <option value={5}>5-дневная рабочая неделя</option>
                   <option value={6}>6-дневная рабочая неделя</option>
                 </select>
               </div>
               <div className="form-group">
-                <label>Начало недели</label>
-                <select value={weekStart} onChange={(e) => setWeekStart(e.target.value)}>
+                <label htmlFor="timesheetsettings-field-4">Начало недели</label>
+                <select id="timesheetsettings-field-4" value={weekStart} onChange={(e) => setWeekStart(e.target.value)}>
                   <option value="Mon">Понедельник</option>
                   <option value="Sun">Воскресенье</option>
                 </select>
               </div>
               <div className="form-group">
-                <label>Начало рабочего дня</label>
-                <input
+                <label htmlFor="timesheetsettings-field-5">Начало рабочего дня</label>
+                <input id="timesheetsettings-field-5"
                   type="time"
                   value={dayStart}
                   onChange={(e) => setDayStart(e.target.value)}
                 />
               </div>
               <div className="form-group">
-                <label>Конец рабочего дня</label>
-                <input type="time" value={dayEnd} onChange={(e) => setDayEnd(e.target.value)} />
+                <label htmlFor="timesheetsettings-field-6">Конец рабочего дня</label>
+                <input id="timesheetsettings-field-6" type="time" value={dayEnd} onChange={(e) => setDayEnd(e.target.value)} />
               </div>
               <div className="form-group full">
                 <label>График по дням недели</label>
@@ -234,6 +248,7 @@ export function TimesheetSettingsPage() {
                         <input
                           type="checkbox"
                           id={`day-${day.key}`}
+                          aria-label={`Рабочий день: ${day.label}`}
                           checked={schedule[day.key]?.isWorking ?? false}
                           onChange={() => toggleWorking(day.key)}
                         />
@@ -242,12 +257,13 @@ export function TimesheetSettingsPage() {
                       <div className="ts-schedule-hours">
                         <input
                           type="number"
+                          aria-label={`Рабочие часы: ${day.label}`}
                           value={schedule[day.key]?.hours ?? 0}
                           min={0}
-                          max={24}
+                          max={7}
                           step={0.5}
                           disabled={!schedule[day.key]?.isWorking}
-                          onChange={(e) => updateHours(day.key, Number(e.target.value))}
+                          readOnly
                         />
                       </div>
                     </div>
@@ -258,7 +274,28 @@ export function TimesheetSettingsPage() {
                 </div>
               </div>
               <div className="form-group full">
-                <label>Официальные праздники</label>
+                <div className="holiday-label-row">
+                  <label>Официальные праздники</label>
+                  <div className="holiday-actions">
+                    <ActionButton icon={<ActionCalendarDaysIcon size={18} />}
+                      type="button"
+                      className="btn btn-light btn-sm"
+                      onClick={fillHolidays}
+                      disabled={loading}
+                    >
+                      Заполнить автоматически
+                    </ActionButton>
+                    {holidays.length > 0 && (
+                      <ActionButton icon={<ActionFilterXIcon size={18} />}
+                        type="button"
+                        className="btn btn-danger btn-sm"
+                        onClick={clearHolidays}
+                      >
+                        Очистить
+                      </ActionButton>
+                    )}
+                  </div>
+                </div>
                 {holidays.length === 0 ? (
                   <div className="empty">Нет праздников</div>
                 ) : (
@@ -268,33 +305,34 @@ export function TimesheetSettingsPage() {
                         <span>
                           <b>{h.date}</b> — {h.name}
                         </span>
-                        <button
+                        <ActionButton icon={<ActionTrash2Icon size={18} />}
                           type="button"
                           className="btn btn-danger btn-sm"
                           onClick={() => removeHoliday(idx)}
                         >
                           Удалить
-                        </button>
+                        </ActionButton>
                       </div>
                     ))}
                   </div>
                 )}
-                <div style={{ marginTop: 10, display: 'flex', gap: 8 }}>
+                <div className="holiday-create">
                   <input
                     type="date"
+                    aria-label="Дата праздника"
                     value={newHolidayDate}
                     onChange={(e) => setNewHolidayDate(e.target.value)}
                   />
                   <input
                     type="text"
-                    placeholder="Название праздника"
+                    aria-label="Название праздника" placeholder="Название праздника"
                     value={newHolidayName}
                     onChange={(e) => setNewHolidayName(e.target.value)}
                     style={{ flex: 1 }}
                   />
-                  <button type="button" className="btn btn-light btn-sm" onClick={addHoliday}>
+                  <ActionButton icon={<ActionPlusIcon size={18} />} type="button" className="btn btn-light btn-sm" onClick={addHoliday}>
                     Добавить
-                  </button>
+                  </ActionButton>
                 </div>
               </div>
             </div>

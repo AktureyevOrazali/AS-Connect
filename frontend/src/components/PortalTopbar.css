@@ -1,0 +1,32 @@
+/* Keep section navigation in the shared header, with only its tabs scrolling. */
+.portal-app .main .portal-topbar { gap: 24px; flex-shrink: 0; min-width: 0; }
+.portal-app .portal-topbar-actions { flex-shrink: 0; }
+.portal-app .main[data-section][data-page] .portal-topbar .section-navigation {
+  display: flex; align-items: center; gap: 20px; flex: 1; min-width: 0; margin: 0;
+}
+.portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading { display: block; flex-shrink: 0; padding: 0; }
+.portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading h1 {
+  margin: 0; font-size: 19px; line-height: 1.3; white-space: nowrap;
+}
+.portal-app .main[data-section][data-page] .portal-topbar .section-navigation-links {
+  flex: 1; min-width: 0; align-items: center; margin: 0; padding: 4px 2px;
+  overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
+}
+.portal-app .portal-topbar .section-navigation-links::-webkit-scrollbar { display: none; }
+.portal-app .portal-topbar .section-navigation-link { max-width: 100%; }
+.portal-app .portal-topbar .section-navigation-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1200px) {
+  .portal-app .main .portal-topbar { gap: 16px; }
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation { gap: 12px; }
+}
+@media (max-width: 760px) {
+  .portal-app .main .portal-topbar { gap: 8px; }
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation { gap: 8px; }
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  }
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-links {
+    padding-inline: 10px;
+    mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
+  }
+}

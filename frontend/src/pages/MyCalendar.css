@@ -1,0 +1,11 @@
+.my-calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+.my-calendar-weekday { padding:8px; font-weight:600; text-align:center; }
+.my-calendar-day { min-height:145px; padding:12px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-panel); overflow-wrap:anywhere; }
+.my-calendar-day time { font-weight:700; }
+.my-calendar-day p { margin:8px 0 2px; font-size:12px; }
+.my-calendar-day small { display:block; font-size:11px; opacity:.75; }
+.my-calendar-day a { display:block; margin-top:10px; padding:6px; background:var(--ui-primary-soft); border-radius:6px; font-size:12px; }
+.my-calendar-day.is-weekend { background:var(--ui-soft); }
+.my-calendar-day.is-today { outline:2px solid var(--ui-primary); outline-offset:-2px; }
+.my-calendar-day a.is-done { opacity:.6; }
+@media(max-width:700px) { .my-calendar-grid { grid-template-columns:1fr; } .my-calendar-weekday,.my-calendar-spacer { display:none; } .my-calendar-day { min-height:90px; } }

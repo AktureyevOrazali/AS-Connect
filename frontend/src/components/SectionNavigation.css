@@ -1,0 +1,90 @@
+.section-navigation { margin-bottom: 24px; min-width: 0; }
+.section-navigation-heading h1 { margin: 0 0 12px; color: var(--ui-text); font-size: 24px; font-weight: 650; }
+.section-navigation-links { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--ui-line); }
+.section-navigation-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border-radius: 9px; color: var(--ui-muted); font-size: 13px; text-decoration: none; }
+.section-navigation-link:hover { background: var(--ui-soft); color: var(--ui-text); }
+.section-navigation-link.active { background: var(--ui-primary-soft); color: var(--ui-primary); font-weight: 600; }
+.section-navigation-link:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+
+/* The documents area uses a compact section switcher with a calm, active pill. */
+.section-navigation[data-section="documents"] { margin-bottom: 18px; }
+.section-navigation[data-section="documents"] .section-navigation-heading h1 { font-size: 26px; letter-spacing: -.7px; }
+.section-navigation[data-section="documents"] .section-navigation-links { gap: 7px; padding: 0 0 12px; border-bottom-color: color-mix(in srgb, var(--ui-line) 76%, transparent); }
+.section-navigation[data-section="documents"] .section-navigation-link { min-height: 38px; padding: 8px 13px; border: 1px solid transparent; border-radius: 999px; color: var(--ui-muted); transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.section-navigation[data-section="documents"] .section-navigation-link:hover { background: var(--ui-panel); border-color: var(--ui-line); color: var(--ui-text); transform: translateY(-1px); }
+.section-navigation[data-section="documents"] .section-navigation-link.active { background: var(--ui-primary-soft); border-color: color-mix(in srgb, var(--ui-primary) 22%, var(--ui-line)); color: var(--ui-primary-dark); box-shadow: 0 3px 10px color-mix(in srgb, var(--ui-primary) 10%, transparent); }
+@media (max-width: 760px) {
+  .section-navigation[data-section="documents"] { margin-bottom: 14px; }
+  .section-navigation[data-section="documents"] .section-navigation-heading h1 { font-size: 22px; }
+  .section-navigation[data-section="documents"] .section-navigation-links { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; }
+  .section-navigation[data-section="documents"] .section-navigation-link { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-navigation[data-section="documents"] .section-navigation-link { transition: none; }
+}
+.portal-app .main[data-page="/approval-routes"] .operations-page .action-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 14px; }
+.portal-app .main[data-page="/approval-routes"] .operations-page .operation-detail { padding: 20px; border-radius: 16px; box-shadow: 0 8px 24px color-mix(in srgb, var(--ui-text) 4%, transparent); }
+.portal-app .main[data-page="/approval-routes"] .operations-page .operation-detail .page-head { margin-bottom: 8px; }
+.portal-app .main[data-page="/approval-routes"] .operations-page .approval-route { gap: 8px 24px; margin-block: 14px; }
+.portal-app .main[data-page="/approval-routes"] .operations-page > .operation-detail { margin-top: 16px; }
+@media (max-width: 760px) {
+  .portal-app .main[data-page="/approval-routes"] .operations-page .operation-detail { padding: 16px; }
+}
+.section-page-content { min-width: 0; }
+.portal-app .main[data-page="/community"] { height: 100dvh; min-height: 0; overflow: hidden; }
+.portal-app .main[data-page="/community"] .content { box-sizing: border-box; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.portal-app .main[data-page="/community"] .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
+.portal-app .main[data-page="/community"] .section-page-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.portal-app .main[data-page="/community"] .cm-page { flex: 1; height: auto; min-height: 0; }
+.portal-app .main[data-page="/timesheet"] .content { display: flex; flex-direction: column; }
+.portal-app .main[data-page="/timesheet"] .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
+.portal-app .main[data-page="/timesheet"] .section-page-content { flex: 1; min-height: 0; }
+@media (min-width: 761px) and (min-height: 600px) {
+  .portal-app .main[data-page="/people"] .content { display: flex; flex-direction: column; }
+  .portal-app .main[data-page="/people"] .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
+  .portal-app .main[data-page="/people"] .section-page-content { flex: 1; min-height: 0; }
+}
+@media (min-width: 761px) and (min-height: 600px) {
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page > .page-head,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page > .toolbar { flex-shrink: 0; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .attention-results,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .review-results,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .schedule-results,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .advance-results { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+  .portal-app .main[data-page="/attendance-review"] .review-results { display: flex; flex-direction: column; overflow: hidden; }
+  .portal-app .main[data-page="/attendance-review"] .review-results > .operation-note { flex-shrink: 0; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout { flex: 1; min-height: 0; align-items: stretch; overflow: hidden; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout > .card { display: flex; flex-direction: column; min-height: 0; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout > .card .card-head { flex-shrink: 0; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout > .card .table-wrap { flex: 1; min-height: 0; overflow: auto; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout > .operation-detail { min-height: 0; overflow: auto; }
+}
+@media (min-width: 761px) and (max-width: 1000px) and (min-height: 600px) {
+  .portal-app .main[data-page="/attendance-review"] .review-layout { grid-template-rows: minmax(0, 1fr); overflow: auto; }
+  .portal-app .main[data-page="/attendance-review"] .review-layout:has(> .operation-detail) { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 761px) and (min-height: 600px) {
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .content { box-sizing: border-box; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .section-page-content { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+}
+@media (max-width: 600px) {
+  .section-navigation { margin-bottom: 18px; }
+  .section-navigation-heading h1 { font-size: 21px; }
+  .section-navigation-link { padding: 8px 10px; }
+}
+@media (max-width: 760px) {
+  .portal-app .main[data-page="/community"] { height: 100dvh; min-height: 0; overflow: hidden; }
+  .portal-app .main[data-page="/community"] .content { height: 100%; padding: 76px 10px 10px; }
+  .portal-app .main[data-page="/community"] .section-page-content { flex: 1; min-height: 0; }
+  .portal-app .main[data-page="/community"] .cm-page { flex: 1; height: auto; min-height: 0; }
+  .portal-app .main[data-page="/community"] .cm-page { display: flex; flex-direction: column; }
+  .portal-app .main[data-page="/community"] .cm-sidebar,
+  .portal-app .main[data-page="/community"] .cm-conversation { flex: 1; height: auto; min-height: 0; }
+}
+@media print {
+  .section-navigation { display: none; }
+  .portal-app .main[data-page="/timesheet"] .section-page-content { height: auto; overflow: visible; }
+}

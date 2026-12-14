@@ -1,0 +1,35 @@
+.employee-name { display:inline; padding:0; border:0; background:none; color:var(--ui-primary); font:inherit; text-align:left; cursor:pointer; white-space:normal; }
+.employee-name:hover { text-decoration:underline; text-underline-offset:3px; }
+.employee-name:focus-visible { outline:2px solid var(--ui-primary); outline-offset:3px; border-radius:3px; }
+.employee-attendance-heading { display:flex; align-items:center; gap:8px; }
+.employee-attendance-heading:has(.employee-name) .ts-group-toggle { width:auto; flex-shrink:0; }
+.employee-organization-row th { background:var(--ui-soft); color:var(--ui-text); padding:12px 14px; text-transform:none; font-size:13px; letter-spacing:normal; white-space:normal; }
+.employee-organization-row small { margin-left:14px; font-weight:400; color:var(--ui-muted); }
+.employee-organization-group { margin-block:12px 18px; }
+.employee-organization-group h4 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font-size:13px; font-weight:600; color:var(--ui-text); }
+.employee-organization-group h4 small { color:var(--ui-muted); font-weight:400; }
+.employee-check-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.employee-selection-card { margin-top:7px; font-size:12px; }
+.employee-work-switches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.employee-work-switches button { display:flex; align-items:center; justify-content:space-between; gap:6px; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--ui-line); border-radius:9px; background:var(--ui-panel); color:var(--ui-text); font:inherit; font-size:12px; cursor:pointer; }
+.employee-work-switches strong { display:grid; place-items:center; min-width:21px; padding:1px 4px; border-radius:5px; background:var(--ui-soft); color:var(--ui-muted); font-size:11px; font-weight:500; }
+.employee-work-switches button:hover, .employee-work-switches button[aria-expanded="true"] { background:var(--ui-primary-soft); border-color:var(--ui-primary); color:var(--ui-primary); }
+.employee-work-switches button:focus-visible, .employee-disclosure summary:focus-visible { outline:2px solid var(--ui-primary); outline-offset:3px; }
+.employee-work-panel:not([hidden]) { margin-top:10px; padding:0 12px; max-height:200px; overflow:auto; overflow-wrap:anywhere; border:1px solid var(--ui-line); border-radius:9px; font-size:12px; }
+.employee-work-panel p { margin:0; padding:10px 0; }
+.employee-work-panel p+p { border-top:1px solid var(--ui-line); }
+.employee-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; margin-block:14px; }
+.employee-stats>div { padding:0 10px; border-right:1px solid var(--ui-line); }
+.employee-stats>div:first-child { padding-left:0; }
+.employee-stats>div:last-child { padding-right:0; border:0; }
+.employee-stats strong { display:block; font-size:23px; font-weight:600; line-height:1.25; margin-bottom:5px; font-variant-numeric:tabular-nums; }
+.employee-stats span { display:block; font-size:11px; color:var(--ui-muted); line-height:1.4; }
+.employee-note-indicator { display:inline-block; width:5px; height:5px; margin:0 0 2px 8px; border-radius:50%; background:var(--ui-primary); }
+.employee-card textarea { width:100%; resize:vertical; min-height:72px; }
+.employee-note-actions { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin:8px 0 16px; }
+.employee-note-text { font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.employee-record-notes { padding:0; margin:0; list-style:none; max-height:240px; overflow:auto; }
+.employee-record-notes li { display:grid; grid-template-columns:90px minmax(0,1fr); gap:14px; padding:10px 0; border-top:1px solid var(--ui-line); font-size:12px; }
+.employee-record-notes time { color:var(--ui-muted); }
+.employee-record-notes span { white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:600px) { .employee-work-switches { grid-template-columns:repeat(2,minmax(0,1fr)); } .employee-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 0; } .employee-stats>div:nth-child(2) { border:0; } .employee-stats>div:nth-child(3) { padding-left:0; } }

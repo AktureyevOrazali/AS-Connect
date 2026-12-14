@@ -1,0 +1,7 @@
+.loading-skeleton { padding: 24px; display: grid; gap: 16px; width: 100%; }
+.loading-skeleton-heading, .loading-skeleton-row span { background: var(--border, #e5e7eb); border-radius: 6px; animation: skeleton-pulse 1.5s ease-in-out infinite; }
+.loading-skeleton-heading { height: 28px; width: 35%; margin-bottom: 8px; }
+.loading-skeleton-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; }
+.loading-skeleton-row span { height: 28px; }
+@keyframes skeleton-pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .loading-skeleton-heading, .loading-skeleton-row span { animation: none; } }

@@ -1,0 +1,37 @@
+.document-paper.personnel-request-paper {
+  box-sizing: border-box;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  color: #000;
+}
+.personnel-request-paper .document-verification-stamp {
+  margin: auto 7.1cqi 2em 14.3cqi;
+}
+.personnel-request-form {
+  margin-inline: 14.3cqi 7.1cqi;
+  padding-block: calc(var(--request-top) * 1em) 2em;
+  font: clamp(11px, 2.35cqi, 19px) / 1.714 "Times New Roman", serif;
+}
+.personnel-request-addressee { margin-left: auto; max-width: 54%; font-weight: bold; text-align: right; white-space: pre-line; overflow-wrap: anywhere; }
+.personnel-request-paper .personnel-request-form h3 { margin: calc(var(--request-title-gap) * 1em) 0 .86em; font: inherit; font-weight: bold; }
+.personnel-request-paragraph { margin: 0; text-align: justify; text-indent: 2.5em; white-space: pre-line; overflow-wrap: anywhere; }
+.personnel-request-paragraph + .personnel-request-paragraph { margin-top: .86em; }
+.personnel-request-signature { margin-top: calc(var(--request-signature-gap) * 1em); text-align: right; font-style: italic; overflow-wrap: anywhere; }
+.ui-dialog.request-application { width: min(1240px, calc(100vw - 48px)); height: min(900px, calc(100dvh - 48px)); }
+.ui-dialog.request-application > form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; }
+.ui-dialog.request-application > form > .modal-body { grid-column: 1; grid-row: 1; min-width: 0; }
+.ui-dialog.request-application .modal-body .form-grid { gap: 10px; }
+.ui-dialog.request-application .modal-body .form-group { gap: 8px; margin-bottom: 10px; }
+.ui-dialog.request-application .compose-preview { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; overflow: auto; padding: 20px 24px 20px 0; background: var(--ui-panel); }
+.ui-dialog.request-application > form > .modal-foot { grid-column: 1 / -1; grid-row: 2; }
+.ui-dialog.request-application .personnel-request-paper { flex: none; }
+@media (max-width: 900px) {
+  .ui-dialog.request-application > form { display: flex; flex-direction: column; overflow: auto; }
+  .ui-dialog.request-application > form > .modal-body { flex: 0 0 auto; overflow: visible; }
+  .ui-dialog.request-application .compose-preview { order: 2; flex: 0 0 auto; overflow: visible; padding: 16px; }
+  .ui-dialog.request-application > form > .modal-foot { order: 3; position: sticky; bottom: 0; z-index: 2; }
+}

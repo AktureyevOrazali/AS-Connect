@@ -1,0 +1,113 @@
+/* Density follows the visible result set. Empty surfaces never reserve a screen. */
+.portal-app .main[data-section][data-page] [data-content] :is(.action-list, .advance-results) { align-items: start; align-content: start; }
+.portal-app .main[data-section][data-page] [data-content][data-density='empty'] :is(.empty, .dashboard-empty) {
+  min-height: 0; padding-block: 24px; margin-block: 0;
+}
+.portal-app .main[data-section][data-page] [data-content][data-density='empty'] :is(.reports-stats, .finance-flow-chart) { display: none; }
+.finance-movement-empty { margin: 0; padding: 16px 18px; border: 1px solid var(--ui-line); border-radius: 12px; color: var(--ui-muted); font-size: 12px; }
+.finance-flow-chart { display: grid; gap: 8px; }
+.ledger-no-entries { margin: 12px 0; color: var(--ui-muted); font-size: 12px; }
+@media screen and (min-width: 761px) {
+  /* Room goes to real chart plots and bars, rather than empty card backgrounds. */
+  .portal-app .main[data-section][data-page] [data-content='dashboard']:not([data-density='empty']) .reports-chart {
+    height: clamp(200px, 29dvh, 340px);
+  }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-bars { flex: 1; height: auto; min-height: 140px; }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-chart-scroll { margin-top: 0; }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-stats { align-content: start; align-items: start; }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-stat { min-height: 0; gap: 10px; }
+  .portal-app .main[data-section][data-page] .finance-movement[data-empty='false'] { align-items: start; }
+  .portal-app .main[data-section][data-page] .finance-movement[data-empty='false'] .finance-flow-chart {
+    gap: clamp(10px, 1.8dvh, 24px);
+  }
+  .portal-app .main[data-section][data-page] .finance-movement[data-empty='false'] .expense-article-row {
+    min-height: clamp(42px, 6dvh, 68px); font-size: 12px;
+  }
+  .portal-app .main[data-section][data-page] .finance-flow-chart .expense-article-track { height: 8px; }
+  /* Sparse tables have comfortably spaced rows; long tables stay dense. */
+  .portal-app .main[data-section][data-page] [data-content='table']:is([data-density='sparse'], [data-density='regular']) tbody td {
+    padding-block: clamp(12px, calc((100dvh - 320px) / var(--content-rows) / 5), 22px);
+  }
+  .portal-app .main[data-section][data-page] [data-content='table']:not([data-density='dense']) { height: auto; min-height: 0; overflow: visible; }
+  .portal-app .main[data-section][data-page] .section-page-content:has(> [data-content='table']:not([data-density='dense'])) {
+    display: block; overflow-y: auto;
+  }
+  .portal-app .main[data-section][data-page] [data-content='table'][data-density='dense'] {
+    display: flex; flex-direction: column; height: 100%; min-height: 0;
+  }
+  .portal-app .main[data-section][data-page] [data-content='table'][data-density='dense'] > :is(.card, .meeting-view),
+  .portal-app .main[data-section][data-page] [data-content='table'][data-density='dense'] > .meeting-view > .card {
+    display: flex; flex-direction: column; flex: 1; min-height: 0;
+  }
+  .portal-app .main[data-section][data-page] [data-content='table'][data-density='dense'] .card > .table-wrap {
+    flex: 1; min-height: 0; max-height: none; overflow: auto;
+  }
+  .portal-app .main[data-section][data-page] [data-content='table'][data-density='dense'] > .document-register-table {
+    flex: 1; min-height: 0; overflow: auto;
+  }
+  .portal-app .main[data-section][data-page] [data-content][data-density='empty'] {
+    height: auto; min-height: 0; overflow: visible;
+  }
+  .portal-app .main[data-section][data-page] [data-content][data-density='empty'] > :is(.card, .review-results, .schedule-results, .attention-results, .advance-results),
+  .portal-app .main[data-section][data-page] .people-page[data-density='empty'] > .card {
+    flex: 0 0 auto; height: auto; min-height: 0;
+  }
+  .portal-app .main[data-section][data-page] [data-content='calendar'] .my-calendar-day {
+    min-height: clamp(100px, 15dvh, 170px); display: flex; flex-direction: column; gap: 4px;
+  }
+  .portal-app .main[data-section][data-page] [data-content='calendar'][data-density='sparse'] .vc-track {
+    min-height: clamp(56px, 8dvh, 88px);
+  }
+  .portal-app .main[data-section][data-page] [data-content='calendar']:not([data-density='empty']) .vc-scroll {
+    max-height: calc(100dvh - 250px);
+  }
+  .portal-app .main[data-section][data-page] .trip-calendar[data-empty='true'] .trip-calendar-day { min-height: 54px; }
+  .portal-app .main[data-section][data-page] .trip-calendar[data-empty='false'] .trip-calendar-day { min-height: clamp(100px, 14dvh, 160px); }
+  .portal-app .main[data-section][data-page] .honor-page[data-content] { max-width: none; }
+  .portal-app .main[data-section][data-page] .honor-page[data-density='sparse'] .honor-row { padding-block: 14px; }
+}
+@media screen and (min-width: 1200px) {
+  .portal-app .main[data-section][data-page='/tasks'] .tasks-panel[data-content='cards']:not([data-density='empty']) {
+    background: transparent; border: 0; border-radius: 0; box-shadow: none;
+  }
+  .portal-app .main:is([data-page='/notifications'], [data-page='/attention']) [data-content='cards']:not([data-density='empty']) .action-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  }
+  .portal-app .main[data-section][data-page='/tasks'] [data-content='cards']:not([data-density='empty']) .tasks-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0;
+  }
+  .portal-app .main[data-section][data-page='/tasks'] .tasks-panel[data-content='cards'] a.tasks-row {
+    height: auto; min-height: 0; margin: 0; border: 1px solid var(--ui-line); border-radius: 12px;
+    padding: 18px; background: var(--ui-panel);
+  }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .advance-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .advance-results > :not(.ledger-card) { grid-column: 1 / -1; }
+  .portal-app .main[data-section][data-page] .advance-results .ledger-card .page-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media screen and (min-width: 1800px) {
+  .portal-app .main[data-section][data-page='/reports'] [data-content='dashboard']:not([data-density='empty']) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start;
+  }
+  .portal-app .main[data-section][data-page='/reports'] [data-content='dashboard'] > :is(.expense-heading, .attendance-overview, .notice, .reports-source) { grid-column: 1 / -1; }
+  .portal-app .main[data-section][data-page] .approval-data-panels { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); gap: 12px; align-items: start; }
+}
+.approval-data-panels > * { min-width: 0; }
+.approval-workload { display: grid; grid-template-columns: 24px minmax(40px, 1fr); align-items: center; gap: 8px; }
+.approval-workload > i { display: block; height: 7px; border-radius: 4px; background: var(--ui-primary); }
+.portal-app .main[data-section][data-page] .approval-data-panels > div > .operation-detail { margin-top: 10px; }
+.portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary .page-summary-item dd { margin: 10px 0 0; }
+.portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary strong { font-size: clamp(22px, 2vw, 30px); line-height: 1.2; }
+.portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary strong > span { font-size: inherit; }
+.portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary .bencho-counter span { font-size: inherit; color: inherit; }
+
+.portal-app .main[data-section][data-page] .section-page-content > :has(.ui-empty-state) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.portal-app .main[data-section][data-page] .section-page-content > [data-content] > :has(> .ui-empty-state) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+}

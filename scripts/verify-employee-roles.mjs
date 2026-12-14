@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(new URL('../backend/package.json',import.meta.url));
+const {chromium}=require('playwright');
+const base='http://localhost:5174';
+const login=await fetch(base+'/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'director@azia.local',password:'',demo:true})});
+assert.equal(login.status,201);const session=await login.json();
+const browser=await chromium.launch({channel:'msedge',headless:true});
+try {
+ const ctx=await browser.newContext({viewport:{width:1440,height:1000}});await ctx.addInitScript(t=>localStorage.setItem('token',t),session.access_token);
+ const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ let employee={id:'p',name:'Тестовый сотрудник',departmentId:'team',department:{id:'team',name:'Тестовый отдел',organizationId:'org'},photo:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" fill="%23ddd"/></svg>'),position:'Специалист',portal:true,status:'active',user:{id:'u',role:'NONE'}};let saved;
+ await page.route('**/api/people/page?*',r=>r.fulfill({json:{items:[employee],total:1,page:1,limit:50}}));
+ await page.route('**/api/people/p',r=>{saved=r.request().postDataJSON();employee={...employee,...saved,user:{id:'u',role:saved.role}};return r.fulfill({json:employee});});
+ await page.route('**/api/departments',r=>r.fulfill({json:[{id:'team',name:'Тестовый отдел',organizationId:'org'}]}));
+ await page.goto(base+'/users',{waitUntil:'networkidle'});assert.equal(new URL(page.url()).pathname,'/people');
+ await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+ await page.getByLabel('Роль в портале',{exact:true}).selectOption('MANAGER');
+ await page.getByRole('button',{name:'Сохранить',exact:true}).click();
+ await page.getByRole('dialog').waitFor({state:'hidden'});
+ assert.equal(saved.role,'MANAGER');assert.equal(saved.name,'Тестовый сотрудник');
+ await page.getByRole('button',{name:'Редактировать',exact:true}).click();
+ assert.equal(await page.getByLabel('Роль в портале',{exact:true}).inputValue(),'MANAGER');
+ await page.screenshot({path:'outputs/employee-role-edit.png',fullPage:true});
+ const desktop=await page.getByRole('dialog').boundingBox();assert(desktop.height<600,JSON.stringify(desktop));
+ const remove=await page.getByRole('button',{name:'Удалить фото',exact:true}).boundingBox();assert.equal(remove.width,24);assert.equal(remove.height,24);
+ assert.equal(await page.getByRole('button',{name:'Сохранить',exact:true}).innerText(),'Сохранить');
+ await page.getByRole('button',{name:'Удалить фото',exact:true}).click();
+ assert.equal(await page.getByRole('button',{name:'Удалить фото',exact:true}).count(),0);
+ await page.setViewportSize({width:390,height:844});
+ await page.screenshot({path:'outputs/employee-edit-mobile.png',fullPage:true});
+ const mobile=await page.getByRole('dialog').boundingBox();assert(mobile.x>=0 && mobile.x+mobile.width<=390);
+ const overflow=await page.getByRole('dialog').evaluate(el=>el.scrollWidth>el.clientWidth);assert.equal(overflow,false);
+ assert.deepEqual(errors,[]);
+ console.log('PASS: role edited on employee page, legacy URL redirects, saved role reopens correctly; production writes intercepted');
+}finally{await browser.close();}

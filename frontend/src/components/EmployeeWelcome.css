@@ -1,0 +1,21 @@
+.employee-welcome-body h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.employee-welcome-body p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.employee-welcome-body p:last-child {
+  margin-bottom: 0;
+}
+
+.employee-welcome .employee-welcome-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ui-text);
+}

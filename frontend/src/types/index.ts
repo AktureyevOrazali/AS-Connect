@@ -1,10 +1,17 @@
-export type UserRole = 'DIRECTOR' | 'DEPUTY' | 'BRANCH_DIRECTOR' | 'MANAGER' | 'ACCOUNTING' | 'HR' | 'NONE';
+export type UserRole = 'ADMIN' | 'DIRECTOR' | 'DEPUTY' | 'BRANCH_DIRECTOR' | 'MANAGER' | 'ACCOUNTING' | 'HR' | 'NONE';
+
+export type PortalPermission = string;
 
 export interface User {
+  isDemo?: boolean;
   id: string;
+  login?: string | null;
+  mustChangePassword?: boolean;
   email: string;
   name: string;
   role: UserRole;
+  permissions?: PortalPermission[];
+  departmentId?: string | null;
   isActive: boolean;
   personId?: string;
   createdAt: string;
@@ -19,36 +26,53 @@ export interface Organization {
   city?: string;
 }
 
-export interface Branch {
+export interface Department {
   id: string;
   legacyId?: string;
   name: string;
   city?: string;
   parentId?: string;
+  parent?: Department;
   organizationId: string;
   organization?: Organization;
+  children?: Department[];
 }
 
-export interface Department {
-  id: string;
-  legacyId?: string;
-  name: string;
-  branchId: string;
-  branch?: Branch;
+export interface EnbekContract {
+  contractId: string;
+  organization?: { id: string; name: string };
+  data: Partial<Record<'contractNumber' | 'contractDate' | 'beginDate' | 'endDate' | 'establishedPost' | 'workPlace', string>>;
+}
+
+export interface ContractEmployment {
+  organization: { id: string; name: string };
+  positions: string[];
+  departments: string[];
 }
 
 export interface Person {
+  contractEmployments?: ContractEmployment[];
+  profileId?: string;
+  displayName?: string;
+  displayPhoto?: string;
+  hireRequired?: boolean;
   id: string;
   legacyId?: string;
   name: string;
   iin?: string;
+  birthDate?: string | null;
   position?: string;
   cardNumber?: string;
+  photo?: string;
+  status?: string;
   portal: boolean;
-  branchId: string;
-  branch?: Branch;
   departmentId?: string;
   department?: Department;
+  user?: { id?: string; role: UserRole; managedOrganizationId?: string | null; isActive?: boolean };
+  dossier?: { notes: string | null } | null;
+  enbekContracts?: EnbekContract[];
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CatalogItem {
@@ -63,6 +87,7 @@ export interface CatalogItem {
 export interface LoginCredentials {
   email: string;
   password: string;
+  demo?: boolean;
 }
 
 export interface AuthResponse {
@@ -74,7 +99,7 @@ export interface TimesheetSettings {
   id: string;
   year: number;
   month: number;
-  branchId?: string;
+  departmentId?: string;
   workDays: number;
   weekStart: string;
   schedule: Record<string, unknown>;
@@ -92,10 +117,15 @@ export interface ScheduleDay {
 export interface TimesheetRecord {
   id: string;
   personId: string;
+  departmentId?: string;
   date: string;
+  arrival?: string;
+  departure?: string;
+  breaks?: number;
   hours?: number;
   type?: string;
   comment?: string;
+  source?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -109,6 +139,7 @@ export interface TimesheetRecordDetails {
 
 export interface HikCentralPerson {
   personId: string;
+  iin?: string;
   cardNo: string;
   personName: string;
   department: string;
@@ -134,4 +165,87 @@ export interface HikCentralTimesheetRecord {
   departure: string;
   breaks: { start: string; end: string; reason: string }[];
   source: string;
+}
+
+export interface TimesheetDayInfo {
+  absence?: string;
+  hours: number;
+  actualHours: number;
+  type?: string;
+  isWorking: boolean;
+  isHoliday: boolean;
+  isWeekend: boolean;
+}
+
+export interface TimesheetSummaryNode {
+  id: string;
+  name: string;
+  type: 'organization' | 'department' | 'person';
+  totalDays: number;
+  totalHours: number;
+  normHours: number;
+  days: Record<string, TimesheetDayInfo>;
+  children: TimesheetSummaryNode[];
+}
+
+export interface TimesheetSummary {
+  year: number;
+  month: number;
+  organizations: TimesheetSummaryNode[];
+}
+
+export interface Meeting {
+  id: string;
+  legacyId?: string;
+  number: string;
+  date: string;
+  place: string;
+  subject: string;
+  status: string;
+  participants: string[];
+  agenda?: Record<string, unknown>[];
+  departmentId?: string;
+  department?: Department;
+  chairId: string;
+  chair?: User;
+  secretaryId: string;
+  secretary?: User;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface News {
+  id: string;
+  legacyId?: string;
+  title: string;
+  date: string;
+  type: string;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GlobalTask {
+  creatorId?: string | null;
+  selfAssigned?: boolean;
+  id: string;
+  legacyId?: string;
+  title: string;
+  dueDate?: string;
+  priority: string;
+  owners: string;
+  text: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  creator?: { id: string; name: string } | null;
+  assignments?: {
+    id: string;
+    personId: string;
+    status: string;
+    startedAt?: string | null;
+    completedAt?: string | null;
+    person: { id: string; name: string };
+    subtasks?: { id: string; title: string; status: string }[];
+  }[];
 }

@@ -11,6 +11,10 @@ import { UserRole } from '@prisma/client';
 
 export class UpdateUserDto {
   @IsOptional()
+  @IsUUID()
+  departmentId?: string;
+
+  @IsOptional()
   @IsEmail()
   email?: string;
 

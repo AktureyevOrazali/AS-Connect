@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
@@ -7,10 +8,21 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  ValidateNested,
+  ValidateIf,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { DocumentType } from '@prisma/client';
+import { DocumentLineDto } from './document-line.dto';
+import { DocumentAttachmentDto } from './document-attachment.dto';
+import { NewHireDto } from './new-hire.dto';
 
 export class CreateDocumentDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => NewHireDto)
+  newEmployee?: NewHireDto;
+  @IsOptional() @IsUUID() clientDraftKey?: string;
   @IsEnum(DocumentType)
   type: DocumentType;
 
@@ -52,11 +64,11 @@ export class CreateDocumentDto {
 
   @IsOptional()
   @IsDateString()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsOptional()
   @IsDateString()
-  endDate?: string;
+  endDate?: string | null;
 
   @IsOptional()
   @IsString()
@@ -70,9 +82,22 @@ export class CreateDocumentDto {
   @IsObject()
   data?: Record<string, unknown>;
 
-  @IsUUID()
-  branchId: string;
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DocumentLineDto)
+  lines?: DocumentLineDto[];
 
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DocumentAttachmentDto)
+  attachments?: DocumentAttachmentDto[];
+
+  @IsUUID()
+  departmentId: string;
+
+  @ValidateIf((dto: CreateDocumentDto) => !dto.newEmployee)
   @IsUUID()
   personId: string;
 }

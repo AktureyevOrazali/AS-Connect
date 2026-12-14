@@ -15,12 +15,35 @@ enum UserRole {
   ACCOUNTING
   HR
   NONE
+  ADMIN
+}
+
+enum CommunityChannelType {
+  GLOBAL
+  BRANCH
+  CHAT
+}
+
+enum CommunityMessageType {
+  TEXT
+  STICKER
+  GIF
+  VOICE
+  FILE
+}
+
+model ReportRevision {
+  id      Int    @id @default(1)
+  version BigInt @default(0)
 }
 
 model User {
   id        String   @id @default(uuid())
   email     String   @unique
+  login     String?  @unique
   password  String
+  mustChangePassword Boolean @default(false)
+  credentialVersion Int @default(0)
   role      UserRole @default(NONE)
   name      String
   isActive  Boolean  @default(true)
@@ -29,11 +52,25 @@ model User {
 
   personId String? @unique
   person   Person? @relation(fields: [personId], references: [id])
+  managedOrganizationId String?
+  managedOrganization Organization? @relation(fields: [managedOrganizationId], references: [id], onDelete: Restrict)
 
   documents       Document[]
+  documentsToApprove Document[] @relation("DocumentApprover")
   auditLogs       AuditLog[]
   meetingsChair   Meeting[] @relation("MeetingChair")
   meetingsSecretary Meeting[] @relation("MeetingSecretary")
+  messages        CommunityMessage[]
+  reactions       CommunityMessageReaction[]
+  communityUploads CommunityUpload[]
+  approvalSteps   ApprovalStep[]
+  approvalActions ApprovalStep[] @relation("ApprovalActor")
+  delegationsGiven ApprovalDelegation[] @relation("DelegationPrincipal")
+  delegationsReceived ApprovalDelegation[] @relation("DelegationDeputy")
+  createdTasks GlobalTask[] @relation("TaskCreator")
+  taskBoards TaskBoard[]
+  honorNominations HonorNomination[]
+  @@index([managedOrganizationId])
 }
 
 model Organization {
@@ -45,10 +82,14 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branches Branch[]
+  departments Department[]
+  directors User[]
+  enbekContracts EnbekContract[]
+  enbekRequests EnbekRequest[]
+  vacationBalances VacationBalance[]
 }
 
-model Branch {
+model Department {
   id        String   @id @default(uuid())
   legacyId  String?
   name      String
@@ -56,31 +97,18 @@ model Branch {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  parentId String?
-  parent   Branch?  @relation("BranchHierarchy", fields: [parentId], references: [id])
-  children Branch[] @relation("BranchHierarchy")
-
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id])
 
-  departments Department[]
-  people      Person[]
-  documents   Document[]
-  meetings    Meeting[]
-  vacations   Vacation[]
-}
+  parentId String?
+  parent   Department? @relation("DepartmentHierarchy", fields: [parentId], references: [id])
+  children Department[] @relation("DepartmentHierarchy")
 
-model Department {
-  id        String   @id @default(uuid())
-  legacyId  String?
-  name      String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  branchId String
-  branch   Branch @relation(fields: [branchId], references: [id])
-
-  people Person[]
+  people        Person[]
+  documents     Document[]
+  meetings      Meeting[]
+  vacations     Vacation[]
+  timesheetRecords TimesheetRecord[]
 }
 
 model Person {
@@ -90,12 +118,15 @@ model Person {
   iin       String?
   position  String?
   cardNumber String?
+  photo     String?
+  status    String?  @default("active")
   portal    Boolean @default(false)
+  hireRequired Boolean @default(false)
+  welcomeSeenAt DateTime?
+  birthdaySeenOn String?
+  admission EmployeeAdmission?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  branchId String
-  branch   Branch @relation(fields: [branchId], references: [id])
 
   departmentId String?
   department   Department? @relation(fields: [departmentId], references: [id])
@@ -103,9 +134,68 @@ model Person {
   user User?
 
   documents    Document[]
+  documentLines DocumentLine[]
   vacations    Vacation[]
+  vacationBalances VacationBalance[]
   dossier      Dossier?
   qualifications PersonQualification[]
+  timesheetRecords TimesheetRecord[]
+  employeeSchedules EmployeeSchedule[]
+  taskAssignments GlobalTaskAssignment[]
+  honors HonorNomination[]
+  birthdayAnnouncements CommunityBirthdayAnnouncement[]
+  enbekContracts EnbekContract[]
+  @@index([name, id])
+  @@index([departmentId, status])
+}
+
+model EnbekRequest {
+  id             String       @id
+  userId         String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  employerBin    String
+  departmentId   String?
+  periodBegin    String?
+  periodEnd      String?
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
+
+model EnbekContract {
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  contractId     String
+  personId       String
+  person         Person       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  employeeIin    String
+  data           Json
+
+  @@id([organizationId, contractId])
+  @@index([personId, organizationId])
+  @@index([organizationId, employeeIin])
+}
+
+model HonorNomination {
+  id String @id @default(uuid())
+  month String
+  personId String
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  nominatorId String
+  nominator User @relation(fields: [nominatorId], references: [id], onDelete: Restrict)
+  employeeName String
+  position String?
+  departmentId String?
+  departmentName String
+  nominatorName String
+  score Int
+  reason String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([month, personId])
+  @@index([month, score(sort: Desc), createdAt, id])
 }
 
 model Dossier {
@@ -156,7 +246,12 @@ enum DocumentType {
 
 model Document {
   id        String       @id @default(uuid())
+  sourceDocumentId String? @unique
+  sourceHash String?
+  sourceDocument Document? @relation("PersonnelBasis", fields: [sourceDocumentId], references: [id], onDelete: Restrict)
+  personnelOrder Document? @relation("PersonnelBasis")
   legacyId  String?
+  clientDraftKey String?
   type      DocumentType
   number    String?
   date      DateTime?
@@ -175,14 +270,247 @@ model Document {
   data       Json? @default("{}")
   signatures Json? @default("[]")
 
-  branchId String
-  branch   Branch @relation(fields: [branchId], references: [id])
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
 
   personId String
   person   Person @relation(fields: [personId], references: [id])
 
   authorId String
   author   User   @relation(fields: [authorId], references: [id])
+
+  approverId String?
+  approver User? @relation("DocumentApprover", fields: [approverId], references: [id], onDelete: Restrict)
+  submittedAt DateTime?
+  signedAt DateTime?
+  signing DocumentSigning?
+
+  lines       DocumentLine[]
+  attachments DocumentAttachment[]
+  approvalSteps ApprovalStep[]
+  advanceEntries AdvanceEntry[]
+  expenses AdvanceExpense[]
+  admission EmployeeAdmission?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([approverId, status])
+  @@unique([authorId, clientDraftKey])
+}
+
+model EmployeeAdmission {
+  personId String @id
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  documentId String @unique
+  document Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  admittedAt DateTime @default(now())
+}
+
+model DocumentSigning {
+  documentId String @id
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  content String @db.Text
+  hash String
+  cms String? @db.Text
+  verifiedAt DateTime?
+  signerName String?
+  serialNumber String?
+}
+
+model ApprovalStep {
+  id String @id @default(uuid())
+  documentId String
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  position Int
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  actedById String?
+  actedBy User? @relation("ApprovalActor", fields: [actedById], references: [id], onDelete: Restrict)
+  state String @default("pending")
+  hash String?
+  cms String? @db.Text
+  signedAt DateTime?
+  signerName String?
+  serialNumber String?
+  startedAt DateTime?
+  dueAt DateTime?
+  @@unique([documentId, position])
+  @@index([userId, state])
+  @@index([actedById])
+}
+
+model ApprovalDelegation {
+  id String @id @default(uuid())
+  principalId String
+  principal User @relation("DelegationPrincipal", fields: [principalId], references: [id], onDelete: Restrict)
+  deputyId String
+  deputy User @relation("DelegationDeputy", fields: [deputyId], references: [id], onDelete: Restrict)
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  reason String
+  createdById String
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  revokedById String?
+  @@index([principalId, startDate, endDate])
+  @@index([deputyId, startDate, endDate])
+}
+
+model ApprovalRule {
+  id String @id @default(uuid())
+  name String
+  documentType DocumentType
+  departmentId String?
+  minAmount Decimal @default(0) @db.Decimal(18, 2)
+  approverIds String[]
+  stepDays Int[] @default([])
+  active Boolean @default(true)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TimesheetReview {
+  id String @id @default(uuid())
+  personId String
+  date DateTime
+  hash String
+  reason String
+  reviewedBy String
+  reviewedAt DateTime @default(now())
+  @@unique([personId, date])
+}
+
+model TimesheetClosure {
+  key String @id
+  year Int
+  month Int
+  departmentId String?
+  status String @default("closed")
+  revision Int @default(1)
+  snapshot Json
+  hash String
+  closedBy String
+  closedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  versions TimesheetClosureVersion[]
+}
+
+model TimesheetClosureVersion {
+  id String @id @default(uuid())
+  closureKey String
+  closure TimesheetClosure @relation(fields: [closureKey], references: [key], onDelete: Restrict)
+  revision Int
+  snapshot Json
+  hash String
+  reason String
+  actorId String
+  createdAt DateTime @default(now())
+  @@unique([closureKey, revision])
+}
+
+model AdvanceEntry {
+  id String @id @default(uuid())
+  documentId String
+  document Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  kind String
+  amount Decimal @db.Decimal(18, 2)
+  date DateTime
+  note String
+  attachmentId String?
+  createdBy String
+  requestId String @unique
+  createdAt DateTime @default(now())
+  @@index([documentId, date])
+}
+
+model NotificationRead {
+  userId String
+  eventId String
+  readAt DateTime @default(now())
+  @@id([userId, eventId])
+}
+
+model EmployeeSchedule {
+  id String @id @default(uuid())
+  personId String
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  date DateTime
+  isWorking Boolean
+  workStart String
+  workEnd String
+  lunchStart String
+  lunchEnd String
+  creditHours Float
+  reason String
+  createdBy String
+  updatedAt DateTime @updatedAt
+  @@unique([personId, date])
+  @@index([date])
+}
+
+model AdvanceExpense {
+  id String @id @default(uuid())
+  documentId String
+  document Document @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  amount Decimal @db.Decimal(18, 2)
+  date DateTime
+  category String
+  note String
+  files Json
+  state String @default("pending")
+  claimantId String
+  reviewedBy String?
+  reason String?
+  reviewedAt DateTime?
+  entryId String? @unique
+  requestId String @unique
+  createdAt DateTime @default(now())
+  signature AdvanceExpenseSignature?
+  @@index([documentId, state])
+}
+
+model AdvanceExpenseSignature {
+  expenseId String @id
+  expense AdvanceExpense @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  content String @db.Text
+  hash String
+  cms String @db.Text
+  signerName String
+  serialNumber String?
+  verifiedAt DateTime
+}
+
+model DocumentLine {
+  id          String  @id @default(uuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  lineType    String  @default("ITEM") // ITEM | PERSON
+  personId    String?
+  person      Person? @relation(fields: [personId], references: [id])
+
+  name        String
+  quantity    Float   @default(1)
+  unitPrice   Float?
+  totalAmount Float?
+  comment     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DocumentAttachment {
+  id           String @id @default(uuid())
+  documentId   String
+  document     Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  originalName String
+  fileName     String
+  path         String
+  mimeType     String?
+  size         Int?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -193,13 +521,30 @@ model Vacation {
   legacyId  String?
   personId  String
   person    Person   @relation(fields: [personId], references: [id])
-  branchId  String
-  branch    Branch   @relation(fields: [branchId], references: [id])
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
   startDate DateTime
   endDate   DateTime
   status    String   @default("Запланирован")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model VacationBalance {
+  personId       String
+  person         Person       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  asOf           DateTime     @db.Date
+  hireDate       DateTime?    @db.Date
+  accruedDays    Int?
+  usedDays       Int?
+  remainingDays  Int
+  sourceSheet    String
+  sourceRow      Int
+
+  @@id([personId, organizationId, asOf])
+  @@index([organizationId, asOf])
 }
 
 model Meeting {
@@ -215,8 +560,8 @@ model Meeting {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  branchId String
-  branch   Branch @relation(fields: [branchId], references: [id])
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
 
   chairId String
   chair   User   @relation("MeetingChair", fields: [chairId], references: [id])
@@ -236,6 +581,29 @@ model News {
   updatedAt DateTime @updatedAt
 }
 
+model TaskBoard {
+  userId     String
+  scope      String
+  columns    Json
+  revision   Int @default(1)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placements TaskBoardPlacement[]
+
+  @@id([userId, scope])
+}
+
+model TaskBoardPlacement {
+  userId   String
+  scope    String
+  taskId   String
+  columnId String
+  board    TaskBoard @relation(fields: [userId, scope], references: [userId, scope], onDelete: Cascade)
+  task     GlobalTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@id([userId, scope, taskId])
+  @@index([taskId])
+}
+
 model GlobalTask {
   id        String   @id @default(uuid())
   legacyId  String?
@@ -247,6 +615,38 @@ model GlobalTask {
   status    String   @default("В работе")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  creatorId String?
+  selfAssigned Boolean @default(false)
+  creator User? @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
+  assignments GlobalTaskAssignment[]
+  boardPlacements TaskBoardPlacement[]
+  @@index([creatorId, selfAssigned])
+}
+
+model GlobalTaskAssignment {
+  id String @id @default(uuid())
+  taskId String
+  task GlobalTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  personId String
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
+  status String @default("Назначено")
+  createdAt DateTime @default(now())
+  startedAt DateTime?
+  completedAt DateTime?
+  subtasks GlobalTaskSubtask[]
+  @@unique([taskId, personId])
+  @@index([personId, status])
+}
+
+model GlobalTaskSubtask {
+  id String @id @default(uuid())
+  assignmentId String
+  assignment GlobalTaskAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  title String
+  status String @default("Назначено")
+  position Int
+
+  @@index([assignmentId, position])
 }
 
 model AuditLog {
@@ -260,7 +660,10 @@ model AuditLog {
   userId String
   user   User   @relation(fields: [userId], references: [id])
 
-  branchId String?
+  departmentId String?
+  @@index([date, id])
+  @@index([userId, date])
+  @@index([departmentId, date])
 }
 
 model QualificationStage {
@@ -294,11 +697,21 @@ model PersonQualification {
   @@unique([personId, stageId])
 }
 
+model IntegrationSettings {
+  id        String   @id @default(uuid())
+  type      String   @unique
+  enabled   Boolean  @default(false)
+  mockMode  Boolean  @default(true)
+  config    Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model TimesheetSettings {
   id        String   @id @default(uuid())
   year      Int
   month     Int
-  branchId  String?
+  departmentId String?
   workDays  Int      @default(5)
   weekStart String   @default("Mon")
   schedule  Json     @default("{}")
@@ -306,15 +719,151 @@ model TimesheetSettings {
   holidays  Json     @default("[]")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([year, month, departmentId])
+  @@unique([year, month, departmentId])
 }
 
 model TimesheetRecord {
   id        String   @id @default(uuid())
   personId  String
+  departmentId String?
   date      DateTime
+  arrival   String?
+  departure String?
+  breaks    Int?     @default(0)
   hours     Float?
   type      String?
   comment   String?
+  source    String?  @default("manual")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  person Person @relation(fields: [personId], references: [id])
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  @@index([personId, date])
+  @@index([departmentId, date])
+  @@index([date])
+}
+
+model SkudEvent {
+  id                String    @id @default(uuid())
+  employeeId        String?
+  eventTime         DateTime?
+  eventDate         DateTime?
+  eventTimeOnly     String?
+  authResult        String?
+  authType          String?
+  deviceName        String?
+  deviceSerial      String?
+  resourceName      String?
+  readerName        String?
+  firstName         String?
+  lastName          String?
+  personName        String?
+  peopleGroup       String?
+  department        String?
+  cardNo            String?
+  direction         String?
+  directionIn       String?
+  directionOut      String?
+  temperature       String?
+  temperatureStatus String?
+  maskStatus        String?
+  workStatus        String?
+  rawData           Json?
+  createdAt         DateTime  @default(now())
+
+  @@index([eventDate])
+  @@index([cardNo])
+  @@index([employeeId])
+  @@index([personName])
+  @@index([department])
+  @@map("skud_events")
+}
+
+model CommunityUpload {
+  fileName String @id
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  originalName String
+  mimeType String
+  size Int
+  createdAt DateTime @default(now())
+  @@index([ownerId])
+}
+
+model CommunityChannel {
+  id           String               @id @default(uuid())
+  name         String
+  icon         String?
+  type         CommunityChannelType @default(GLOBAL)
+  branchCode   String?
+  allowedRoles String[]
+  isNews       Boolean              @default(false)
+  memberIds    String[]             @default([])
+  publisherIds String[]             @default([])
+  createdById  String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+
+  messages CommunityMessage[]
+}
+
+model CommunityBirthdayAnnouncement {
+  day      String
+  personId String
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([personId, day])
+}
+
+model CommunityMessage {
+  id         String               @id @default(uuid())
+  channelId  String
+  channel    CommunityChannel     @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User                 @relation(fields: [authorId], references: [id])
+  type       CommunityMessageType @default(TEXT)
+  text       String?
+  contentUrl String?
+  duration   Int?
+  mimeType   String?
+  fileName   String?
+  fileSize   Int?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  parentId   String?
+  parent     CommunityMessage? @relation("Comments", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    CommunityMessage[] @relation("Comments")
+  reactions   CommunityMessageReaction[]
+  attachments CommunityMessageAttachment[]
+  @@index([channelId, parentId, createdAt])
+}
+
+model CommunityMessageAttachment {
+  id           String           @id @default(uuid())
+  messageId    String
+  message      CommunityMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  originalName String
+  fileName     String
+  path         String
+  mimeType     String?
+  size         Int?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model CommunityMessageReaction {
+  id        String           @id @default(uuid())
+  messageId String
+  message   CommunityMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation(fields: [userId], references: [id])
+  emoji     String
+  createdAt DateTime         @default(now())
+
+  @@unique([messageId, userId, emoji])
 }

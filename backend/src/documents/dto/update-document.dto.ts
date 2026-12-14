@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsEnum,
@@ -7,10 +8,15 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { DocumentType } from '@prisma/client';
+import { DocumentLineDto } from './document-line.dto';
+import { DocumentAttachmentDto } from './document-attachment.dto';
 
 export class UpdateDocumentDto {
+  @IsOptional() @IsDateString({ strict: true }) expectedUpdatedAt?: string;
   @IsOptional()
   @IsEnum(DocumentType)
   type?: DocumentType;
@@ -53,11 +59,11 @@ export class UpdateDocumentDto {
 
   @IsOptional()
   @IsDateString()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsOptional()
   @IsDateString()
-  endDate?: string;
+  endDate?: string | null;
 
   @IsOptional()
   @IsString()
@@ -72,8 +78,20 @@ export class UpdateDocumentDto {
   data?: Record<string, unknown>;
 
   @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DocumentLineDto)
+  lines?: DocumentLineDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => DocumentAttachmentDto)
+  attachments?: DocumentAttachmentDto[];
+
+  @IsOptional()
   @IsUUID()
-  branchId?: string;
+  departmentId?: string;
 
   @IsOptional()
   @IsUUID()

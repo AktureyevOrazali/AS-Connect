@@ -1,11 +1,22 @@
+import { contentLayout } from '../utils/contentLayout';
+import { Save as ActionSaveIcon, X as ActionXIcon } from '../icons';
+import { FilterBar } from '../components/FilterBar';
+import { ActionButton } from '../components/ActionButton';
+import { TableExportButton } from '../components/TableExportButton';
+import { useFeedback } from '../components/feedback';
 import { useEffect, useState } from 'react';
 import { catalogApi, type CreateCatalogItemDto } from '../api/catalog';
 import type { CatalogItem } from '../types';
 import { Modal } from '../components/Modal';
-import { Pencil, Trash2, Plus } from 'lucide-react';
+import { Pencil, Trash2, Plus } from '../icons';
 
 export function CatalogPage() {
+  const { confirm } = useFeedback();
   const [items, setItems] = useState<CatalogItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [group, setGroup] = useState('');
+  const groups = [...new Set(items.map(item => item.group).filter((value): value is string => !!value))].sort((a, b) => a.localeCompare(b, 'ru'));
+  const visibleItems = items.filter(item => (!group || item.group === group) && `${item.code} ${item.name} ${item.group || ''}`.toLocaleLowerCase('ru').includes(search.trim().toLocaleLowerCase('ru')));
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editing, setEditing] = useState<CatalogItem | null>(null);
@@ -44,7 +55,7 @@ export function CatalogPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Удалить номенклатуру?')) return;
+    if (!await confirm('Удалить номенклатуру?')) return;
     await catalogApi.delete(id);
     fetchItems();
   };
@@ -58,26 +69,20 @@ export function CatalogPage() {
   }
 
   return (
-    <div>
-      <div className="page-head">
-        <div>
-          <h2>Номенклатура</h2>
-          <p>Виды и группы расходов</p>
-        </div>
-        <button type="button" onClick={openCreate} className="btn btn-primary">
-          <Plus size={16} />
-          Добавить
-        </button>
-      </div>
+    <div {...contentLayout(visibleItems.length, 'table')}>
+      
 
       <div className="card">
-        <div className="toolbar">
-          <input placeholder="Код или наименование" />
-          <select>
+        <FilterBar title="Фильтры номенклатуры" activeCount={Number(!!group)} onReset={() => { setSearch(''); setGroup(''); }} search={<input aria-label="Поиск: Код или наименование" placeholder="Код или наименование" value={search} onChange={e => setSearch(e.target.value)} />} trailing={<><span className="page-result-count" role="status">{visibleItems.length} из {items.length}</span><div className="actions"><TableExportButton name="Номенклатура" disabled={loading} sheets={[{ name: "Номенклатура", columns: ["Код", "Наименование", "Группа", "Лимит"], rows: visibleItems.map(c => [c.code, c.name, c.group, c.limit]) }]} /><ActionButton type="button" onClick={openCreate} className="btn btn-primary">
+          <Plus size={16} />
+          Добавить
+        </ActionButton></div></>}>
+          <select aria-label="Группа номенклатуры" value={group} onChange={e => setGroup(e.target.value)}>
             <option value="">Все группы</option>
+            {groups.map(value => <option value={value} key={value}>{value}</option>)}
           </select>
-        </div>
-        <div className="table-wrap">
+        </FilterBar>
+        <div className="table-wrap document-table" tabIndex={0} role="region" aria-label="Номенклатура, прокручивается по горизонтали">
           <table>
             <thead>
               <tr>
@@ -86,11 +91,11 @@ export function CatalogPage() {
                 <th>Наименование</th>
                 <th>Лимит</th>
                 <th>Активна</th>
-                <th></th>
+                <th>Действия</th>
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <tr key={item.id}>
                   <td>{item.code}</td>
                   <td>{item.group || '—'}</td>
@@ -98,26 +103,25 @@ export function CatalogPage() {
                   <td>{item.limit.toLocaleString('ru-KZ')}</td>
                   <td>Да</td>
                   <td>
-                    <button
+                    <ActionButton
                       onClick={() => openEdit(item)}
                       className="btn btn-light btn-sm"
-                      style={{ marginRight: 8 }}
-                    >
+                     aria-label="Редактировать" type="button">
                       <Pencil size={14} />
-                    </button>
-                    <button
+                    </ActionButton>
+                    <ActionButton
                       onClick={() => handleDelete(item.id)}
                       className="btn btn-danger btn-sm"
-                    >
+                     aria-label="Удалить" type="button">
                       <Trash2 size={14} />
-                    </button>
+                    </ActionButton>
                   </td>
                 </tr>
               ))}
-              {items.length === 0 && (
+              {visibleItems.length === 0 && (
                 <tr>
                   <td colSpan={6}>
-                    <div className="empty">Нет номенклатуры</div>
+                    <div className="empty">{search || group ? 'Позиции не найдены' : 'Нет номенклатуры'}</div>
                   </td>
                 </tr>
               )}
@@ -130,12 +134,13 @@ export function CatalogPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editing ? 'Изменить номенклатуру' : 'Новая номенклатура'}
+        className="max-w-[720px]"
       >
         <form onSubmit={handleSubmit}>
           <div className="form-grid">
             <div className="form-group">
-              <label>Код</label>
-              <input
+              <label htmlFor="catalog-field-1">Код</label>
+              <input id="catalog-field-1"
                 type="text"
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value })}
@@ -143,16 +148,16 @@ export function CatalogPage() {
               />
             </div>
             <div className="form-group">
-              <label>Группа</label>
-              <input
+              <label htmlFor="catalog-field-2">Группа</label>
+              <input id="catalog-field-2"
                 type="text"
                 value={form.group}
                 onChange={(e) => setForm({ ...form, group: e.target.value })}
               />
             </div>
             <div className="form-group full">
-              <label>Наименование</label>
-              <input
+              <label htmlFor="catalog-field-3">Наименование</label>
+              <input id="catalog-field-3"
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -160,25 +165,25 @@ export function CatalogPage() {
               />
             </div>
             <div className="form-group">
-              <label>Лимит</label>
-              <input
+              <label htmlFor="catalog-field-4">Лимит</label>
+              <input id="catalog-field-4"
                 type="number"
                 value={form.limit}
                 onChange={(e) => setForm({ ...form, limit: Number(e.target.value) })}
               />
             </div>
           </div>
-          <div className="modal-foot" style={{ margin: '18px -24px -24px' }}>
-            <button
+          <div className="modal-foot">
+            <ActionButton icon={<ActionXIcon size={18} />}
               type="button"
               onClick={() => setIsModalOpen(false)}
               className="btn btn-light"
             >
               Отмена
-            </button>
-            <button type="submit" className="btn btn-primary">
+            </ActionButton>
+            <ActionButton icon={<ActionSaveIcon size={18} />} type="submit" className="btn btn-primary">
               Сохранить
-            </button>
+            </ActionButton>
           </div>
         </form>
       </Modal>

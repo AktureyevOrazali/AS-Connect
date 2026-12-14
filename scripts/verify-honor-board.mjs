@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(new URL('../backend/package.json', import.meta.url));
+require('dotenv').config({ path: fileURLToPath(new URL('../backend/.env', import.meta.url)), quiet: true });
+const { PrismaClient } = require('@prisma/client');
+const { hash } = require('bcrypt');
+const { chromium } = require('playwright');
+const db = new PrismaClient();
+const base = 'http://localhost:5174';
+const tag = `honor-check-${randomUUID()}`;
+const password = randomUUID();
+const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qyzylorda', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+const month = `${parts.find(p => p.type === 'year').value}-${parts.find(p => p.type === 'month').value}`;
+const previousMonth = month.endsWith('-01') ? `${Number(month.slice(0, 4)) - 1}-12` : `${month.slice(0, 4)}-${String(Number(month.slice(5)) - 1).padStart(2, '0')}`;
+const nextYear = `${Number(month.slice(0, 4)) + 1}-01`;
+let browser;
+let org;
+const personIds = [];
+const userIds = [];
+const departments = [];
+async function request(path, token, method = 'GET', body) {
+  const response = await fetch(`${base}/api${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return { status: response.status, data: await response.json() };
+}
+async function person(name, departmentId) {
+  const value = await db.person.create({ data: { name: `${tag} ${name}`, position: 'Тестовая должность', departmentId, status: 'active' } });
+  personIds.push(value.id); return value;
+}
+async function account(role, personId) {
+  const user = await db.user.create({ data: { email: `${role.toLowerCase()}-${tag}@example.test`, name: `Проверка ${role}`, password: await hash(password, 4), role, personId, isActive: true } });
+  userIds.push(user.id);
+  const login = await request('/auth/login', null, 'POST', { email: user.email, password });
+  assert.equal(login.status, 201, `login ${role}`);
+  return login.data.access_token;
+}
+try {
+  org = await db.organization.create({ data: { name: tag } });
+  for (const name of ['Отдел проверки', 'Дочерний отдел', 'Другой отдел']) {
+    const dept = await db.department.create({ data: { name: `${tag} ${name}`, organizationId: org.id, ...(departments.length === 1 ? { parentId: departments[0].id } : {}) } });
+    departments.push(dept);
+  }
+  const [ownDept, childDept, otherDept] = departments;
+  const managerPerson = await person('Руководитель', ownDept.id);
+  const branchPerson = await person('Директор подразделения', ownDept.id);
+  const employeePerson = await person('Сотрудник', ownDept.id);
+  const manager = await account('MANAGER', managerPerson.id);
+  const branch = await account('BRANCH_DIRECTOR', branchPerson.id);
+  const employee = await account('NONE', employeePerson.id);
+  const director = await account('DIRECTOR');
+  const child = await person('Сотрудник дочернего отдела', childDept.id);
+  const outsider = await person('Сотрудник другого отдела', otherDept.id);
+  const people = [];
+  for (let i = 0; i < 12; i++) people.push(await person(`Сотрудник ${String(i + 1).padStart(2, '0')}`, ownDept.id));
+  const reason = 'Проверка: завершил важный проект и помог коллегам.';
+  const create = (token, personId, score = 80, period = month) => request('/honors', token, 'POST', { month: period, personId, score, reason });
+
+  assert.equal((await request(`/honors?month=${month}`)).status, 401);
+  assert.equal((await request('/honors?month=2026-13', employee)).status, 400);
+  assert.equal((await create(employee, people[0].id)).status, 403);
+  assert.equal((await request(`/honors/candidates?month=${month}`, employee)).status, 403);
+  assert.equal((await create(manager, outsider.id)).status, 403);
+  assert.equal((await create(manager, child.id)).status, 403);
+  assert.equal((await create(manager, managerPerson.id)).status, 403);
+  assert.equal((await create(manager, people[0].id, 101)).status, 400);
+  assert.equal((await create(manager, people[0].id, 1.5)).status, 400);
+  assert.equal((await create(manager, people[0].id, 80, nextYear)).status, 400);
+  assert.equal((await request('/honors', manager, 'POST', { month, personId: people[0].id, score: 80, reason: '          ' })).status, 400);
+  const available = await request(`/honors/candidates?month=${month}&search=${encodeURIComponent(tag)}`, manager);
+  assert.equal(available.status, 200);
+  assert(available.data.every(p => p.id !== child.id && p.id !== outsider.id && p.id !== managerPerson.id));
+  assert(available.data.some(p => p.id === people[0].id));
+  assert.equal((await create(branch, child.id, 1)).status, 201);
+  assert.equal((await create(branch, outsider.id)).status, 403);
+  const created = [];
+  for (let i = 0; i < people.length; i++) {
+    const response = await create(manager, people[i].id, 90 - i);
+    assert.equal(response.status, 201); created.push(response.data);
+  }
+  assert.equal((await create(manager, people[0].id)).status, 409);
+  assert.equal((await create(manager, people[0].id, 70, previousMonth)).status, 201);
+  const scopedBoard = await request(`/honors?month=${month}&departmentId=${ownDept.id}`, employee);
+  assert.equal(scopedBoard.data.items.length, 10);
+  assert.equal(scopedBoard.data.total, 12);
+  assert.deepEqual(scopedBoard.data.items.map(i => i.score), [90, 89, 88, 87, 86, 85, 84, 83, 82, 81]);
+  assert(scopedBoard.data.items.every(i => !i.canManage));
+  assert.equal(scopedBoard.data.canNominate, false);
+  assert.equal((await request(`/honors/nominations?month=${month}`, manager)).data.length, 12);
+  assert.equal((await request(`/honors/candidates?month=${month}&search=${encodeURIComponent(people[0].name)}`, manager)).data.length, 0);
+  assert.equal((await request(`/honors/${created[0].id}`, branch, 'PATCH', { score: 100, reason })).status, 403);
+  assert.equal((await request(`/honors/${created[0].id}`, employee, 'DELETE')).status, 403);
+  assert.equal((await request(`/honors/${created[11].id}`, manager, 'PATCH', { score: 100, reason: 'Проверка: новый результат сотрудника за месяц.' })).status, 200);
+  const promoted = await request(`/honors?month=${month}&departmentId=${ownDept.id}`, manager);
+  assert.equal(promoted.data.items[0].personId, people[11].id);
+  await db.person.update({ where: { id: people[11].id }, data: { name: `${tag} Новое имя`, position: 'Новая должность', departmentId: otherDept.id } });
+  const history = await request(`/honors?month=${month}&departmentId=${ownDept.id}`, employee);
+  assert.equal(history.data.items[0].employeeName, people[11].name);
+  assert.equal(history.data.items[0].position, 'Тестовая должность');
+  assert.equal((await request(`/honors/${created[0].id}`, director, 'PATCH', { score: 99, reason })).status, 200);
+  console.log('PASS: actual API validation, leader scope, child departments, self nomination, duplicates, monthly archive, top 10 sorting, edit permissions, history snapshots.');
+
+  browser = await chromium.launch({ channel: 'msedge', headless: true });
+  mkdirSync('work/honor-board', { recursive: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
+  await context.addInitScript(token => localStorage.setItem('token', token), manager);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`${base}/honor-board`, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Доска почёта', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  await page.getByRole('dialog').getByRole('combobox', { name: 'Подразделение', exact: true }).selectOption(ownDept.id);
+  await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
+  await page.locator('.honor-row').nth(9).waitFor();
+  assert.equal(await page.locator('.honor-row-leader').count(), 3);
+  assert.equal(await page.locator('.honor-row').count(), 10);
+  await page.screenshot({ path: 'work/honor-board/desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  await page.getByLabel('Вид списка', { exact: true }).selectOption('manage');
+  await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
+  await page.locator('.honor-row').nth(11).waitFor();
+  assert.equal(await page.locator('.honor-row').count(), 12);
+  await page.getByRole('button', { name: `Редактировать назначение: ${people[1].name}`, exact: true }).click();
+  const editDialog = page.getByRole('dialog', { name: 'Редактировать назначение' });
+  await editDialog.getByLabel('Оценка вклада').fill('98');
+  await editDialog.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await editDialog.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Назначить сотрудника', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'Назначить сотрудника' });
+  await dialog.getByLabel('Поиск сотрудника', { exact: true }).fill(employeePerson.name);
+  await dialog.getByLabel('Сотрудник', { exact: true }).selectOption(employeePerson.id);
+  await dialog.getByLabel('Оценка вклада').fill('97');
+  await dialog.getByLabel('За какие достижения?').fill('Проверка интерфейса: успешно помог команде завершить проект.');
+  await dialog.getByRole('button', { name: 'Назначить сотрудника', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  await page.getByLabel('Вид списка', { exact: true }).selectOption('board');
+  await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
+  await page.locator('.honor-row').nth(9).waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(() => document.querySelector('.portal-sidebar').getBoundingClientRect().right <= 0);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'mobile horizontal overflow');
+  await page.screenshot({ path: 'work/honor-board/mobile.png', fullPage: true });
+  await page.locator('.honor-row').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'work/honor-board/mobile-leaders.png', fullPage: true });
+  await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  await page.getByLabel('Месяц доски почёта').fill('2001-01');
+  await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
+  await page.getByRole('heading', { name: 'Здесь будут лучшие сотрудники месяца' }).waitFor();
+  await context.close();
+  const readContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await readContext.addInitScript(token => localStorage.setItem('token', token), employee);
+  const readPage = await readContext.newPage();
+  readPage.on('pageerror', e => errors.push(e.message));
+  await readPage.goto(`${base}/honor-board`, { waitUntil: 'networkidle' });
+  await readPage.getByRole('heading', { name: 'Доска почёта', exact: true }).waitFor();
+  assert.equal(await readPage.getByRole('button', { name: 'Назначить сотрудника', exact: true }).count(), 0);
+  await readPage.getByRole('button', { name: 'Фильтры', exact: true }).click();
+  assert.equal(await readPage.getByLabel('Вид списка', { exact: true }).count(), 0);
+  assert.deepEqual(errors, []);
+  await readContext.close();
+  assert.equal((await request(`/honors/${created[10].id}`, manager, 'DELETE')).status, 200);
+  console.log('PASS: desktop and mobile, no overflow, real UI create/edit, month switching, empty state, employee read-only view, no browser errors.');
+} finally {
+  await browser?.close();
+  await db.honorNomination.deleteMany({ where: { personId: { in: personIds } } });
+  await db.user.deleteMany({ where: { id: { in: userIds } } });
+  await db.person.deleteMany({ where: { id: { in: personIds } } });
+  await db.department.deleteMany({ where: { id: { in: departments.map(d => d.id) } } });
+  if (org) await db.organization.delete({ where: { id: org.id } });
+  await db.$disconnect();
+  console.log('Temporary test records removed.');
+}

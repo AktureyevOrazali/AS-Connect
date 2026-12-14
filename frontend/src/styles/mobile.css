@@ -1,0 +1,77 @@
+/* Compact portal controls; tables keep their own horizontal touch scrolling. */
+.ts-mobile-filters-toggle { display: none; }
+.employee-card-loading { position: fixed; inset: auto 16px 20px auto; z-index: 200; padding: 12px 18px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); box-shadow: var(--ui-shadow); }
+
+@media (max-width: 760px) {
+  .portal-topbar { min-height: 52px; height: 52px; padding-inline: 56px 12px; }
+  .portal-mobile-trigger { top: 5px; left: 8px; width: 42px; height: 42px; min-height: 42px; }
+  .portal-app .main[data-section][data-page] .content { padding: 10px 12px 12px; }
+  .portal-app .content > .section-page-content { padding-inline-end: 0; }
+  .portal-app .section-navigation { margin-bottom: 10px; }
+  .portal-app .main[data-section][data-page] .section-navigation-heading h1 { font-size: 20px; margin-bottom: 8px; }
+  .portal-app .main[data-section][data-page] .section-navigation-link { padding: 6px 10px; min-height: 36px; }
+  .portal-app .main[data-section][data-page] :is(.page-head,.page-header,.document-register-head) { gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .portal-app .main[data-section][data-page] :is(.page-head,.page-header,.document-register-head) :is(h1,h2) { font-size: 20px; }
+  .portal-app .main[data-section][data-page] :is(.page-head,.page-header) .actions { width: auto; margin-left: auto; flex-wrap: wrap; gap: 6px; }
+  .portal-app .main[data-section][data-page] .btn { min-height: 40px; height: auto; padding: 7px 10px; font-size: 12px; gap: 6px; }
+  .portal-app .main[data-section][data-page] .page-head .actions .btn { flex: 0 1 auto; }
+  .portal-app .main[data-section][data-page] :is(.toolbar,.card > .toolbar,.card-head,.operation-detail) { padding: 10px 12px; gap: 8px; }
+  .portal-app .main[data-section][data-page] .card > .card-body { padding: 12px; }
+  .portal-app .content :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select) { min-height: 40px; padding-block: 7px; }
+  /* 16px prevents Safari from zooming the entire viewport when editing. */
+  .portal-app .content :is(input,select,textarea), .ui-dialog :is(input,select,textarea) { font-size: 16px; }
+  .portal-app .content select { height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .portal-app .main[data-section][data-page] :is(.stat,.service-stat,.insight-stat) { padding: 12px; }
+  .portal-app .main[data-section][data-page] :is(.stat-value,.insight-stat > strong,.service-stat-value) { font-size: 23px; }
+  .portal-app .content td { height: auto; padding: 8px 10px; }
+  .portal-app .content th { padding: 9px 10px; }
+  .portal-app .content .table-wrap { max-width: 100%; overscroll-behavior-x: contain; }
+  .portal-app .content :is(.tabs,.timesheet-tabs) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .portal-app .main[data-section][data-page] :is(.section-navigation-links,.document-tabs,.tabs,.timesheet-tabs) { scrollbar-width: none; }
+  .portal-app .main[data-section][data-page] :is(.section-navigation-links,.document-tabs,.tabs,.timesheet-tabs)::-webkit-scrollbar { display: none; }
+  .portal-app .content :is(.table-wrap,.ts-grid-scroll,.attendance-table-wrap,.section-page-content) { scrollbar-width: thin; }
+  .portal-app .content :is(.tabs,.timesheet-tabs) > button { flex: 0 0 auto; white-space: nowrap; }
+
+  .personal-welcome { margin: 0 0 12px; gap: 10px; }
+  .personal-welcome h2 { font-size: 24px; margin-block: 3px; }
+  .personal-welcome p { font-size: 12px; }
+  .personal-totals { gap: 18px; }
+  .personal-totals strong { font-size: 23px; }
+  .personal-totals a { padding-left: 16px; }
+  .personal-left-column { gap: 8px; }
+  .personal-card { padding: 12px; }
+  .personal-card > header { margin-bottom: 8px; }
+  .personal-identity { padding: 6px; }
+  .personal-portrait:not(.has-photo) { padding: 10px; grid-template-columns: 32px minmax(0,1fr); gap: 10px; }
+  .personal-portrait:not(.has-photo) .personal-monogram { font-size: 24px; }
+  .personal-card .personal-card-link { padding: 8px 10px; }
+  .personal-shortcuts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .personal-shortcuts > header { width: 100%; margin-bottom: 0; }
+  .personal-shortcuts > a { font-size: 12px; min-height: 40px; gap: 5px; }
+  .personal-shortcuts > a > svg:last-child { display: none; }
+  .personal-week-days { min-height: 72px; }
+  .portal-app .main[data-section][data-page] .personal-task-column .card-head { flex-wrap: nowrap; padding-block: 10px; }
+  .portal-app .main[data-section][data-page] .personal-task-column .card-head .actions { width: auto; flex-wrap: nowrap; }
+
+  .timesheet-page .ts-mobile-filters-toggle:not([hidden]) { display: inline-flex; align-self: flex-end; padding: 4px 10px; min-height: 36px; margin: -2px 0 4px; background: var(--ui-panel); border: 1px solid var(--ui-line); border-radius: 8px; color: var(--ui-text); font-size: 12px; }
+  .timesheet-page .ts-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; padding-bottom: 8px; }
+  .timesheet-page .ts-filters:not(.is-expanded) > label:nth-child(n+3) { display: none; }
+  .timesheet-page .ts-filters label { gap: 3px; font-size: 11px; }
+  .timesheet-page .ts-source-status:empty { display: none; }
+  .app .timesheet-page .timesheet-tabs { gap: 14px; padding-inline: 10px; }
+  .app .timesheet-page .timesheet-tabs button { min-height: 40px; padding-block: 8px; }
+  .app .timesheet-page .table-toolbar { padding: 6px 0; gap: 6px; }
+  .portal-app .main[data-page='/timesheet'] .section-navigation { margin-bottom: 6px; }
+  .portal-app .timesheet-page .table-toolbar input.search-input { min-width: 0; min-height: 40px; height: 40px; }
+  .timesheet-page .ts-grid :is(th,td) { height: 40px; padding: 5px 6px; }
+  .portal-app .main[data-section][data-page] .timesheet-page .ts-table-summary { padding: 6px 8px; font-size: 11px; }
+  .portal-app .people-page .card > .people-table-toolbar { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .portal-app .people-page .people-table-toolbar > input { grid-column: 1; }
+  .portal-app .people-page .people-table-toolbar > select { grid-column: auto; }
+  .portal-app .people-page .people-table-tools { grid-column: 2; justify-self: end; }
+  .portal-app .main[data-section][data-page] .document-register-head { flex-direction: row; align-items: center; }
+  .portal-app .main[data-section][data-page] .document-register-head h2 { flex: 1; min-width: 0; }
+  .portal-app .main[data-section][data-page] .document-register-head .actions { width: auto; flex-wrap: nowrap; gap: 6px; }
+  .portal-app .main[data-section][data-page] .document-register .document-tabs { margin-inline: 0; }
+  .portal-app .main[data-section][data-page] .document-register .document-filters { gap: 8px; padding: 10px 0; }
+}

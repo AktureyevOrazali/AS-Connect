@@ -1,0 +1,38 @@
+.table-expand-host { display:inline-flex; align-items:center; justify-content:flex-end; flex:0 0 auto; margin:0; }
+.table-tools-inline { position:relative; min-height:36px; padding-inline-end:calc(20px + var(--table-expand-count, 1) * 44px)!important; }
+.table-tools-inline > .table-expand-host { position:absolute; inset-inline-end:calc(16px + var(--table-expand-index, 0) * 44px); top:50%; transform:translateY(-50%); }
+.table-expand-host[hidden] { display:none; }
+.table-expand-host .table-expand-button { display:inline-flex; align-items:center; justify-content:center; width:36px; min-height:36px; padding:0; }
+.table-focus-open { overflow:hidden!important; }
+.table-focus-path { display:flex!important; flex-direction:column!important; flex:1 1 0!important; min-height:0!important; min-width:0!important; width:100%!important; max-width:none!important; height:auto!important; max-height:none!important; margin:0!important; padding:0!important; gap:0!important; overflow:hidden!important; position:static!important; transform:none!important; translate:none!important; animation:none!important; }
+.table-focus-path > :not(.table-focus-path):not(.table-focus-target):not(.table-expanded-bar) { display:none!important; }
+.table-focus-root { position:fixed!important; inset:0!important; z-index:900; width:100%!important; height:100dvh!important; max-height:none!important; max-width:none!important; box-sizing:border-box!important; padding:68px 16px 16px!important; background:var(--ui-bg)!important; border:0!important; border-radius:0!important; overflow:hidden!important; }
+.ui-dialog.table-focus-root { z-index:1; }
+.table-focus-target { flex:1 1 0!important; min-height:0!important; min-width:0!important; width:100%!important; height:auto!important; max-height:none!important; margin:0!important; position:relative!important; transform:none!important; translate:none!important; overflow:auto!important; overscroll-behavior:contain; background:var(--ui-panel); }
+.table-focus-target .table-expand-host { display:none!important; }
+.table-focus-target > table { min-width:100%; }
+.table-focus-root .table-focus-target { scrollbar-width:thin!important; }
+.table-focus-root .table-focus-target::-webkit-scrollbar { display:block!important; width:10px; height:10px; }
+.table-focus-target:focus-visible { outline:2px solid var(--ui-primary); outline-offset:-2px; }
+.table-focus-target > table > thead > tr > th { position:sticky; top:0; z-index:3; background:var(--ui-soft); }
+.table-expanded-bar { position:absolute; top:0; left:0; right:0; min-height:56px; display:flex; align-items:center; gap:16px; padding:10px 16px; box-sizing:border-box; color:var(--ui-text); background:var(--ui-panel); border-bottom:1px solid var(--ui-line); z-index:10; }
+.table-expanded-bar strong { font-size:16px; font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.table-expanded-hint { margin-left:auto; color:var(--ui-muted); font-size:12px; white-space:nowrap; }
+.table-expanded-bar .btn { display:inline-flex; align-items:center; gap:7px; min-height:36px; white-space:nowrap; }
+.table-expand-button:focus-visible, .table-expanded-bar .btn:focus-visible { outline:2px solid var(--ui-primary); outline-offset:3px; }
+@media(max-width:600px) {
+  .table-focus-root { padding:76px 10px 10px!important; }
+  .table-expanded-bar { min-height:64px; gap:8px; padding:10px; }
+  .table-expanded-bar strong { font-size:14px; }
+  .table-expanded-bar .btn { min-height:44px; margin-left:auto; font-size:12px; }
+  .table-expanded-hint { display:none; }
+  .table-expand-host .table-expand-button { min-height:44px; }
+  .table-tools-inline { min-height:44px; padding-inline-end:calc(12px + var(--table-expand-count, 1) * 48px)!important; }
+  .table-tools-inline > .table-expand-host { inset-inline-end:calc(8px + var(--table-expand-index, 0) * 48px); }
+}
+@media print {
+  .table-expand-host, .table-expanded-bar { display:none!important; }
+  .table-tools-inline { min-height:0; padding-inline-end:initial!important; }
+  .table-focus-open { overflow:visible!important; }
+  .table-focus-root, .table-focus-path, .table-focus-target { position:static!important; display:block!important; height:auto!important; overflow:visible!important; padding:0!important; }
+}

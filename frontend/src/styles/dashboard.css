@@ -1,0 +1,169 @@
+/* Keep the original overview cards and layout; adjust only their dimensions. */
+.personal-workspace .work-overview { display:grid; gap:12px; margin-bottom:12px; }
+.personal-workspace .work-overview .work-overview-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; margin:0; }
+.work-overview-header h3, .work-overview-header p { margin:0; }
+.work-overview-header p, .work-overview-period, .work-overview-tasks small { color:var(--ui-muted); }
+.work-overview-period { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; }
+.portal-app .main[data-page='/'] .work-overview .page-summary { margin:0; }
+.portal-app .main[data-page='/'] .work-overview .page-summary-item { min-height:70px; padding:10px 12px; gap:4px; }
+.portal-app .main[data-page='/'] .work-overview .page-summary-item strong { overflow-wrap:anywhere; }
+.work-overview-tasks { list-style:none; padding:0; margin:0; }
+.work-overview-tasks li + li { border-top:1px solid var(--ui-line); }
+.work-overview-tasks a { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; }
+.work-overview-tasks small { display:block; overflow-wrap:anywhere; }
+.work-overview-tasks time { white-space:nowrap; }
+.work-overview-links, .work-overview-links a { display:flex; align-items:center; gap:8px; }
+.work-overview-links { flex-wrap:wrap; column-gap:18px; }
+@media (max-width:650px) {
+  .portal-app .main[data-page='/'] .work-overview .page-summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+}
+.personal-workspace .bencho-workload { gap:12px; margin-top:12px; }
+.personal-workspace .bencho-workload > .personal-card { padding:12px 16px; }
+.personal-workspace .bencho-workload .stb { width:100% !important; padding:0; gap:6px; border-radius:0; }
+.personal-workspace .bencho-workload .stb-num { font-size:24px; line-height:28px; }
+.personal-workspace .bencho-workload .stb-sub { font-size:11px; }
+.portal-app .main[data-page='/'] .bencho-workload .stb-tab { min-height:26px; height:26px; padding:0 9px; }
+.personal-workspace .bencho-workload .personal-note { font-size:10px; line-height:1.4; margin-top:7px; }
+.personal-workspace .bencho-workload .personal-card > header { margin-bottom:6px; }
+@media (min-width:1100px) {
+  .personal-workspace .personal-grid { gap:10px; }
+  .personal-workspace .personal-card { padding:12px 16px; }
+  .personal-workspace .personal-identity { padding:7px; }
+  .personal-workspace .personal-card > header { margin-bottom:8px; }
+  .personal-workspace .personal-left-column { gap:10px; }
+  .personal-workspace .personal-welcome { margin-bottom:12px; }
+  .personal-workspace .personal-welcome h2 { font-size:30px; }
+  .personal-workspace .personal-progress-value { margin:10px 0; }
+  .personal-workspace .personal-next-link { gap:6px; }
+  .personal-workspace .personal-week-days { min-height:62px; }
+  .personal-workspace .personal-week-day time { padding-bottom:4px; }
+  .personal-workspace .personal-shortcuts > a { min-height:32px; font-size:12px; }
+  .personal-workspace .personal-portrait.has-photo { min-height:110px; }
+  .personal-workspace .personal-documents { max-height:110px; overflow:auto; }
+  .personal-workspace .personal-task-column { min-height:0; }
+  .personal-workspace .personal-task-column .tasks-panel { max-height:310px; overflow:auto; }
+  .portal-app .main[data-page='/'] .personal-task-column .tasks-row { padding-block:10px; }
+}
+@media (min-width:1100px) and (max-height:850px) {
+  .portal-app .main[data-page='/'] .content { padding-top:12px; }
+  .portal-app .main[data-page='/'] .section-navigation { margin-bottom:12px; }
+  .personal-workspace .personal-welcome h2 { font-size:26px; }
+  .personal-workspace .personal-grid .personal-card { padding:9px 12px; }
+  .personal-workspace .personal-grid .personal-identity { padding:6px; }
+  .personal-workspace .personal-note { margin-top:5px; font-size:10px; }
+  .personal-workspace .personal-progress-value { margin:6px 0; }
+  .personal-workspace .personal-next-link strong { font-size:21px; }
+  .personal-workspace .personal-next-link > span { font-size:12px; }
+  .personal-workspace .personal-week-days { min-height:42px; }
+  .personal-workspace .personal-week > header .personal-note { font-size:10px; }
+  .portal-app .main[data-page='/'] .personal-week-controls button { min-height:26px; height:26px; padding:2px; }
+  .personal-workspace .personal-task-column .tasks-panel { max-height:250px; }
+  .personal-workspace .personal-documents { max-height:86px; }
+  .personal-workspace .personal-portrait.has-photo { min-height:90px; }
+  .personal-workspace .personal-footer { padding-top:6px; }
+}
+/* Reference: shadcn/ui Dashboard and donut chart; retain the portal palette and cards. */
+.personal-workspace .bencho-workload { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:stretch; }
+.personal-workspace .bencho-workload > .personal-card { padding:16px 20px; }
+.personal-workspace .bencho-workload .stb-title { font-size:14px; font-weight:550; }
+.personal-workspace .personal-distribution { display:flex; flex-direction:column; }
+.personal-workspace .personal-distribution > header { margin-bottom:12px; }
+.bencho-context-donut { display:grid; grid-template-columns:132px minmax(0,1fr); align-items:center; gap:24px; flex:1; width:100%; }
+.bencho-context-chart { position:relative; width:132px; height:132px; }
+.bencho-context-chart svg { width:100%; height:100%; overflow:visible; }
+.bencho-context-track { stroke:var(--ui-soft); }
+.bencho-context .bencho-context-arc { transition:opacity 180ms; }
+.bencho-context .bencho-context-arc[data-kind='0'] { stroke:var(--ui-primary); }
+.bencho-context .bencho-context-arc[data-kind='1'] { stroke:var(--warning); }
+.bencho-context .bencho-context-arc[data-kind='2'] { stroke:var(--success); }
+.bencho-context .bencho-context-arc[data-kind='3'] { stroke:var(--ui-muted); }
+.bencho-context-center { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; align-items:center; pointer-events:none; gap:3px; }
+.bencho-context-center > strong { font-size:28px; line-height:1.2; font-weight:500; }
+.bencho-context-center > small { font-size:10px; color:var(--ui-muted); }
+.bencho-context-breakdown { min-width:0; display:grid; }
+.portal-app .main[data-page='/'] .bencho-context-breakdown button { display:grid; grid-template-columns:8px minmax(0,1fr) 34px 48px; align-items:center; gap:10px; min-height:32px; padding:6px 8px; border:0; border-bottom:1px solid var(--ui-line); border-radius:0; background:transparent; color:var(--ui-text); font:inherit; font-size:12px; text-align:left; }
+.portal-app .main[data-page='/'] .bencho-context-breakdown button:last-child { border-bottom:0; }
+.portal-app .main[data-page='/'] .bencho-context-breakdown button[data-highlight] { background:var(--ui-soft); border-radius:6px; }
+.bencho-context-breakdown i { width:8px; height:8px; border-radius:50%; }
+.bencho-context-breakdown b { text-align:right; font-weight:550; font-variant-numeric:tabular-nums; }
+.bencho-context-breakdown small { color:var(--ui-muted); font-size:11px; text-align:right; font-variant-numeric:tabular-nums; }
+.personal-workspace .personal-footer { justify-content:flex-end; padding-top:6px; }
+@media (min-width:1100px) {
+  .personal-workspace .personal-grid .personal-card { border-radius:12px; }
+  .personal-workspace .personal-progress-value { margin-bottom:12px; }
+  .personal-workspace .personal-week > header { margin-bottom:10px; }
+  .personal-workspace .personal-week-days { min-height:74px; }
+  .personal-workspace .personal-next-link { gap:5px; }
+}
+@media (max-width:1250px) {
+  .bencho-context-donut { grid-template-columns:112px minmax(0,1fr); gap:12px; }
+  .bencho-context-chart { width:112px; height:112px; }
+  .portal-app .main[data-page='/'] .bencho-context-breakdown button { gap:6px; grid-template-columns:8px minmax(0,1fr) 26px 42px; font-size:11px; padding-inline:4px; }
+}
+@media (max-width:760px) {
+  .personal-workspace .bencho-workload { grid-template-columns:minmax(0,1fr); }
+  .personal-workspace .bencho-workload > .personal-card { padding:14px; }
+  .bencho-context-donut { grid-template-columns:100px minmax(0,1fr); gap:10px; }
+  .bencho-context-chart { width:100px; height:100px; }
+  .bencho-context-center > strong { font-size:24px; }
+}
+@media (prefers-reduced-motion:reduce) { .bencho-context-arc { transition:none; } }
+
+/* Keep the desktop overview within the viewport; long lists scroll in their cards. */
+@media (min-width:1100px) {
+  .portal-app .main[data-page='/'][data-section] .content { padding:14px 24px 24px; }
+  .portal-app .main[data-page='/'] .section-navigation { margin-bottom:12px; flex:none; }
+  .portal-app .main[data-page='/'] .personal-workspace { display:flex; flex-direction:column; height:100%; min-height:0; }
+  .personal-workspace > .personal-welcome { flex:none; margin-bottom:12px; }
+  .personal-workspace > .personal-grid { flex:1; min-height:0; grid-template-rows:minmax(96px,.7fr) minmax(100px,.85fr) minmax(92px,.7fr); gap:8px; }
+  .personal-workspace > .personal-grid:not(:has(.personal-documents)) { grid-template-rows:minmax(96px,.8fr) minmax(100px,1fr) 0; }
+  .personal-workspace .personal-left-column { min-height:0; gap:8px; }
+  .personal-workspace .personal-shortcuts { min-height:0; }
+  .personal-workspace .personal-documents { min-height:0; max-height:none; overflow:auto; }
+  .personal-workspace .personal-task-column .tasks-panel { display:flex; flex-direction:column; height:100%; max-height:none; overflow:hidden; }
+  .portal-app .main[data-page='/'] .personal-task-column .tasks-list { flex:1; min-height:0; max-height:none; overflow:auto; }
+  .personal-workspace > .bencho-workload { flex:none; }
+  .personal-workspace .personal-footer { position:fixed; right:24px; bottom:18px; z-index:30; padding:0; }
+  .personal-workspace .personal-next-link > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .personal-workspace .personal-grid .personal-week { padding:10px 12px; min-height:0; }
+  .personal-workspace .personal-week > header { margin-bottom:6px; }
+  .personal-workspace .personal-week-days { min-height:54px; }
+  .portal-app .main[data-page='/'] .personal-week-controls button { min-height:26px; height:26px; padding:2px; }
+  .portal-app .main[data-page='/'] .personal-document-row { padding:5px 0; font-size:11px; }
+  .portal-app .main[data-page='/'] .personal-document-row .status { min-height:0; height:auto; padding:3px 6px; line-height:1.4; font-size:10px; }
+  .portal-app .main[data-page='/'] .personal-task-column .bencho-todo-tower a.tasks-row { border:0; border-bottom:1px solid var(--task-outline); box-shadow:none; border-radius:0; background:transparent; margin-top:0; padding:10px 0; }
+  .portal-app .main[data-page='/'] .personal-task-column .bencho-todo-tower a.tasks-row:last-child { border-bottom:0; }
+}
+@media (min-width:1100px) and (max-height:850px) {
+  .personal-workspace > .personal-grid { grid-template-rows:minmax(94px,.7fr) minmax(98px,1fr) 124px; gap:6px; }
+  .personal-workspace .bencho-workload > .personal-card { padding:8px 14px; }
+  .personal-workspace .personal-distribution > header { margin-bottom:6px; }
+  .personal-workspace .bencho-context-chart { width:96px; height:96px; }
+  .personal-workspace .bencho-context-donut { grid-template-columns:96px minmax(0,1fr); gap:14px; }
+  .portal-app .main[data-page='/'] .bencho-context-breakdown button { min-height:26px; padding-block:4px; }
+  .personal-workspace .personal-next-link { display:grid; grid-template-columns:1fr auto; grid-template-areas:'date flag' 'title title'; gap:2px 6px; }
+  .personal-workspace .personal-next-link > strong { grid-area:date; }
+  .personal-workspace .personal-next-link > small { grid-area:flag; align-self:center; font-size:10px; }
+  .personal-workspace .personal-next-link > span { grid-area:title; }
+  .personal-workspace .personal-documents > header { margin-bottom:4px; }
+  .portal-app .main[data-page='/'] .personal-document-row { padding:3px 0; }
+  .personal-workspace .personal-grid .personal-week { padding-block:6px; }
+  .personal-workspace .personal-week-days { min-height:36px; }
+  .portal-app .main[data-page='/'] .personal-task-column .bencho-todo-tower a.tasks-row { padding:8px 0; }
+  .personal-workspace .personal-task-column .task-progress { margin-top:6px; }
+}
+@media (min-width:1100px) and (max-height:760px) {
+  .personal-workspace > .personal-grid { grid-template-rows:minmax(94px,.7fr) minmax(98px,1fr) 78px; }
+  .personal-workspace .personal-documents { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:8px; align-content:start; }
+  .personal-workspace .personal-documents > header { grid-column:1/-1; }
+  .portal-app .main[data-page='/'] .personal-document-row { display:flex; min-width:0; gap:6px; }
+  .personal-workspace .personal-document-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .personal-workspace .personal-document-row > svg { display:none; }
+  .personal-workspace .personal-portrait:not(.has-photo) { grid-template-columns:36px minmax(0,1fr); gap:8px; padding:10px; }
+  .personal-workspace .personal-grid .personal-week { padding-block:4px; }
+}
+@media (min-width:1100px) and (min-height:851px) {
+  .personal-workspace > .personal-grid { grid-template-rows:minmax(134px,.7fr) minmax(100px,1fr) 150px; }
+  .personal-workspace > .personal-grid:not(:has(.personal-documents)) { grid-template-rows:minmax(134px,.7fr) minmax(100px,1fr) 0; }
+}
+
