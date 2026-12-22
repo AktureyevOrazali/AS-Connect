@@ -4,11 +4,14 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { readCmsTimestamp } from './cms-timestamp';
 
 interface Certificate {
   valid?: boolean;
   keyUsage?: string;
   serialNumber?: string;
+  signature?: string;
+  issuer?: { dn?: string };
   subject?: { iin?: string; commonName?: string };
   revocations?: { by?: string; revoked?: boolean }[];
 }
@@ -16,7 +19,11 @@ interface CmsResult {
   status?: number;
   valid?: boolean;
   data?: string;
-  signers?: { status?: string; certificates?: Certificate[] }[];
+  signers?: {
+    status?: string;
+    certificates?: Certificate[];
+    tsp?: { genTime?: string };
+  }[];
 }
 interface EzSignerResult {
   code?: string | number;
@@ -40,6 +47,10 @@ export class SignatureVerifierService {
 
   configured() {
     return true;
+  }
+
+  recheckConfigured() {
+    return !!this.config.get<string>('NCANODE_URL');
   }
 
   private assertIdentity(actual: unknown, expected: string) {
@@ -124,6 +135,7 @@ export class SignatureVerifierService {
   private async request(
     path: string,
     body: Record<string, unknown>,
+    timeoutMs = 20000,
   ): Promise<CmsResult> {
     const url = this.config.get<string>('NCANODE_URL');
     if (!url)
@@ -133,7 +145,7 @@ export class SignatureVerifierService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(timeoutMs),
         redirect: 'error',
       });
       if (!response.ok) throw new Error('verification failed');
@@ -151,19 +163,89 @@ export class SignatureVerifierService {
       throw new BadRequestException(
         'Для подписи привяжите учётную запись к карточке сотрудника с корректным ИИН',
       );
-    if (!this.config.get<string>('NCANODE_URL'))
+    if (!this.recheckConfigured())
       return this.verifyEzSigner(cms, content, expectedIin);
+    const { iin, signerName, serialNumber } = await this.verifyWithNcanode(
+      cms,
+      content,
+    );
+    this.assertIdentity(iin, expectedIin);
+    return { signerName, serialNumber };
+  }
+
+  async recheck(cms: string, content: string | Buffer, serialNumber: string) {
+    const verified = await this.verifyWithNcanode(cms, content);
+    if (
+      !verified.serialNumber ||
+      verified.serialNumber.trim().toLowerCase() !==
+        serialNumber.trim().toLowerCase()
+    )
+      throw new BadRequestException('Сертификат подписи изменился');
+    let timestamp: ReturnType<typeof readCmsTimestamp>;
+    try {
+      timestamp = readCmsTimestamp(cms);
+    } catch {
+      throw new BadRequestException('Не удалось разобрать метку времени ЭЦП');
+    }
+    if (!timestamp && !verified.timestampTime)
+      return { signerName: verified.signerName };
+
+    // The outer CMS check binds the token to the document signature. Verify
+    // the token as its own CMS as well, with the configured trusted issuers.
+    if (
+      !timestamp ||
+      timestamp.time !== Date.parse(verified.timestampTime ?? '')
+    )
+      throw new BadRequestException('Метка времени не подтверждена');
+    const tsa = await this.verifyNcanodeCms(timestamp.cms, 12000);
+    if (
+      !verified.issuer ||
+      tsa.certificate.issuer?.dn !== verified.issuer ||
+      tsa.certificate.signature !== timestamp.certificateSignature
+    )
+      throw new BadRequestException(
+        'Сертификат службы метки времени не подтверждён',
+      );
+    return {
+      signerName: verified.signerName,
+      signedAt: new Date(timestamp.time),
+    };
+  }
+
+  private async verifyWithNcanode(cms: string, content: string | Buffer) {
     const extracted = await this.request('/cms/extract', { cms });
+    const expected =
+      typeof content === 'string' ? Buffer.from(content) : content;
     if (
       extracted.status !== 200 ||
       typeof extracted.data !== 'string' ||
-      extracted.data !== Buffer.from(content, 'utf8').toString('base64')
+      extracted.data !== expected.toString('base64')
     )
       throw new BadRequestException('Подпись относится к другому документу');
-    const verified = await this.request('/cms/verify', {
-      cms,
-      revocationCheck: ['OCSP', 'CRL'],
-    });
+    const { certificate, timestampTime } = await this.verifyNcanodeCms(cms);
+    if (certificate.keyUsage !== 'SIGN')
+      throw new BadRequestException('Сертификат не предназначен для ЭЦП');
+    return {
+      iin: certificate.subject?.iin,
+      signerName:
+        typeof certificate.subject?.commonName === 'string'
+          ? certificate.subject.commonName
+          : 'Подписант',
+      serialNumber:
+        typeof certificate.serialNumber === 'string'
+          ? certificate.serialNumber
+          : '',
+      issuer: certificate.issuer?.dn,
+      timestampTime,
+    };
+  }
+
+  private async verifyNcanodeCms(cms: string, timeoutMs?: number) {
+    const verified = await this.request(
+      '/cms/verify',
+      { cms, revocationCheck: ['CRL'] },
+      timeoutMs,
+    );
     const signer =
       verified.signers?.length === 1 ? verified.signers[0] : undefined;
     const cert = signer?.certificates?.[0];
@@ -173,7 +255,6 @@ export class SignatureVerifierService {
       !cert ||
       cert.valid !== true ||
       signer?.status !== 'VALID' ||
-      cert.keyUsage !== 'SIGN' ||
       !signer.certificates?.every((item) => item?.valid === true)
     )
       throw new BadRequestException(
@@ -182,22 +263,11 @@ export class SignatureVerifierService {
     if (
       !Array.isArray(cert.revocations) ||
       !cert.revocations.some(
-        (item) =>
-          item &&
-          (item.by === 'OCSP' || item.by === 'CRL') &&
-          item.revoked === false,
+        (item) => item && item.by === 'CRL' && item.revoked === false,
       ) ||
       cert.revocations.some((item) => !item || item.revoked !== false)
     )
       throw new BadRequestException('Не подтверждён статус отзыва сертификата');
-    this.assertIdentity(cert.subject?.iin, expectedIin);
-    return {
-      signerName:
-        typeof cert.subject?.commonName === 'string'
-          ? cert.subject.commonName
-          : 'Подписант',
-      serialNumber:
-        typeof cert.serialNumber === 'string' ? cert.serialNumber : '',
-    };
+    return { certificate: cert, timestampTime: signer.tsp?.genTime };
   }
 }

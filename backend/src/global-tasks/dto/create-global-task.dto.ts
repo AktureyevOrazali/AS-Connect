@@ -14,12 +14,14 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export class CreateTaskSubtaskDto {
+export class CreateSelfSubtaskDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(250)
   title: string;
+}
 
+export class CreateTaskSubtaskDto extends CreateSelfSubtaskDto {
   @IsUUID()
   personId: string;
 }
@@ -53,6 +55,13 @@ export class CreateGlobalTaskDto {
   @ValidateNested({ each: true })
   @Type(() => CreateTaskSubtaskDto)
   subtasks?: CreateTaskSubtaskDto[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CreateSelfSubtaskDto)
+  selfSubtasks?: CreateSelfSubtaskDto[];
 
   @IsOptional()
   @IsBoolean()

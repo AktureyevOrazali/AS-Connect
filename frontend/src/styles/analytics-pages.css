@@ -3,6 +3,10 @@
 .portal-app .main[data-page] .analytics-workspace > .expense-heading { margin: 0 0 6px; }
 .analytics-workspace .expense-heading .actions { flex-wrap: wrap; }
 .analytics-workspace .expense-dashboard-top { margin-bottom: 0; }
+.finance-movement .expense-company-summary { display: flex; flex-direction: column; }
+.finance-movement .expense-company-split { margin-top: auto; }
+.finance-flow { display: flex; flex-direction: column; }
+.finance-flow-chart { flex: 1; align-content: center; }
 .finance-flow > header > span { color: var(--ui-muted); font-size: 10px; }
 .finance-flow .expense-article-row { grid-template-columns: minmax(130px, 1fr) minmax(35px, 1fr) auto; padding: 10px 0; font-size: 11px; }
 .portal-app .main[data-page] .analytics-workspace .personal-card { border: 1px solid color-mix(in srgb, var(--ui-line) 55%, transparent); border-radius: 14px; box-shadow: none; }
@@ -14,14 +18,60 @@
 .analytics-workspace .analytics-register td > div { margin-top: 5px; color: var(--ui-muted); font-size: 11px; }
 .analytics-workspace .table-wrap { border: 0; box-shadow: none; }
 .analytics-workspace .advance-results { display: grid; gap: 12px; }
-.analytics-workspace .ledger-card > .page-head { margin-bottom: 14px; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card h3 { font-size: 14px; font-weight: 500; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; gap: 12px; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item { border: 0; border-radius: 0; border-right: 1px solid var(--ui-line); padding: 4px 12px 4px 0; min-height: 0; background: transparent; box-shadow: none; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item:last-child { border-right: 0; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item strong { font-size: 20px; font-weight: 450; letter-spacing: -.04em; }
-.portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary-item dt > span { font-size: 10px; font-weight: 400; }
-.analytics-list-caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 8px 2px; color: var(--ui-muted); font-size: 11px; }
+.advance-ledger-page .expense-heading a { display: inline-block; margin-top: 4px; font-size: 12px; color: var(--ui-link); }
+.advance-ledger-page .expense-dashboard-top h3 { font-size: 14px; font-weight: 600; }
+.advance-ledger-page .expense-dashboard-top .personal-card > header { margin-bottom: 6px; }
+.advance-ledger-page .expense-company-split > div { font-size: 11px; }
+.ledger-flow-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 6px 0 0; }
+.ledger-flow-totals > div { min-width: 0; border-inline-start: 2px solid var(--ui-line); padding-inline-start: 10px; }
+.ledger-flow-totals dt { color: var(--ui-muted); font-size: 12px; }
+.ledger-flow-totals dd { margin: 5px 0 0; font-size: clamp(18px, 1.6vw, 26px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ledger-list-heading h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.ledger-list-heading .finance-segments span { margin-inline-start: 3px; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ledger-card {
+  display: grid; gap: 7px; min-width: 0; width: 100%; padding: 10px 13px;
+  border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-panel); color: var(--ui-text); text-align: start;
+}
+.ledger-card:hover { border-color: var(--ui-link); }
+.ledger-card-heading { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.ledger-card-heading > svg { flex: none; color: var(--ui-link); }
+.ledger-card-name, .ledger-card-totals > span { display: grid; gap: 1px; min-width: 0; }
+.ledger-card-name > :is(strong,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-card-name strong { font-size: 13px; font-weight: 650; }
+.ledger-card small { font-size: 11px; color: var(--ui-muted); }
+.ledger-card-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ledger-card-totals > span { padding: 4px 7px; border-radius: 6px; background: var(--ui-soft); }
+.ledger-card-totals strong { font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ledger-card[data-balance="true"] .ledger-card-totals > :last-child { background: var(--ui-primary-soft); }
+.ledger-status { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--ui-muted); }
+.ledger-status-chip { padding: 3px 7px; border-radius: 6px; background: var(--ui-soft); color: var(--ui-text); }
+.ledger-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ledger-pagination span { padding-inline-end: 6px; font-size: 12px; color: var(--ui-muted); }
+.ledger-pagination .btn { padding-inline: 9px; }
+.ledger-detail.ui-dialog { width: min(740px, calc(100vw - 24px)); height: min(540px, calc(100dvh - 48px)); }
+.ledger-detail .ui-dialog-head { min-height: 0; padding: 10px 16px; }
+.ledger-detail-overview { flex: none; padding: 10px 16px; border-bottom: 1px solid var(--ui-line); }
+.ledger-detail > .modal-body { padding: 12px 16px; }
+.ledger-detail .ledger-person { margin: 0 0 7px; font-size: 12px; color: var(--ui-muted); }
+.ledger-detail .page-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 4px; margin: 0 0 6px; padding: 0; border: 0; }
+.ledger-detail .page-summary-item { display: grid; gap: 2px; padding: 4px 6px; border-radius: 6px; background: var(--ui-soft); }
+.ledger-detail .page-summary-item dt > span { font-size: 11px; }
+.ledger-detail .page-summary-item dd { order: 0; }
+.ledger-detail .page-summary-item strong { font-size: 14px; overflow-wrap: anywhere; }
+.ledger-detail-document { display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto; padding-block: 4px; color: var(--ui-link); font-size: 12px; }
+.ledger-detail-tabs { margin-top: 6px; }
+.ledger-detail-tabs > button[aria-selected="true"] { color: var(--ui-link); }
+.ledger-detail .ledger-no-entries { margin: 2px 0; }
+.ledger-detail summary { padding-block: 8px; font-size: 13px; cursor: pointer; }
+.ledger-detail .operation-expenses > h4 { margin: 0 0 6px; font-size: 13px; }
+.ledger-detail .operation-expenses > .operation-detail { margin-block: 8px; padding: 12px; }
+.ledger-detail .operation-expenses .page-head { margin-bottom: 5px; }
+.ledger-detail .operation-expenses .page-head h4 { margin: 0; }
+.ledger-expense-submit { margin-top: 8px; border-top: 1px solid var(--ui-line); }
+.ledger-expense-submit > .operation-form { margin-top: 6px; }
+.ledger-detail .table-wrap { overflow-x: auto; }
+.ledger-detail th { white-space: nowrap; }
 .analytics-workspace .attendance-overview { display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.7fr); gap: 12px; }
 .portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; gap: 12px; }
 .portal-app .main[data-page] .analytics-workspace .reports-stat { padding: 16px; min-height: 120px; gap: 10px; box-shadow: none; }
@@ -42,16 +92,48 @@
 .analytics-workspace .reports-source { font-size: 11px; }
 .portal-app .main[data-page] .analytics-workspace .analytics-register > .card-head { padding: 0 0 14px; margin-bottom: 0; border-bottom: 1px solid var(--ui-line); }
 .analytics-workspace button:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 3px; }
+@media (min-width: 761px) {
+  .portal-app .main[data-page='/finance'] .section-page-content > .finance-overview:has(> :is(.analytics-register, .finance-movement-empty)) { min-height: 100%; }
+  .finance-overview > :is(.analytics-register, .finance-movement-empty) { flex: 1; }
+  .finance-movement-empty { display: grid; place-items: center; background: var(--ui-panel); text-align: center; }
+}
 @media (max-width: 1050px) {
   .analytics-workspace .attendance-overview { grid-template-columns: 1fr; }
   .portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+@media (min-width: 761px) {
+  .portal-app .main[data-page][data-section] .advance-ledger-page[data-content='dashboard'] .advance-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) {
+  .portal-app .main[data-page][data-section] .advance-ledger-page[data-content='dashboard'] .advance-results { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media (max-width: 760px) {
+  .ledger-detail.ui-dialog { height: min(620px, calc(100dvh - 24px)); }
+  .portal-app .main[data-page] .advance-ledger-page { gap: 8px; }
+  .advance-ledger-page .expense-heading { flex-direction: row; align-items: center; gap: 8px; }
+  .advance-ledger-page .expense-heading h2 { font-size: 19px; }
+  .advance-ledger-page .expense-controls { width: auto; flex-shrink: 0; }
+  .advance-ledger-page .expense-dashboard-top { gap: 8px; }
+  .portal-app .main[data-page] .advance-ledger-page .expense-dashboard-top > .personal-card { padding: 10px 12px; }
+  .advance-ledger-page .expense-company-value { margin-bottom: 4px; font-size: 24px; }
+  .advance-ledger-page .expense-company-split { gap: 4px; }
+  .advance-ledger-page .finance-flow .ledger-no-entries { margin: 7px 0 0; }
+  .ledger-flow-totals { gap: 6px; }
+  .ledger-flow-totals > div { padding-inline-start: 6px; }
+  .ledger-flow-totals dt { font-size: 11px; }
+  .ledger-flow-totals dd { font-size: 17px; }
+  .ledger-list-heading { gap: 4px; }
+  .advance-ledger-page .advance-results { gap: 8px; }
   .analytics-workspace .expense-heading .actions { width: 100%; gap: 8px; }
   .finance-flow .expense-article-row { grid-template-columns: minmax(100px, 1fr) minmax(20px, .5fr) auto; gap: 8px; font-size: 10px; }
   .portal-app .main[data-page] .analytics-workspace .operation-detail { padding: 16px; }
-  .portal-app .main[data-page] .analytics-workspace .ledger-card .page-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portal-app .main[data-page] .analytics-workspace .reports-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portal-app .main[data-page] .analytics-workspace .reports-stat { min-height: 110px; padding: 14px; }
   .portal-app .main[data-page] .analytics-workspace .reports-trend { padding: 16px; }
+}
+@media (max-width: 760px) and (max-height: 759px) {
+  .advance-ledger-page .ledger-list-heading .finance-segments { flex-wrap: nowrap; }
+  .advance-ledger-page .ledger-list-heading .finance-segments > button { padding-inline: 5px; font-size: 11px; }
+  .advance-ledger-page .ledger-list-heading .finance-segments span { margin-inline-start: 1px; }
+  .advance-ledger-page .expense-company-split > :first-child { display: none; }
 }

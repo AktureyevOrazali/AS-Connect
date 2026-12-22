@@ -15,6 +15,7 @@ export interface HikCentralConfig {
 
 export const hikcentralApi = {
   getLiveEvents: () => api.get<LiveSkudFeed>('/hikcentral/live-events', { timeout: 60000 }).then(res => res.data),
+  getStoredEvents: () => api.get<LiveSkudFeed>('/timesheet/access-events').then(res => res.data),
   getConfig: () => api.get<HikCentralConfig>('/hikcentral/config').then((res) => res.data),
 
   getEvents: (startDate?: string, endDate?: string) =>
@@ -68,4 +69,4 @@ export const hikcentralApi = {
 };
 
 export interface LiveSkudEvent { id: string; time: string; personName: string; device: string; type: 'passage'; detail: string }
-export interface LiveSkudFeed { events: LiveSkudEvent[]; checkedAt: string; source: string; doorStateSupported: boolean }
+export interface LiveSkudFeed { events: LiveSkudEvent[]; checkedAt: string; source: string; doorStateSupported: boolean; stored?: boolean }

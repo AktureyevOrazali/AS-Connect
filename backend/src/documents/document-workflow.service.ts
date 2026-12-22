@@ -13,7 +13,12 @@ import { RequestUser } from '../auth/interfaces/request-user.interface';
 import { DocumentsService } from './documents.service';
 import { SignatureVerifierService } from './signature-verifier.service';
 import { testSignatureSerial } from './test-signature';
-import { SignDocumentDto } from './dto/workflow.dto';
+import { SignDocumentDto, SigningVersionDto } from './dto/workflow.dto';
+import {
+  testWorkflowAccount,
+  testWorkflowOrganization,
+  testWorkflowPerson,
+} from '../auth/test-workflow';
 import { lockDelegations } from './approval-access';
 import { completeEmployeeAdmission } from './employee-admission';
 import {
@@ -120,7 +125,14 @@ export class DocumentWorkflowService {
     const issues: SubmissionIssue[] = submissionIssues(doc);
     const [candidates, departments, contextIssues] = await Promise.all([
       this.prisma.user.findMany({
-        where: { isActive: true },
+        where: {
+          OR: [
+            { isActive: true },
+            {
+              id: { in: rules.flatMap((rule) => rule.approverIds.slice(1, 2)) },
+            },
+          ],
+        },
         select: {
           id: true,
           name: true,
@@ -140,6 +152,10 @@ export class DocumentWorkflowService {
     ]);
     issues.push(...contextIssues);
     const finalRole = finalApprovalRole(doc.type, doc.amount || 0, doc.data);
+    const trainingOrganization = testWorkflowOrganization();
+    const trainingDocument =
+      !!trainingOrganization &&
+      doc.department.organization?.id === trainingOrganization;
     // Separate financial and HR rules for letters without a user-selected destination.
     for (let i = rules.length - 1; i >= 0; i--) {
       const specialist = rules[i].approverIds[1];
@@ -170,6 +186,9 @@ export class DocumentWorkflowService {
                 departments,
                 rules[0]?.approverIds,
                 false,
+                trainingDocument
+                  ? undefined
+                  : { requireDirector: !!personnelKind(doc) },
               );
     } catch (error) {
       issues.push({
@@ -293,10 +312,19 @@ export class DocumentWorkflowService {
       }
     }
     const submittedAt = new Date();
+    const stepIndexByRole: Partial<Record<string, number>> = {
+      MANAGER: 0,
+      HR: 1,
+      ACCOUNTING: 1,
+    };
     const routeDays = (index: number) =>
       index === 0
         ? null
-        : rules[0]?.stepDays?.[doc.type === 'HR_CHANGE' ? 2 : index - 1] || 3;
+        : rules[0]?.stepDays?.[
+            doc.type === 'HR_CHANGE'
+              ? 2
+              : (stepIndexByRole[routeUsers[index].role] ?? 2)
+          ] || 3;
     const editableOrganization = jsonFields(doc.data).organizationName;
     let snapshotData: Prisma.JsonValue = {
       ...jsonFields(doc.data),
@@ -456,6 +484,40 @@ export class DocumentWorkflowService {
     return this.documents.findOne(id, user);
   }
 
+  private async canTestSign(
+    db: Prisma.TransactionClient,
+    doc: Awaited<ReturnType<DocumentsService['findOne']>>,
+    user: RequestUser,
+  ) {
+    const organizationId = testWorkflowOrganization();
+    if (
+      !organizationId ||
+      doc.department.organization?.id !== organizationId ||
+      doc.approverId !== user.userId ||
+      !['На подпись', 'На подпись автора'].includes(doc.status)
+    )
+      return false;
+    const person = testWorkflowPerson(organizationId);
+    const account = testWorkflowAccount(organizationId);
+    const people = tripPersonIds(doc);
+    const [eligible, beneficiaries] = await Promise.all([
+      db.document.count({
+        where: {
+          id: doc.id,
+          approver: { ...account, id: user.userId },
+          author: account,
+          approvalSteps: { every: { user: account } },
+          department: { organizationId },
+          ...(doc.sourceDocumentId
+            ? { sourceDocument: { department: { organizationId }, person } }
+            : {}),
+        },
+      }),
+      db.person.count({ where: { ...person, id: { in: people } } }),
+    ]);
+    return eligible === 1 && beneficiaries === people.length;
+  }
+
   async payload(id: string, user: RequestUser) {
     const doc = await this.documents.findOne(id, user);
     const snapshot = await this.prisma.documentSigning.findUnique({
@@ -469,10 +531,24 @@ export class DocumentWorkflowService {
       fileName: `document-${doc.number || id}.json`,
       cms: snapshot.cms,
       verificationConfigured: this.verifier.configured(),
+      testSigningAvailable: await this.canTestSign(this.prisma, doc, user),
     };
   }
 
   async sign(id: string, dto: SignDocumentDto, user: RequestUser) {
+    return this.applySignature(id, dto.hash, user, dto.cms);
+  }
+
+  async testSign(id: string, dto: SigningVersionDto, user: RequestUser) {
+    return this.applySignature(id, dto.hash, user, null);
+  }
+
+  private async applySignature(
+    id: string,
+    hash: string,
+    user: RequestUser,
+    cms: string | null,
+  ) {
     const doc = await this.documents.findOne(id, user);
     const permission = await this.documents.approvalPermission(doc, user);
     if (
@@ -484,7 +560,7 @@ export class DocumentWorkflowService {
     const snapshot = await this.prisma.documentSigning.findUnique({
       where: { documentId: id },
     });
-    if (!snapshot || snapshot.hash !== dto.hash)
+    if (!snapshot || snapshot.hash !== hash)
       throw new BadRequestException('Версия документа изменилась');
     if (
       doc.sourceDocumentId &&
@@ -503,18 +579,24 @@ export class DocumentWorkflowService {
       );
     const signer = await this.prisma.user.findUniqueOrThrow({
       where: { id: user.userId },
-      select: { person: { select: { iin: true } } },
+      select: { name: true, person: { select: { iin: true, name: true } } },
     });
     const expectedIin = signer.person?.iin?.trim();
     if (!expectedIin || !/^\d{12}$/.test(expectedIin))
       throw new BadRequestException(
         'Для подписи привяжите учётную запись к карточке сотрудника с корректным ИИН',
       );
-    const verified = await this.verifier.verify(
-      dto.cms,
-      snapshot.content,
-      expectedIin,
-    );
+    if (cms === null && !(await this.canTestSign(this.prisma, doc, user)))
+      throw new ForbiddenException(
+        'Тестовая подпись доступна только в учебном документообороте',
+      );
+    const verified =
+      cms === null
+        ? {
+            signerName: signer.person?.name || signer.name,
+            serialNumber: testSignatureSerial,
+          }
+        : await this.verifier.verify(cms, snapshot.content, expectedIin);
     const date = new Date();
     const steps = doc.approvalSteps || [];
     const current = steps.find(
@@ -540,8 +622,9 @@ export class DocumentWorkflowService {
     const preparingOrder =
       workflowVersion === 2 &&
       !!personnelKind(doc) &&
-      current?.position === 3 &&
-      !!next;
+      !!current &&
+      !!next &&
+      next.position === steps.length;
     await this.prisma.$transaction(async (tx) => {
       // All actions on the pair lock the statement first to avoid races and deadlocks.
       if (
@@ -605,6 +688,8 @@ export class DocumentWorkflowService {
             'Замещение больше не действует. Обновите документ',
           );
       }
+      if (cms === null && !(await this.canTestSign(tx, doc, user)))
+        throw new ForbiddenException('Тестовая подпись больше недоступна');
       const changed = await tx.document.updateMany({
         where: {
           id,
@@ -624,7 +709,10 @@ export class DocumentWorkflowService {
           signatures: [
             ...history,
             {
-              action: verified.serialNumber === testSignatureSerial ? 'Тестовая отметка подписи' : 'Подписано ЭЦП',
+              action:
+                verified.serialNumber === testSignatureSerial
+                  ? 'Тестовая отметка подписи'
+                  : 'Подписано ЭЦП',
               user: verified.signerName,
               userId: user.userId,
               ...(permission.actingFor
@@ -637,7 +725,7 @@ export class DocumentWorkflowService {
               date: date.toISOString(),
               hash: snapshot.hash,
               step: current?.position || 1,
-              cms: dto.cms,
+              ...(cms !== null ? { cms } : {}),
               content: snapshot.content,
             },
           ] as Prisma.InputJsonValue,
@@ -653,7 +741,7 @@ export class DocumentWorkflowService {
           data: {
             state: 'signed',
             actedById: user.userId,
-            cms: dto.cms,
+            cms,
             signedAt: date,
             hash: snapshot.hash,
             ...verified,
@@ -667,7 +755,7 @@ export class DocumentWorkflowService {
             userId: doc.approverId!,
             actedById: user.userId,
             state: 'signed',
-            cms: dto.cms,
+            cms,
             signedAt: date,
             hash: snapshot.hash,
             ...verified,
@@ -723,7 +811,7 @@ export class DocumentWorkflowService {
       if (!next) {
         await tx.documentSigning.update({
           where: { documentId: id },
-          data: { cms: dto.cms, verifiedAt: date, ...verified },
+          data: { cms, verifiedAt: date, ...verified },
         });
         await completeEmployeeAdmission(tx, doc, date);
       }

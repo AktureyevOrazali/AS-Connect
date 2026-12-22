@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { documentsApi, type Document } from "../api/documents";
@@ -524,7 +525,7 @@ export function HrOrderModal({
                 <details className="hr-additional-fields">
                   <summary>Личные и контактные данные</summary>
                   {profileLoading && (
-                    <p role="status">Загрузка кадровых данных…</p>
+                    <LoadingSkeleton rows={3} label="Загрузка кадровых данных" />
                   )}
                   <div className="form-grid">
                     {field("phone", "Телефон", "tel")}

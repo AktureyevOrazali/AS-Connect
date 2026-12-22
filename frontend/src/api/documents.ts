@@ -143,8 +143,9 @@ export const documentsApi = {
   preflight: (id: string, approverId?: string, secondApproverId?: string, signal?: AbortSignal) => api.post<SubmissionCheck>(`/documents/${id}/preflight`, { approverId: approverId || undefined, secondApproverId: secondApproverId || undefined }, { signal }).then(res => res.data),
   approvers: () => api.get<DocumentApprover[]>('/documents/approvers').then(res => res.data),
   submit: (id: string, approverId?: string, secondApproverId?: string) => api.post<Document>(`/documents/${id}/submit`, { approverId, secondApproverId }).then(res => res.data),
-  signing: (id: string) => api.get<{ content: string; hash: string; fileName: string; cms?: string | null; verificationConfigured: boolean; verificationToken?: string }>(`/documents/${id}/signing`).then(res => res.data),
+  signing: (id: string) => api.get<{ content: string; hash: string; fileName: string; cms?: string | null; verificationConfigured: boolean; verificationToken?: string; testSigningAvailable?: boolean }>(`/documents/${id}/signing`).then(res => res.data),
   sign: (id: string, cms: string, hash: string) => api.post<Document>(`/documents/${id}/sign`, { cms: normalizeCms(cms), hash }).then(res => res.data),
+  testSign: (id: string, hash: string) => api.post<Document>(`/documents/${id}/test-sign`, { hash }).then(res => res.data),
   getAll: (filters?: { type?: string; departmentId?: string; status?: string; analytics?: boolean }) =>
     api.get<Document[]>('/documents', { params: filters }).then((res) => res.data),
   getById: (id: string) => api.get<Document>(`/documents/${id}`).then((res) => res.data),

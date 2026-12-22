@@ -48,7 +48,8 @@ try {
   });
   await page.route('**/api/documents/*/submit', route => { submits++; return route.fulfill({ json: { ...doc, status: 'На подпись' } }); });
   await page.goto(`${base}/documents/new?type=LEAVE`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Отправить на подпись', exact: true }).click();
+  const prepare = page.getByRole('button', { name: 'Подготовить к своей подписи', exact: true });
+  await prepare.click();
   const checklist = page.getByRole('region', { name: 'Проверка перед отправкой' });
   await checklist.getByText('Укажите дату начала.', { exact: true }).waitFor();
   assert.equal(await page.locator('#request-start').getAttribute('aria-invalid'), 'true');
@@ -56,9 +57,9 @@ try {
   assert.equal(creates, 0);
   await page.locator('#request-start').fill('2030-01-10');
   await page.locator('#request-end').fill('2030-01-12');
-  await page.locator('#request-approver').selectOption(approvers[0].id);
-  await page.locator('#request-second-approver').selectOption(approvers[1].id);
-  await page.getByRole('button', { name: 'Отправить на подпись', exact: true }).click();
+  assert.equal(await page.getByText('Согласование', { exact: true }).count(), 0);
+  await page.getByRole('region', { name: 'Вложения' }).getByRole('button', { name: 'Прикрепить файл' }).waitFor();
+  await prepare.click();
   await checklist.getByText('Выбранные даты пересекаются с подтверждённым отсутствием.', { exact: true }).waitFor();
   assert.equal(creates, 1); assert.equal(checks, 1); assert.equal(submits, 0);
   mkdirSync('work/preflight', { recursive: true });
@@ -69,7 +70,7 @@ try {
   conflict = false;
   await page.locator('#request-start').fill('2030-02-10');
   await page.locator('#request-end').fill('2030-02-12');
-  await page.getByRole('button', { name: 'Отправить на подпись', exact: true }).click();
+  await prepare.click();
   await page.waitForURL('**/service-docs**');
   assert.equal(creates, 1); assert.equal(updates, 1); assert.equal(checks, 2); assert.equal(submits, 1);
   console.log('PASS: aggregated errors, highlighted fields, guarded submit, retained draft without duplicate creation, mobile layout');
@@ -79,7 +80,7 @@ try {
   const before = checks;
   await page.goto(`${base}/service-docs?scope=mine&document=${doc.id}`, { waitUntil: 'networkidle' });
   await checklist.getByText('Выбранные даты пересекаются с подтверждённым отсутствием.', { exact: true }).waitFor();
-  assert(await page.getByRole('button', { name: 'Отправить на подпись', exact: true }).isDisabled());
+  assert(await prepare.isDisabled());
   assert.equal(checks - before, 1);
   console.log('PASS: read-only checklist in document card issues exactly one check and disables invalid submission');
 

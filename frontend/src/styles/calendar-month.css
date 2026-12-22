@@ -1,0 +1,43 @@
+.month-calendar-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-panel); }
+.month-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: 112px; }
+.month-calendar-weekday { padding: 10px; color: var(--ui-muted); font-size: 12px; font-weight: 600; background: var(--ui-soft); border-bottom: 1px solid var(--ui-line); }
+.month-calendar-day { box-sizing: border-box; min-width: 0; min-height: 0; padding: 8px; border-inline-end: 1px solid var(--ui-line); border-bottom: 1px solid var(--ui-line); overflow: auto; scrollbar-width: thin; }
+.month-calendar-day:nth-child(7n) { border-inline-end: 0; }
+.month-calendar-day:nth-last-child(-n + 7) { border-bottom: 0; }
+.month-calendar-day.is-weekend { background: color-mix(in srgb, var(--ui-soft) 45%, transparent); }
+.month-calendar-day.is-outside .month-calendar-date { opacity: .5; }
+.month-calendar-date { display: grid; place-items: center; width: fit-content; min-width: 24px; min-height: 24px; padding: 0 3px; color: var(--ui-text); font-size: 13px; font-weight: 550; font-variant-numeric: tabular-nums; }
+.month-calendar-day.is-today .month-calendar-date { border-radius: 999px; color: #fff; background: var(--ui-primary); }
+.month-calendar-entry { display: block; width: 100%; margin-top: 5px; padding: 6px 8px; border: 0; border-inline-start: 2px solid var(--entry-accent, var(--ui-primary)); border-radius: 5px; background: color-mix(in srgb, var(--entry-accent, var(--ui-primary)) 12%, var(--ui-panel)); color: var(--ui-text); text-align: start; font: inherit; font-size: 12px; text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.month-calendar-entry:hover { background: color-mix(in srgb, var(--entry-accent, var(--ui-primary)) 18%, var(--ui-panel)); }
+.month-calendar-entry:focus-visible, .month-calendar-scroll:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
+@media (min-width: 761px) {
+  .portal-app .main[data-page] .month-calendar-entry { min-height: 28px; padding-block: 5px; line-height: 1.35; }
+}
+.month-calendar-agenda { display: none; }
+.month-agenda-item { display: grid; gap: 4px; width: 100%; min-width: 0; padding: 12px; border: 1px solid var(--ui-line); border-radius: 9px; background: var(--ui-panel); color: var(--ui-text); text-align: start; font: inherit; overflow-wrap: anywhere; cursor: pointer; }
+.month-agenda-item strong { font-size: 13px; font-weight: 550; }
+.month-agenda-item span, .month-agenda-item small { font-size: 12px; color: var(--ui-muted); }
+.month-agenda-item:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .trip-calendar .month-calendar-scroll, .vacation-month { display: none; }
+  .month-calendar-agenda { display: grid; gap: 8px; }
+}
+.month-register-toolbar .filter-bar { padding: 0; }
+.month-register-toolbar .calendar-toolbar-actions { flex-wrap: wrap; }
+.month-register-toolbar .calendar-toolbar-actions > .action-icon-button { min-width: 36px; width: 36px; padding-inline: 0; }
+.month-register-toolbar .calendar-picker { max-width: 100%; }
+@media (max-width: 600px) {
+  .calendar-toolbar.month-register-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .month-register-toolbar .calendar-toolbar-period { gap: 4px; }
+  .month-register-toolbar .calendar-month-input::-webkit-calendar-picker-indicator { width: 12px; margin: 0; padding: 0; }
+  .month-register-toolbar > .calendar-create { grid-row: 1; grid-column: 2; }
+  .month-register-toolbar .calendar-toolbar-actions { grid-column: 1 / -1; grid-row: 2; }
+  .month-register-toolbar .calendar-toolbar-actions { gap: 4px; }
+  .month-register-toolbar .calendar-picker { max-width: 150px; padding-inline: 6px; }
+  .month-register-toolbar .calendar-toolbar-actions > .action-icon-button { min-width: 34px; width: 34px; }
+  .month-register-toolbar .filter-bar-toggle { min-height: 36px; padding-inline: 6px; gap: 4px; }
+}
+@media (max-width: 360px) {
+  .month-register-toolbar > .calendar-create svg { display: none; }
+}

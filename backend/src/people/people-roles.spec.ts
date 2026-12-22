@@ -34,8 +34,12 @@ it('restricts direct employee creation and transfers to the editor department', 
     personId: 'deputy-person',
     departmentId: 'own',
   };
-  await expect(service.create({ name: 'Employee', departmentId: 'foreign' }, deputy)).rejects.toThrow('своё подразделение');
-  await expect(service.update('p', { departmentId: 'foreign' }, deputy)).rejects.toThrow('своё подразделение');
+  await expect(
+    service.create({ name: 'Employee', departmentId: 'foreign' }, deputy),
+  ).rejects.toThrow('своё подразделение');
+  await expect(
+    service.update('p', { departmentId: 'foreign' }, deputy),
+  ).rejects.toThrow('своё подразделение');
 });
 beforeEach(() => {
   jest.clearAllMocks();

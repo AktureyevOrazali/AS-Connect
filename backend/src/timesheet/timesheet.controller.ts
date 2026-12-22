@@ -103,6 +103,12 @@ export class TimesheetController {
     return this.timesheetService.getDataStatus(user);
   }
 
+  @Get('access-events')
+  @Roles('DIRECTOR', 'DEPUTY', 'BRANCH_DIRECTOR', 'MANAGER', 'HR')
+  accessEvents(@CurrentUser() user: RequestUser) {
+    return this.timesheetService.getStoredAccessEvents(user);
+  }
+
   @Get('summary')
   getSummary(
     @Query('year', ParseIntPipe) year: number,

@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { CalendarDays as ActionCalendarDaysIcon, Save as ActionSaveIcon, X as ActionXIcon } from '../icons';
 import { ActionButton } from './ActionButton';
 import { EmployeeGroups, EmployeeName } from './EmployeeDirectory';
@@ -228,7 +229,8 @@ export function TimesheetMassFillModal({
                   <EmployeeName personId={person.id} name={person.name} />
                 </div>}</EmployeeGroups>
                 {filteredPeople.length === 0 && (
-                  <div role="status" style={{ color: 'var(--muted)' }}>{loadingPeople ? 'Загрузка…' : 'Нет сотрудников'}</div>
+                  loadingPeople ? <LoadingSkeleton rows={3} label="Загрузка сотрудников" />
+                    : <div role="status" style={{ color: 'var(--muted)' }}>Нет сотрудников</div>
                 )}
               </div>
             </div>

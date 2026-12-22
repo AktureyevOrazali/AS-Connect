@@ -38,6 +38,7 @@ export function automaticRoute(
   departments: RouteDepartment[],
   configured?: string[],
   validateConfiguredLeaders = true,
+  optionalLeadership?: { requireDirector: boolean },
 ) {
   const active = people.filter(
     (p) => p.isActive !== false && p.person && p.person.status !== 'fired',
@@ -45,7 +46,9 @@ export function automaticRoute(
   const unique = (matches: RoutePerson[], label: string) => {
     if (matches.length !== 1)
       throw new BadRequestException(
-        `${label}: необходимо выбрать подписанта в маршруте (подходящих сотрудников: ${matches.length}). Обратитесь к гендиректору.`,
+        matches.length
+          ? `${label}: найдено несколько сотрудников. Гендиректору нужно выбрать подписанта в разделе «Маршруты согласования».`
+          : `${label}: нет действующего сотрудника для подписи. Попросите гендиректора проверить назначение роли.`,
       );
     return matches[0];
   };
@@ -53,15 +56,16 @@ export function automaticRoute(
     const chosen = matches.find((p) => p.id === configured?.[index]);
     return chosen ? [chosen] : matches;
   };
-  const head = unique(
-    preferred(
-      active.filter(
-        (p) => p.role === 'MANAGER' && p.person?.departmentId === departmentId,
-      ),
-      0,
+  const heads = preferred(
+    active.filter(
+      (p) => p.role === 'MANAGER' && p.person?.departmentId === departmentId,
     ),
-    'Руководитель отдела',
+    0,
   );
+  const head =
+    heads.length || !optionalLeadership
+      ? unique(heads, 'Руководитель отдела')
+      : undefined;
   const ancestors = new Set<string>();
   let node = departments.find((d) => d.id === departmentId);
   const organizationId = node?.organizationId;
@@ -94,9 +98,13 @@ export function automaticRoute(
   }
   if (!division && organizationDirectors.length)
     division = unique(organizationDirectors, 'Директор организации');
-  if (!division)
+  if (!division && optionalLeadership) {
+    const directors = active.filter((p) => p.role === 'DIRECTOR');
+    if (directors.length) division = unique(directors, 'Генеральный директор');
+  }
+  if (!division && (!optionalLeadership || optionalLeadership.requireDirector))
     throw new BadRequestException(
-      'Не назначен руководитель вышестоящего подразделения. Обратитесь к гендиректору.',
+      'Не назначен директор для подписи. Проверьте, что у директора есть действующая карточка сотрудника.',
     );
   const final = configured
     ? unique(
@@ -107,7 +115,7 @@ export function automaticRoute(
         active.filter((p) => p.role === finalRole),
         finalRole === 'HR' ? 'Кадровик' : 'Бухгалтер',
       );
-  const result = [head.id, final.id, division.id];
+  const result = [head, final, division].flatMap((p) => (p ? [p.id] : []));
   if (
     configured &&
     (configured.length !== 3 ||
@@ -117,7 +125,7 @@ export function automaticRoute(
     throw new BadRequestException(
       'Маршрут: руководитель отдела → кадровик или бухгалтер → директор филиала.',
     );
-  if (new Set(result).size !== 3)
+  if (new Set(result).size !== result.length)
     throw new BadRequestException(
       'Каждый этап должен подписывать отдельный сотрудник.',
     );

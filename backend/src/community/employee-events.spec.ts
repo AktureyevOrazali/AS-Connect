@@ -76,20 +76,31 @@ describe('Employee events', () => {
         birthdaySeenOn: null as string | null,
         iin: null,
         department: { organizationId: 'org', name: 'Department' },
-        enbekContracts: [{ organizationId: 'org', employeeIin: '960820300000' }],
+        enbekContracts: [
+          { organizationId: 'org', employeeIin: '960820300000' },
+        ],
       };
       const service = new CommunityService({
         person: {
-          findMany: jest.fn().mockResolvedValue([person, { ...person, id: 'without-account', user: null }]),
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              person,
+              { ...person, id: 'without-account', user: null },
+            ]),
           findFirst: jest.fn().mockResolvedValue(person),
-          updateMany: jest.fn(async ({ data }: { data: { birthdaySeenOn: string } }) => {
-            person.birthdaySeenOn = data.birthdaySeenOn;
-            return { count: 1 };
-          }),
+          updateMany: jest.fn(
+            ({ data }: { data: { birthdaySeenOn: string } }) => {
+              person.birthdaySeenOn = data.birthdaySeenOn;
+              return Promise.resolve({ count: 1 });
+            },
+          ),
         },
       } as unknown as PrismaService);
       const birthdays = await service.birthdayRecipients();
-      expect(birthdays.people).toEqual([{ personId: person.id, userId: 'user', name: person.name }]);
+      expect(birthdays.people).toEqual([
+        { personId: person.id, userId: 'user', name: person.name },
+      ]);
       const user = {
         userId: 'user',
         email: 'u@test.local',
@@ -97,11 +108,15 @@ describe('Employee events', () => {
         personId: person.id,
         departmentId: null,
       };
-      await expect(service.employeeEvents(user)).resolves.toMatchObject({ birthday: '2026-08-20' });
+      await expect(service.employeeEvents(user)).resolves.toMatchObject({
+        birthday: '2026-08-20',
+      });
       await service.acknowledgeBirthday('2026-08-19', user);
       expect(person.birthdaySeenOn).toBeNull();
       await service.acknowledgeBirthday('2026-08-20', user);
-      await expect(service.employeeEvents(user)).resolves.toMatchObject({ birthday: null });
+      await expect(service.employeeEvents(user)).resolves.toMatchObject({
+        birthday: null,
+      });
     } finally {
       jest.useRealTimers();
     }

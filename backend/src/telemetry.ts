@@ -1,13 +1,12 @@
 import { config } from 'dotenv';
-import { join } from 'path';
-import { backendRoot } from './common/paths';
+import { environmentFiles } from './common/paths';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { HttpInstrumentation } from '@opentelemetry/instrumentation-http';
 import { PrismaInstrumentation } from '@prisma/instrumentation';
 
 config({
-  path: [join(backendRoot, '.env.local'), join(backendRoot, '.env')],
+  path: environmentFiles,
   quiet: true,
 });
 

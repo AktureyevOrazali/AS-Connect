@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -6,6 +7,7 @@ import { ArrowRight } from '../icons';
 import { portalDate } from '../utils/analytics';
 import { formatCurrency, formatDate } from '../utils/format';
 import { PageSummary } from './PageSummary';
+import { vacationsCalendarPath } from '../router/sections';
 
 export function WorkOverview({ userId }: { userId: string }) {
   const [month, setMonth] = useState(() => portalDate().slice(0, 7));
@@ -32,7 +34,7 @@ export function WorkOverview({ userId }: { userId: string }) {
         }} />
       </label>}
     </header>
-    {query.isPending && <p role="status">Загрузка сводки…</p>}
+    {query.isPending && <LoadingSkeleton variant="cards" rows={3} label="Загрузка сводки" />}
     {query.isError && <p role="alert">Не удалось загрузить сводку. <button type="button" className="link" onClick={() => void query.refetch()}>Повторить</button></p>}
     {data?.kind === 'unassigned' && <p>Область руководства не назначена. После назначения здесь появятся задачи и показатели команды.</p>}
     {data?.kind === 'team' && <>
@@ -69,7 +71,7 @@ export function WorkOverview({ userId }: { userId: string }) {
         { label: 'Приказов подписано за месяц', value: data.signed },
       ]} />
       <div className="work-overview-links">
-        <Link to="/vacations">Календарь отпусков <ArrowRight size={16} /></Link>
+        <Link to={`${vacationsCalendarPath}&month=${month}`}>Календарь отпусков <ArrowRight size={16} /></Link>
         <Link to="/hr">Кадровые документы <ArrowRight size={16} /></Link>
       </div>
     </>}

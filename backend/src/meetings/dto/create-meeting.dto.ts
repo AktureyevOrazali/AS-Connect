@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsDateString,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -32,6 +33,8 @@ export class CreateMeetingDto {
   participants: string[];
 
   @IsOptional()
+  @IsArray()
+  @IsObject({ each: true })
   agenda?: unknown[];
 
   @IsUUID()

@@ -1,5 +1,7 @@
+import { PillGlide } from '../components/PillGlide';
+import { SearchExpand } from "../components/SearchExpand";
 import { contentLayout } from '../utils/contentLayout';
-import { FilterX as ActionFilterXIcon, Save as ActionSaveIcon, Upload as ActionUploadIcon } from '../icons';
+import { FilterX as ActionFilterXIcon, Save as ActionSaveIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
 import { DropdownMenu } from '../components/DropdownMenu';
 import { FilterBar } from '../components/FilterBar';
@@ -8,7 +10,7 @@ import { useFeedback } from '../components/feedback';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { TableSkeleton } from '../components/LoadingSkeleton';
 import { collectPages } from '../api/pagination';
 import type { ExportSheet } from '../utils/tableExport';
 import { useAuthStore } from '../store/auth';
@@ -111,6 +113,7 @@ export function PeoplePage() {
   });
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const tableRef = useRef<HTMLDivElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const activeFilterCount = [departmentFilter, organizationFilter, sourceFilter].filter(Boolean).length;
   const hasFilters = Boolean(search || activeFilterCount);
   const resetFilters = () => { setSearch(''); setDepartmentFilter(''); setOrganizationFilter(''); setSourceFilter(''); setPage(0); };
@@ -239,7 +242,7 @@ export function PeoplePage() {
   return (
     <div className="people-page" data-table-workspace="Сотрудники и профили" {...contentLayout(total, 'table')}>
       <div className="card">
-        <FilterBar title="Фильтры сотрудников" activeCount={activeFilterCount} onReset={resetFilters} search={<div className="people-search-controls"><div className="tabs people-status-tabs">
+        <FilterBar title="Фильтры сотрудников" activeCount={activeFilterCount} onReset={resetFilters} search={<div className="people-search-controls"><PillGlide className="tabs people-status-tabs" role="group" aria-label="Статус сотрудников">
         <button
           type="button"
           className={`tab ${tab === 'active' ? 'active' : ''}`}
@@ -257,12 +260,11 @@ export function PeoplePage() {
           Уволенные
         </button>}
 
-      </div><input type="search" aria-label="Найти сотрудника по ФИО, ИИН или должности" placeholder="ФИО, ИИН, должность" value={search} onChange={event => { setSearch(event.target.value); setPage(0); }} /></div>} trailing={<>        <span className="people-result-count" role="status">{loading ? 'Загрузка…' : `Найдено: ${total}`}</span><div className="actions people-actions"><TableExportButton name="Сотрудники" loadSheets={exportPeople} disabled={loading} sheets={[peopleExportSheet(filtered)]} />
-          {canManagePeople && <><ActionButton icon={<ActionUploadIcon size={18} />} type="button" className="btn btn-light" onClick={() => setEnbekOpen(true)}>
-            Загрузить из Enbek.kz
-          </ActionButton>
+      </PillGlide><SearchExpand aria-label="Найти сотрудника по ФИО, ИИН или должности" placeholder="ФИО, ИИН, должность" value={search} onValueChange={nextValue => { setSearch(nextValue); setPage(0); }} /></div>} trailing={<>        <span className="people-result-count" role="status">{loading ? 'Загрузка…' : `Найдено: ${total}`}</span><div className="actions people-actions"><TableExportButton name="Сотрудники" loadSheets={exportPeople} disabled={loading} sheets={[peopleExportSheet(filtered)]} showLabel />
+          {canManagePeople && <>
           <CsvImportButton
-            label="Импорт CSV"
+            label="Загрузить"
+            remoteImport={{ label: 'Из Enbek.kz', onClick: () => setEnbekOpen(true) }}
             onImport={peopleApi.importCsv}
             onSuccess={fetchItems}
             sampleCsv={PEOPLE_SAMPLE_CSV}
@@ -305,7 +307,7 @@ export function PeoplePage() {
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={7}><LoadingSkeleton /></td></tr>}
+              {loading && <TableSkeleton columns={7} />}
               <EmployeeTableRows items={visiblePeople} columns={7} grouped={Boolean(organizationFilter)}>{item => {
                 const photo = item.displayPhoto ?? item.photo;
                 const name = item.displayName ?? item.name;
@@ -435,16 +437,10 @@ export function PeoplePage() {
                   {form.name ? form.name.slice(0, 2).toUpperCase() : <Upload size={28} />}
                 </div>
               )}
-              <label className="employee-editor-upload">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handlePhotoChange}
-                  disabled={uploadingPhoto}
-                  hidden
-                />
+              <input ref={photoInputRef} type="file" accept="image/*" onChange={handlePhotoChange} hidden disabled={uploadingPhoto} />
+              <button type="button" className="employee-editor-upload" onClick={() => photoInputRef.current?.click()} disabled={uploadingPhoto}>
                 {uploadingPhoto ? 'Загрузка…' : form.photo ? 'Изменить фото' : 'Загрузить фото'}
-              </label>
+              </button>
             </div>
 
             <div className="employee-editor-fields">

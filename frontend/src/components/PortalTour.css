@@ -1,8 +1,10 @@
-.portal-tour { position: fixed; inset: 0; z-index: 1200; overflow: hidden; }
-.portal-tour-shade { position: absolute; inset: 0; background: rgb(10 17 30 / 72%); }
-.portal-tour-spotlight { position: absolute; border: 2px solid var(--ui-primary); border-radius: 12px; box-shadow: 0 0 0 150vmax rgb(10 17 30 / 72%); transition: left .22s ease, top .22s ease, width .22s ease, height .22s ease; animation: portal-tour-appear .22s ease both; }
-.portal-tour-card { position: absolute; top: 24%; left: max(12px, calc(50% - 180px)); width: min(360px, calc(100% - 24px)); padding: 17px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-panel); color: var(--ui-text); box-shadow: 0 18px 52px rgb(0 0 0 / 27%); }
-.portal-tour[data-position='before'] .portal-tour-card { top: auto; }
+.portal-tour { overflow: hidden; }
+.portal-tour-shade { position: absolute; inset: 0; background: var(--stage-shade); }
+.portal-tour-spotlight { position: absolute; border: 2px solid var(--ui-link); border-radius: 12px; box-shadow: 0 0 0 150vmax var(--stage-shade); transition: left .22s var(--interaction-ease), top .22s var(--interaction-ease), width .22s var(--interaction-ease), height .22s var(--interaction-ease); }
+.portal-tour-card { position: absolute; inset-inline-start: clamp(12px, var(--tour-left, 50% - 180px), max(12px, 100% - 372px)); width: min(360px, calc(100% - 24px)); max-height: calc(100% - var(--tour-inset, 0px) - 24px); overflow: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-panel); color: var(--ui-text); box-shadow: 0 18px 52px rgb(0 0 0 / 24%); outline: none; }
+.portal-tour[data-position='center'] .portal-tour-card { top: 50%; translate: 0 -50%; }
+.portal-tour[data-position='after'] .portal-tour-card { top: max(12px, var(--tour-inset)); }
+.portal-tour[data-position='before'] .portal-tour-card { bottom: max(12px, var(--tour-inset)); }
 .portal-tour-section { animation: portal-tour-appear .24s ease both; }
 .portal-tour-card header, .portal-tour-card footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .portal-tour-card header { color: var(--ui-muted); font-size: 12px; }
@@ -12,7 +14,7 @@
 .portal-tour-card footer .btn-primary { margin-inline-start: auto; }
 @keyframes portal-tour-appear { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 @media (max-width: 540px) {
-  .portal-tour[data-position] .portal-tour-card { inset: auto 12px max(12px, env(safe-area-inset-bottom)); width: auto; }
+  .portal-tour[data-position] .portal-tour-card { inset-inline: 12px; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .portal-tour-spotlight, .portal-tour-section { animation: none; transition: none; }

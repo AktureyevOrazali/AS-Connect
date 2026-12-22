@@ -120,7 +120,12 @@ describe('Submission contextual checks', () => {
       await submissionContextIssues(db as unknown as PrismaService, doc, user),
     ).toEqual([]);
     db.document.findMany.mockResolvedValue([
-      { type: 'HR_CHANGE', data: { hrKind: 'VACATION' } },
+      {
+        type: 'HR_CHANGE',
+        data: { hrKind: 'VACATION' },
+        startDate: doc.startDate,
+        endDate: doc.endDate,
+      },
     ]);
     expect(
       await submissionContextIssues(db as unknown as PrismaService, doc, user),

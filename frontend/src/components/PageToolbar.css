@@ -21,8 +21,6 @@
 @media (max-width: 760px) {
   .portal-app .main[data-section][data-page] .page-toolbar { gap: 8px; margin-bottom: 8px; padding-bottom: 6px; }
   .portal-app .main[data-section][data-page] .page-toolbar-actions .btn { flex: 0 0 auto; }
-  .portal-app .main[data-section][data-page] .page-toolbar-actions .toolbar-text-action { width: 44px; min-width: 44px; min-height: 44px; padding-inline: 0; justify-content: center; }
-  .portal-app .main[data-section][data-page] .page-toolbar-actions .toolbar-text-action > span { display: none; }
   .portal-app .main[data-section][data-page] .page-toolbar-tabs > :is(.tasks-status-filters, .attention-deadlines) { width: 100%; flex-wrap: wrap; }
   .portal-app .main[data-section][data-page='/notifications'] .page-toolbar { flex-wrap: wrap; }
   .portal-app .main[data-section][data-page='/notifications'] .page-toolbar-tabs { flex-basis: 100%; }

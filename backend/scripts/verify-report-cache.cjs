@@ -15,8 +15,13 @@ const revision = async client => (await client.$queryRaw`SELECT "version" FROM "
     await db.$transaction(async tx => {
       const user = await tx.user.create({ data: { email: `${randomUUID()}@test.invalid`, name: 'Проверка кэша отчётов', password: 'not-a-login-password', role: 'DIRECTOR' } });
       const actor = { userId: user.id, email: user.email, role: user.role, personId: null, departmentId: null };
-      const months = await tx.$queryRaw`SELECT extract(year from date)::int AS year, extract(month from date)::int AS month FROM "TimesheetRecord" GROUP BY 1, 2 ORDER BY count(*) DESC LIMIT 1`;
-      const filters = months[0];
+      const organization = await tx.organization.create({ data: { name: 'Учебная проверка отчётов ' + randomUUID() } });
+      for (let index = 1; index <= 2; index++) {
+        const department = await tx.department.create({ data: { name: 'QA отдел ' + index, organizationId: organization.id } });
+        const person = await tx.person.create({ data: { name: 'QA сотрудник ' + index, departmentId: department.id } });
+        await tx.timesheetRecord.create({ data: { personId: person.id, departmentId: department.id, date: new Date('2024-08-12'), arrival: '09:00', departure: '18:00', hours: 7, type: 'work' } });
+      }
+      const filters = { year: 2024, month: 8, organizationId: organization.id };
       const cache = new ReportCacheService(tx);
       const cached = new TimesheetService(tx, cache);
       const plain = new TimesheetService(tx);
@@ -49,7 +54,7 @@ const revision = async client => (await client.$queryRaw`SELECT "version" FROM "
       console.log('PASS company, two department scopes, missing scope and person filter isolated');
 
       const initial = await cached.getSummary(filters);
-      const person = await tx.person.findFirst({ where: { status: 'active', departmentId: { not: null } } });
+      const person = await tx.person.findFirst({ where: { department: { organizationId: organization.id } } });
       assert(person);
       await tx.person.update({ where: { id: person.id }, data: { name: 'Тест обновления отчёта ' + randomUUID() } });
       assert.notDeepEqual(await cached.getSummary(filters), initial);

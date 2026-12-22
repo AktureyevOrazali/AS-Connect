@@ -20,6 +20,8 @@ import './styles/ui-polish.css'
 import './components/PageToolbar.css'
 import './styles/page-height.css'
 import './styles/content-layout.css'
+import './styles/interactions.css'
+import './styles/controls.css'
 import App from './App.tsx'
 import { OverlayScrollbars } from './components/OverlayScrollbars'
 

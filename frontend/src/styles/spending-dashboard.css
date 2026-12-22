@@ -78,6 +78,9 @@
 .expense-region-placeholder strong { font-weight: 400; }
 .expense-documents-action { border-top: 1px solid var(--ui-line); padding-top: 10px; margin-top: 14px; }
 .expense-category-card > .expense-documents-action { margin-top: auto; padding-top: 10px; }
+.expense-category-details, .expense-advance-facts { margin-bottom: 12px; }
+.expense-category-no-data { margin: 12px 0; color: var(--ui-muted); font-size: 11px; line-height: 1.6; }
+.expense-trend-empty { display: grid; flex: 1; place-items: center; min-height: 110px; margin: 0; color: var(--ui-muted); font-size: 12px; text-align: center; }
 @media (max-width: 1050px) {
   .expense-category-card.personal-card { padding: 16px; }
   .expense-category-total { font-size: 25px; }

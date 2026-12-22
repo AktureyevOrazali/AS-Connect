@@ -1,3 +1,5 @@
+import { PillGlide } from './PillGlide';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import type { Document } from '../api/documents';
 import { useState } from 'react';
 import { documentTitle } from '../utils/documentSubjects';
@@ -10,7 +12,7 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
   const [language, setLanguage] = useState<'ru' | 'kk'>('ru');
   let doc = current;
   if (current.signing && !['Черновик', 'Создано', 'Отклонено'].includes(current.status)) {
-    if (!signing || current.signing.hash !== signing.hash) return <p role="status">Загружаем зафиксированную версию документа…</p>;
+    if (!signing || current.signing.hash !== signing.hash) return <LoadingSkeleton rows={6} label="Загрузка зафиксированной версии документа" />;
     try {
       const snapshot = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(signing.content), char => char.charCodeAt(0))));
       if (snapshot.documentId !== current.id) throw new Error('snapshot mismatch');
@@ -37,7 +39,7 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
   />;
   return <article className="document-paper" aria-label="Печатный вид документа">
     <header><strong>{String(data.organizationName || doc.department?.organization?.name || 'AS-Connect')}</strong><span>{doc.type === 'HR_CHANGE' ? 'БҰЙРЫҚ / ПРИКАЗ' : 'Внутренний документ'}</span></header>
-    {bilingual && <div className="document-language" aria-label="Язык предпросмотра"><button type="button" aria-pressed={!kazakh} onClick={() => setLanguage('ru')}>РУС</button><button type="button" aria-pressed={kazakh} onClick={() => setLanguage('kk')}>ҚАЗ</button></div>}
+    {bilingual && <PillGlide role="group" className="document-language" aria-label="Язык предпросмотра"><button type="button" aria-pressed={!kazakh} onClick={() => setLanguage('ru')}>РУС</button><button type="button" aria-pressed={kazakh} onClick={() => setLanguage('kk')}>ҚАЗ</button></PillGlide>}
     {doc.type !== 'HR_CHANGE' && <div className="document-paper-recipient">Кому: {String(data.recipientName || 'Директору филиала')}<br />От: {doc.person?.name || String(data.employeeName || '—')}<br />{doc.department?.name}</div>}
     <div className={doc.type === 'HR_CHANGE' ? 'document-order-content' : 'document-paper-content'}><div className="document-paper-content-body">
     <h3>{kazakh && data.titleKk ? String(data.titleKk) : data.titleRu ? String(data.titleRu) : documentTitle(doc)}</h3>
@@ -49,7 +51,7 @@ export function DocumentPaper({ document: current, signing }: { document: Docume
     {doc.type !== 'HR_CHANGE' && doc.amount != null && <p><b>Сумма: {Number(doc.amount).toLocaleString('ru-KZ')} ₸</b></p>}
     {!!doc.lines?.length && <table><thead><tr><th>Наименование</th><th>Сумма</th></tr></thead><tbody>{doc.lines.map(line => <tr key={line.id}><td>{line.name}</td><td>{Number(line.totalAmount ?? line.quantity * (line.unitPrice || 0)).toLocaleString('ru-KZ')} ₸</td></tr>)}</tbody></table>}
     </div></div>
-    <footer>{doc.type === 'HR_CHANGE' && <span>Дата: {date(doc.date || doc.createdAt)}</span>}<span>Подготовил(а): {doc.author?.name || '—'}</span><span>{signature || (doc.type === 'HR_CHANGE' ? 'Подпись: ________________' : 'Электронные подписи — в маршруте согласования')}</span></footer>
+    <footer>{doc.type === 'HR_CHANGE' && <span>Дата: {date(doc.date || doc.createdAt)}</span>}<span>Подготовил(а): {doc.author?.name || '—'}</span>{(signature || doc.type === 'HR_CHANGE') && <span>{signature || 'Подпись: ________________'}</span>}</footer>
     {verification}
   </article>;
 }

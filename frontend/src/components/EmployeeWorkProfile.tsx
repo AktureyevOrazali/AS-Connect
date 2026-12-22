@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { documentTitle } from '../utils/documentSubjects';
 import { Link } from "react-router-dom";
 import { useId, useState } from "react";
@@ -19,7 +20,7 @@ export function EmployeeWorkProfile({
     queryKey: ["employee-work", userId, personId],
     queryFn: () => operationsApi.employee(personId),
   });
-  if (query.isPending) return <p className="employee-work-message" role="status">Загрузка документов и задач…</p>;
+  if (query.isPending) return <LoadingSkeleton rows={3} label="Загрузка документов и задач" />;
   if (query.isError) return <p className="employee-work-message" role="alert">Не удалось загрузить рабочее досье.</p>;
   const data = query.data!;
   return (

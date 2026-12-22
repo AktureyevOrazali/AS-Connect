@@ -1,9 +1,8 @@
-import { Download as ActionDownloadIcon, Pencil as ActionPencilIcon, Upload as ActionUploadIcon, X as ActionXIcon } from '../icons';
+import { Pencil as ActionPencilIcon, X as ActionXIcon } from '../icons';
 import { ActionButton } from './ActionButton';
-import { documentTitle } from '../utils/documentSubjects';
-import { isTestSignature } from '../utils/documentVerification';
-import { DocumentApprovalProgress } from './DocumentApprovalProgress';
-import { documentProgress, workflowDateTime } from '../utils/documentProgress';
+import { LoadingSkeleton } from './LoadingSkeleton';
+import { attachmentName } from '../utils/attachmentName';
+import { documentProgress } from '../utils/documentProgress';
 import { DialogShell } from './DialogShell';
 import { EmployeeName, EmployeeTableRows } from './EmployeeDirectory';
 import { useEffect, useRef, useState } from 'react';
@@ -17,11 +16,10 @@ import { DocumentPaper } from './DocumentPaper';
 import { SubmissionChecklist } from './SubmissionChecklist';
 import { TripModal } from './TripModal';
 import type { SubmissionIssue } from '../api/documents';
-import { signWithNCALayer, downloadBase64 } from '../utils/ncalayer';
-import { cmsFromFile } from '../utils/cms';
+import { signWithNCALayer } from '../utils/ncalayer';
 import './DocumentWorkflow.css';
 import { useAuthStore } from '../store/auth';
-import { formatDate, formatCurrency } from '../utils/format';
+import { formatCurrency } from '../utils/format';
 import {
   CheckCircle2,
   XCircle,
@@ -71,7 +69,7 @@ export function DocumentDetailModal({
   useEffect(() => setSelectedId(root.id), [root.id]);
   const linked = useQuery({ queryKey: ['document-linked', user?.id, selectedId], queryFn: () => documentsApi.getById(selectedId), enabled: isOpen && selectedId !== root.id });
   const refresh = () => { void client.invalidateQueries({ queryKey: ['document-linked'] }); onSaved(); };
-  if (selectedId !== root.id && !linked.data) return <DialogShell isOpen={isOpen} onClose={onClose} title="Документы" className="modal modal-lg"><div className="modal-body">{linked.isError ? <><p role="alert">Не удалось открыть связанный документ.</p><button className="btn btn-light" onClick={() => setSelectedId(root.id)}>Назад</button></> : <p role="status">Загружаем документ…</p>}</div></DialogShell>;
+  if (selectedId !== root.id && !linked.data) return <DialogShell isOpen={isOpen} onClose={onClose} title="Документы" className="modal modal-lg"><div className="modal-body">{linked.isError ? <><p role="alert">Не удалось открыть связанный документ.</p><button className="btn btn-light" onClick={() => setSelectedId(root.id)}>Назад</button></> : <LoadingSkeleton rows={5} label="Загрузка документа" />}</div></DialogShell>;
   return <DocumentDetailContent key={selectedId} document={selectedId === root.id ? root : linked.data!} isOpen={isOpen} onClose={onClose} onSaved={refresh} onOpenDocument={setSelectedId} />;
 }
 
@@ -90,7 +88,6 @@ function DocumentDetailContent({
   const [orderEditing, setOrderEditing] = useState<Document | null>(null);
   const [error, setError] = useState('');
   const rejectionField = useRef<HTMLTextAreaElement>(null);
-  const financial = ['LETTER', 'ADVANCE', 'TRIP'].includes(doc.type);
   const tripEmployees =
     doc.type === 'TRIP' && Array.isArray(doc.data?.employees)
       ? doc.data.employees.filter(
@@ -111,7 +108,7 @@ function DocumentDetailContent({
       user?.role || '',
     );
   const canReject = doc.status === 'На подпись' && ((doc.approvalAccess?.canAct ?? doc.approverId === user?.id) || user?.role === 'DIRECTOR');
-  const hrStep = doc.approvalSteps?.find(step => step.position === 3 && step.state === 'signed' && step.user.role === 'HR');
+  const hrStep = doc.approvalSteps?.find((step, _, steps) => step.position === steps.length - 1 && step.state === 'signed' && step.user.role === 'HR');
   const canCreateOrder = canManageHrDocuments(user) && doc.type === 'LEAVE' && ['отпуск', 'без содержания', 'увольнение'].includes(String(doc.data?.kind)) && ['Подготовка приказа', 'На подпись', 'Подписан'].includes(doc.status) && !!hrStep && (user?.role === 'DIRECTOR' || [hrStep.userId, hrStep.actedById].includes(user?.id));
   const related = doc.sourceDocument || doc.personnelOrder;
   const [submissionErrors, setSubmissionErrors] = useState<SubmissionIssue[]>([]);
@@ -121,7 +118,6 @@ function DocumentDetailContent({
     ReturnType<typeof documentsApi.signing>
   > | null>(null);
   const [editing, setEditing] = useState(false);
-  const cmsInput = useRef<HTMLInputElement>(null);
   const hasSigning = !!doc.signing;
   const failure = (err: unknown) =>
     isAxiosError(err)
@@ -136,7 +132,7 @@ function DocumentDetailContent({
       documentsApi
         .signing(doc.id)
         .then(value => { if (active) setPayload(value); })
-        .catch(() => { if (active) setError('Не удалось загрузить версию для подписи.'); });
+        .catch(() => { if (active) setError('Не удалось загрузить документ.'); });
     return () => { active = false; };
   }, [doc.id, doc.updatedAt, canSubmit, hasSigning]);
 
@@ -154,13 +150,16 @@ function DocumentDetailContent({
       setLoading(false);
     }
   };
-  const handleSign = async (cms?: string) => {
+  const handleSign = async () => {
     if (!payload) return;
     setLoading(true);
     setError('');
     try {
-      const signature = cms || (await signWithNCALayer(payload.content));
-      await documentsApi.sign(doc.id, signature, payload.hash);
+      if (payload.testSigningAvailable) await documentsApi.testSign(doc.id, payload.hash);
+      else {
+        const signature = await signWithNCALayer(payload.content);
+        await documentsApi.sign(doc.id, signature, payload.hash);
+      }
       onSaved();
     } catch (err) {
       setError(failure(err));
@@ -195,13 +194,6 @@ function DocumentDetailContent({
     }
   };
 
-  const totalAmount = doc.lines?.length
-    ? doc.lines.reduce((sum, line) => {
-        const total =
-          line.totalAmount ?? (line.unitPrice ?? 0) * (line.quantity ?? 1);
-        return sum + total;
-      }, 0)
-    : (doc.amount ?? 0);
   const progress = documentProgress(doc);
 
   if (!isOpen) return null;
@@ -231,7 +223,7 @@ function DocumentDetailContent({
       }}
       title={
         <>
-          <div>
+          <div className="document-detail-heading">
             <h3>
               {doc.type === 'HR_CHANGE' && doc.data?.hrKind ? 'Кадровый приказ' : typeLabels[doc.type] || 'Документ'} №
               {doc.number || doc.id.slice(0, 6)}
@@ -247,19 +239,9 @@ function DocumentDetailContent({
           <button className="btn btn-light" aria-pressed={doc.type !== 'HR_CHANGE'} onClick={() => { if (doc.sourceDocument) onOpenDocument(doc.sourceDocument.id); }}>Заявление{doc.sourceDocument ? ` · ${doc.sourceDocument.status}` : ''}</button>
           <button className="btn btn-light" aria-pressed={doc.type === 'HR_CHANGE'} onClick={() => { if (doc.personnelOrder) onOpenDocument(doc.personnelOrder.id); }}>Приказ{doc.personnelOrder ? ` · ${doc.personnelOrder.status}` : ''}</button>
         </div>{doc.status === 'Подписан' && related.status === 'Подписан' && <p className="document-package-status">Оба документа подписаны</p>}</>}
-        {doc.status === 'Отказано' && <p role="status" className="notice">Отказано: {String(doc.data?.rejectionReason || doc.data?.reason || 'Смотрите историю согласования')}</p>}
+        {doc.status === 'Отказано' && !!(doc.data?.rejectionReason || doc.data?.reason) && <p role="status" className="notice">{String(doc.data?.rejectionReason || doc.data?.reason)}</p>}
         <div className="document-preview-surface"><DocumentPaper document={doc} signing={payload} /></div>
-        {financial && totalAmount > 0 && <div className="document-overview">
-          {financial && totalAmount > 0 && <div className="document-overview-amount"><span>Итого</span><strong>{formatCurrency(totalAmount)}</strong></div>}
-        </div>}
-        {(progress.pending || progress.returned) && <div className={`document-decision-context${progress.returned ? ' is-returned' : ''}`}>
-          <span>{progress.returned ? 'Возвращён на исправление' : doc.status === 'На подпись автора' ? 'Ожидает подписи автора' : 'На согласовании'}</span>
-          <strong>{progress.returned ? progress.reason || 'Причина не указана' : progress.owner}</strong>
-          {progress.current && <small>Этап {progress.current.position} из {progress.steps.length}</small>}
-          {progress.pending && progress.dueAt && <small className={progress.overdue ? 'approval-overdue' : undefined}>{progress.overdue ? 'Просрочен · ' : 'До '}{workflowDateTime(progress.dueAt)}</small>}
-          {progress.pending && doc.approvalAccess?.deputy && <small>Замещение: основной согласующий — {progress.current?.user.name || doc.approver?.name}</small>}
-          {doc.approvalAccess?.actingFor && <small>Вы действуете вместо {doc.approvalAccess.actingFor.name}</small>}
-        </div>}
+        {progress.returned && progress.reason && <p role="status" className="notice">{progress.reason}</p>}
         {error && (
           <div
             className="notice"
@@ -274,78 +256,19 @@ function DocumentDetailContent({
           </div>
         )}
 
-        <details className="document-disclosure"><summary>Реквизиты документа</summary><div className="doc-detail-grid">
-          <div className="doc-detail-card">
-            <b>Сотрудник</b>
-            <EmployeeName personId={doc.personId} name={doc.person?.name} />
-          </div>
-          {financial && !!doc.data?.catalogName && (
-            <div className="doc-detail-card">
-              <b>Вид расхода</b>
-              <span>{(doc.data?.catalogName as string) || '—'}</span>
-            </div>
-          )}
-          {(doc.startDate || doc.endDate) && (
-            <div className="doc-detail-card">
-              <b>{doc.type === 'HR_CHANGE' ? 'Дата действия' : doc.startDate && doc.endDate ? 'Период' : doc.startDate ? 'Дата начала' : 'Срок'}</b>
-              <span>{doc.startDate ? formatDate(doc.startDate) : formatDate(doc.endDate!)}{doc.startDate && doc.endDate ? ` — ${formatDate(doc.endDate)}` : ''}</span>
-            </div>
-          )}
-          {doc.destination && (
-            <div className="doc-detail-card full">
-              <b>Место назначения</b>
-              <span>{doc.destination}</span>
-            </div>
-          )}
-          {doc.type === 'LEAVE' && (
-            <div className="doc-detail-card">
-              <b>Вид заявления</b>
-              <span>{String(doc.data?.kind || '—')}</span>
-            </div>
-          )}
-          {doc.type === 'HR_CHANGE' && (!doc.data?.hrKind || doc.data.hrKind === 'SALARY') && (
-            <>
-              <div className="doc-detail-card">
-                <b>Прежний оклад и бонус</b>
-                <span>
-                  {formatCurrency(
-                    Number(doc.data?.oldSalary || 0) +
-                      Number(doc.data?.oldBonus || 0),
-                  )}
-                </span>
-              </div>
-              <div className="doc-detail-card">
-                <b>Новый оклад и бонус</b>
-                <span>
-                  {formatCurrency(
-                    Number(doc.data?.newSalary || 0) +
-                      Number(doc.data?.newBonus || 0),
-                  )}
-                </span>
-              </div>
-            </>
-          )}
-          {doc.type === 'ADVANCE' && (
-            <div className="doc-detail-card">
-              <b>Остаток аванса</b>
-              <span>{formatCurrency((doc.amount || 0) - (doc.used || 0))}</span>
-            </div>
-          )}
-          <div className="doc-detail-card"><b>Подразделение</b><span>{doc.department?.name || '—'}</span></div>
-          {!!doc.data?.region && <div className="doc-detail-card"><b>Регион</b><span>{String(doc.data.region)}</span></div>}
-          <div className="doc-detail-card"><b>Дата создания</b><span>{formatDate(doc.createdAt)}</span></div>
-          {doc.approver && <div className="doc-detail-card"><b>Согласующий</b><span>{doc.approver.name}</span></div>}
-          {doc.subject && documentTitle(doc) !== doc.subject && <div className="doc-detail-card full"><b>Исходная тема</b><span>{doc.subject}</span></div>}
-        </div></details>
-
         {tripEmployees.length > 0 && (
           <section className="doc-detail-section trip-detail-budget">
             <h4>Участники и бюджет</h4>
-            {tripEmployees.map((employee, index) => <details key={index}>
-              <summary><EmployeeName interactive={false} personId={String(employee.personId || '')} name={employee.name || employee.personName ? String(employee.name || employee.personName) : undefined} /><strong>{formatCurrency(tripCosts.reduce((sum, [key]) => sum + (Number(employee[key]) || 0), 0))}</strong></summary>
-              <div className="trip-detail-employee"><EmployeeName personId={String(employee.personId || '')} /></div>
-              <dl>{tripCosts.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{formatCurrency(Number(employee[key]) || 0)}</dd></div>)}</dl>
-            </details>)}
+            <ul className="trip-budget-list">{tripEmployees.map((employee, index) => {
+              const costs = tripCosts.flatMap(([key, label]) => Number(employee[key]) ? [{ label, amount: Number(employee[key]) }] : []);
+              return <li key={index}>
+                <div className="trip-budget-row">
+                  <EmployeeName interactive={false} personId={String(employee.personId || '')} name={employee.name || employee.personName ? String(employee.name || employee.personName) : undefined} />
+                  <strong>{formatCurrency(costs.reduce((sum, cost) => sum + cost.amount, 0))}</strong>
+                </div>
+                {costs.length > 0 && <dl>{costs.map(({ label, amount }) => <div key={label}><dt>{label}</dt><dd>{formatCurrency(amount)}</dd></div>)}</dl>}
+              </li>;
+            })}</ul>
           </section>
         )}
         {!!doc.lines?.length && (
@@ -452,16 +375,17 @@ function DocumentDetailContent({
         )}
 
         {!!doc.attachments?.length && (
-          <div className="doc-detail-section">
+          <section className="doc-detail-section document-detail-attachments" aria-label="Вложения">
             <h4>
-              <Paperclip size={16} /> Вложения
+              Вложения
             </h4>
             {doc.attachments && doc.attachments.length > 0 ? (
               <ul className="letter-attachment-list">
                 {doc.attachments.map((a) => (
                   <li key={a.id}>
                     <a href={a.path} target="_blank" rel="noopener noreferrer">
-                      {a.originalName}
+                      <Paperclip size={15} aria-hidden="true" />
+                      <span>{attachmentName(a.originalName)}</span>
                     </a>
                   </li>
                 ))}
@@ -469,178 +393,16 @@ function DocumentDetailContent({
             ) : (
               <p className="letter-empty">Нет вложений</p>
             )}
-          </div>
+          </section>
         )}
-
-        <section className="document-audit" aria-label="Согласование и подписи">
-          <DocumentApprovalProgress document={doc} />
-          {doc.signing?.verifiedAt && <details className="document-disclosure"><summary>{isTestSignature(doc.signing.serialNumber) ? 'Имитация подписи' : 'Электронная подпись'} · {formatDate(doc.signing.verifiedAt)}</summary><section className="signature-stamp"><CheckCircle2 size={18} aria-hidden="true" /><div className="signature-stamp-content"><div className="signature-stamp-main"><b>{isTestSignature(doc.signing.serialNumber) ? 'Имитация подписи' : 'Подписано ЭЦП'}</b><span>{workflowDateTime(doc.signing.verifiedAt)}</span></div><strong>{doc.signing.signerName}</strong>{!isTestSignature(doc.signing.serialNumber) && <small>Сертификат: {doc.signing.serialNumber || '—'}</small>}<small>SHA-256: {doc.signing.hash}</small></div></section></details>}
-          {!doc.signing?.verifiedAt && doc.signedAt && <p className="document-signing-date">Подписан: {workflowDateTime(doc.signedAt)}</p>}
-        </section>
 
         {canSubmit && (
           <div className="workflow-controls">
-            <SubmissionChecklist issues={submissionErrors.length ? submissionErrors : preflight.data?.issues || []} pending={preflight.isPending} unavailable={preflight.isError} ready={preflight.data?.ready} onRetry={() => { setSubmissionErrors([]); void preflight.refetch(); }} onSelect={issue => { if (issue.field === 'route') document.getElementById('detail-approver')?.focus(); else setEditing(true); }} />
-            {!!preflight.data?.route.length && <details className="document-disclosure"><summary>Маршрут после отправки</summary><ol>{preflight.data.route.map((person, index) => <li key={person.id}>{index + 1}. {person.name}</li>)}</ol></details>}
+            <SubmissionChecklist issues={submissionErrors.length ? submissionErrors : preflight.data?.issues || []} pending={preflight.isPending} unavailable={preflight.isError} ready={preflight.data?.ready} onRetry={() => { setSubmissionErrors([]); void preflight.refetch(); }} onSelect={() => setEditing(true)} />
           </div>
         )}
-        {canSign && (
-          <div className="workflow-controls">
-            {!payload ? (
-              <p role="status">Загружаем документ для подписи…</p>
-            ) : (
-              <>
-                <details className="workflow-frozen document-disclosure">
-                  <summary>Версия для подписи</summary>
-                  <pre>
-                    {(() => {
-                      try {
-                        const snapshot = JSON.parse(
-                          new TextDecoder().decode(
-                            Uint8Array.from(atob(payload.content), (char) =>
-                              char.charCodeAt(0),
-                            ),
-                          ),
-                        ) as Record<string, unknown>;
-                        return [
-                          `${typeLabels[String(snapshot.type)] || 'Документ'} · ${snapshot.number || doc.id.slice(0, 6)}`,
-                          String(snapshot.subject || ''),
-                          `Сотрудник: ${snapshot.employee}`,
-                          `Подразделение: ${snapshot.department}`,
-                          `Автор: ${snapshot.author}`,
-                          `Сейчас подписывает: ${user?.name || ''}`,
-                          '',
-                          String(snapshot.comment || ''),
-                          ...(snapshot.amount
-                            ? [
-                                `Сумма: ${formatCurrency(Number(snapshot.amount))}`,
-                              ]
-                            : []),
-                          ...(snapshot.startDate
-                            ? [`С: ${formatDate(String(snapshot.startDate))}`]
-                            : []),
-                          ...(snapshot.endDate
-                            ? [`По: ${formatDate(String(snapshot.endDate))}`]
-                            : []),
-                          ...(snapshot.destination
-                            ? [`Место: ${snapshot.destination}`]
-                            : []),
-                          ...(Array.isArray(snapshot.lines)
-                            ? snapshot.lines.map(
-                                (line) =>
-                                  `${line.name} · ${formatCurrency(Number(line.total || 0))}`,
-                              )
-                            : []),
-                          ...(() => {
-                            const data = snapshot.data as { employees?: Record<string, unknown>[]; region?: string } | undefined;
-                            return [
-                              ...(data?.region ? [`Регион: ${data.region}`] : []),
-                              ...(Array.isArray(data?.employees) ? data.employees.flatMap((employee, index) => [
-                                `Участник ${index + 1}: ${employee.name || employee.personName || employee.personId || ''}`,
-                                ...tripCosts.map(([key, label]) => `${label}: ${formatCurrency(Number(employee[key]) || 0)}`),
-                                `Итого по участнику: ${formatCurrency(tripCosts.reduce((sum, [key]) => sum + (Number(employee[key]) || 0), 0))}`,
-                              ]) : []),
-                            ];
-                          })(),
-                          ...(Array.isArray(snapshot.attachments)
-                            ? snapshot.attachments.map(
-                                (file) => `Вложение: ${file.name}`,
-                              )
-                            : []),
-                        ].join('\n');
-                      } catch {
-                        return 'Не удалось прочитать версию. Скачайте документ для просмотра.';
-                      }
-                    })()}
-                  </pre>
-                </details>
-                {!payload.verificationConfigured && (
-                  <div className="notice" role="status">
-                    Проверка ЭЦП не настроена.
-                  </div>
-                )}
-                <details className="document-disclosure"><summary>Подписать через ezSigner</summary><div className="workflow-sign-actions">
-                  <ActionButton icon={<ActionDownloadIcon size={18} />}
-                    className="btn btn-light btn-sm"
-                    onClick={() =>
-                      downloadBase64(
-                        payload.content,
-                        payload.fileName,
-                        'application/json',
-                      )
-                    }
-                  >
-                    1. Скачать оригинал JSON
-                  </ActionButton>
-                  <a
-                    className="btn btn-light btn-sm"
-                    href="https://ezsigner.kz/#/signCMS"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    2. Подписать в ezSigner
-                  </a>
-                  <ActionButton icon={<ActionUploadIcon size={18} />}
-                    className="btn btn-light btn-sm"
-                    disabled={loading || !payload.verificationConfigured}
-                    onClick={() => cmsInput.current?.click()}
-                  >
-                    3. Загрузить CMS
-                  </ActionButton>
-                </div></details>
-                <input
-                  ref={cmsInput}
-                  type="file"
-                  accept=".cms,.p7s,.p7b,.sig,.pem"
-                  hidden
-                  onChange={async (event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    if (!file) return;
-                    if (file.size > 180000) {
-                      setError('Файл подписи слишком большой.');
-                      return;
-                    }
-                    try {
-                      const bytes = new Uint8Array(await file.arrayBuffer());
-                      const cms = cmsFromFile(bytes);
-                      await handleSign(cms);
-                    } catch (err) {
-                      setError(failure(err));
-                    }
-                  }}
-                />
-              </>
-            )}
-          </div>
-        )}
-        {payload?.cms && !isTestSignature(doc.signing?.serialNumber) && (
-          <details className="document-disclosure"><summary>Файлы электронной подписи</summary><div className="workflow-proof">
-            <button
-              className="link"
-              onClick={() =>
-                downloadBase64(
-                  payload.cms!,
-                  `${doc.number || doc.id}.cms`,
-                  'application/pkcs7-mime',
-                )
-              }
-            >
-              Скачать ЭЦП
-            </button>
-            <button
-              className="link"
-              onClick={() =>
-                downloadBase64(
-                  payload.content,
-                  payload.fileName,
-                  'application/json',
-                )
-              }
-            >
-              Оригинал для проверки (JSON)
-            </button>
-          </div></details>
+        {canSign && payload && !payload.testSigningAvailable && !payload.verificationConfigured && (
+          <div className="notice" role="status">Проверка ЭЦП не настроена.</div>
         )}
 
         {showReject && (
@@ -725,10 +487,10 @@ function DocumentDetailContent({
           <ActionButton
             className="btn btn-primary"
             onClick={() => void handleSign()}
-            disabled={loading || !payload?.verificationConfigured}
+            disabled={loading || !(payload?.testSigningAvailable || payload?.verificationConfigured)}
           >
             <CheckCircle2 size={14} />
-            {loading ? 'Подписание…' : doc.type === 'HR_CHANGE' && doc.status === 'На подпись автора' && doc.sourceDocumentId ? 'Подписать и отправить директору' : doc.type === 'HR_CHANGE' ? 'Подписать приказ' : doc.type === 'LEAVE' ? 'Подписать заявление' : 'Подписать ЭЦП'}
+            {loading ? 'Подписание…' : payload?.testSigningAvailable ? 'Подписать (тест)' : doc.type === 'HR_CHANGE' && doc.status === 'На подпись автора' && doc.sourceDocumentId ? 'Подписать и отправить директору' : doc.type === 'HR_CHANGE' ? 'Подписать приказ' : doc.type === 'LEAVE' ? 'Подписать заявление' : 'Подписать ЭЦП'}
           </ActionButton>
         )}
         {canCreateOrder && !showReject && <ActionButton className="btn btn-primary" disabled={loading} onClick={async () => {

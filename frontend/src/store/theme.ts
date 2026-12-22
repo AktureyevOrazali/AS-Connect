@@ -8,12 +8,10 @@ interface ThemeState {
   setTheme: (theme: Theme) => void;
 }
 
-const STORAGE_KEY = 'azia-theme';
-
 function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
-  const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
-  if (stored === 'dark' || stored === 'light') return stored;
+  const initial = document.documentElement.dataset.theme;
+  if (initial === 'dark' || initial === 'light') return initial;
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 

@@ -51,7 +51,10 @@ export class PeopleController {
   }
 
   @Get('page')
-  findPage(@CurrentUser() user: RequestUser, @Query() query: PeoplePageQueryDto) {
+  findPage(
+    @CurrentUser() user: RequestUser,
+    @Query() query: PeoplePageQueryDto,
+  ) {
     return this.peopleService.findPage(user, query);
   }
 

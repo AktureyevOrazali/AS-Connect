@@ -45,3 +45,50 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  :root[data-motion="on"] :is(.portal-nav, .section-navigation, .section-page-content) { scroll-behavior: auto; }
+  :root[data-motion="on"] .section-page-content :is(.workspace-section, .workspace-news-item, .about-roles) { animation: none; }
+  .portal-sidebar .portal-nav-toggle svg, .portal-app .portal-sidebar, .portal-app .portal-overlay { transition: none; }
+  .portal-logo, .brand-wordmark, .portal-brand-row, .portal-nav-item, .portal-sidebar button svg { transition: none; }
+  .portal-utilities button:active svg { transform: none; }
+  .portal-demo-role[open] .role-switcher { animation: none; }
+}
+
+.motion-progress { transform-origin: left center; }
+.motion-progress:dir(rtl) { transform-origin: right center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .portal-nav-disclosure { transition: grid-template-rows 240ms var(--interaction-ease), opacity 170ms ease; }
+
+  :is(.portal-app, .ui-dialog) :is(.action-icon-button, .action-label-button, .dropdown-text-trigger, .filter-bar-toggle):not(:disabled) {
+    transition: scale 150ms var(--interaction-ease), background-color 150ms ease, border-color 150ms ease;
+  }
+  :is(.portal-app, .ui-dialog) :is(.action-icon-button, .action-label-button, .dropdown-text-trigger, .filter-bar-toggle):not(:disabled):active { scale: .97; }
+
+  :is(.expense-trend-bar, .reports-bars > i:not(.reports-gap)) { transition: height 380ms var(--interaction-ease); }
+  .expense-article-track > span { transition: width 380ms var(--interaction-ease); }
+  :is(.attendance-overview, .reports-details, .analytics-workspace > .expense-dashboard-top, .finance-movement,
+      .personal-grid .personal-card, .personal-task-column, .personal-mobile-home > *,
+      .personal-week-days, .bencho-workload > .personal-card, .tracker-board, .tracker-list,
+      .calendar-week-scroll, .calendar-agenda, .month-calendar-scroll, .auth-panel, .verification-sheet) {
+    animation: portal-content-enter 240ms var(--interaction-ease);
+  }
+  .motion-progress { transition: transform 360ms var(--interaction-ease), background-color 180ms ease; }
+  :is(.tracker-task, .personal-mobile-tasks a) { transition: background-color 160ms ease, border-color 160ms ease; }
+  .tracker-task-arrow { transition: translate 180ms var(--interaction-ease); }
+  .tracker-task:is(:hover, :focus-visible) .tracker-task-arrow { translate: 2px 0; }
+  .portal-bottom-nav a { transition: background-color 180ms ease, color 180ms ease; }
+  .portal-bottom-nav a > svg { transition: translate 200ms var(--interaction-ease); }
+  .portal-bottom-nav a[aria-current="page"] > svg { translate: 0 -2px; }
+  :is(.reports-chart-day, .reports-stat) { transition: background-color 180ms ease, border-color 180ms ease; }
+  @starting-style {
+    :is(.expense-trend-bar, .reports-bars > i:not(.reports-gap)) { height: 0 !important; }
+    .expense-article-track > span { width: 0 !important; }
+    .motion-progress { transform: scaleX(0) !important; }
+  }
+  @keyframes portal-content-enter {
+    from { opacity: .84; }
+    to { opacity: 1; }
+  }
+}
+

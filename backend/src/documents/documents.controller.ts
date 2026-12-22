@@ -25,6 +25,7 @@ import { DocumentWorkflowService } from './document-workflow.service';
 import { DocumentVerificationService } from './document-verification.service';
 import {
   SignDocumentDto,
+  SigningVersionDto,
   SubmitDocumentDto,
   PreflightDocumentDto,
 } from './dto/workflow.dto';
@@ -186,5 +187,14 @@ export class DocumentsController {
     @Req() req: Request & { user: RequestUser },
   ) {
     return this.workflow.sign(id, dto, req.user);
+  }
+
+  @Post(':id/test-sign')
+  testSign(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SigningVersionDto,
+    @Req() req: Request & { user: RequestUser },
+  ) {
+    return this.workflow.testSign(id, dto, req.user);
   }
 }

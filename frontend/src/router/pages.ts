@@ -1,88 +1,82 @@
-import { lazy } from 'react';
-
-const pagePreloaders: Record<string, () => Promise<unknown>> = {
-  '/honor-board': () => import('../pages/HonorBoard'),
-  '/profile': () => import('../pages/Profile'),
-  '/spending': () => import('../pages/Spending'),
-  '/': () => import('../pages/Dashboard'),
-  '/tasks': () => import('../pages/Tasks'),
-  '/my-calendar': () => import('../pages/MyCalendar'),
-  '/attention': () => import('../pages/operations/Attention'),
-  '/notifications': () => import('../pages/operations/Notifications'),
-  '/attendance-review': () => import('../pages/operations/AttendanceReview'),
-  '/advance-ledger': () => import('../pages/operations/AdvanceLedger'),
-  '/my-advance-reports': () => import('../pages/operations/AdvanceLedger'),
-  '/finance': () => import('../pages/Finance'),
-  '/approval-routes': () => import('../pages/operations/ApprovalRoutes'),
-  '/work-schedules': () => import('../pages/Planning'),
-  '/approval-metrics': () => import('../pages/Planning'),
-  '/documents/new': () => import('../pages/DocumentCompose'),
-  '/organizations': () => import('../pages/Organizations'),
-  '/departments': () => import('../pages/Departments'),
-  '/people': () => import('../pages/People'),
-  '/catalog': () => import('../pages/Catalog'),
-  '/service-docs': () => import('../pages/ServiceDocs'),
-  '/letters': () => import('../pages/Letters'),
-  '/advances': () => import('../pages/Advances'),
-  '/leaves': () => import('../pages/Leaves'),
-  '/trips': () => import('../pages/Trips'),
-  '/trip-calendar': () => import('../pages/Trips'),
-  '/vacations': () => import('../pages/Vacations'),
-  '/hr': () => import('../pages/Hr'),
-  '/timesheet': () => import('../pages/Timesheet'),
-  '/timesheet-settings': () => import('../pages/TimesheetSettings'),
-  '/reports': () => import('../pages/Reports'),
-  '/audit': () => import('../pages/Audit'),
-  '/meetings': () => import('../pages/Meetings'),
-  '/community': () => import('../pages/Community'),
-  '/integrations': () => import('../pages/Integrations'),
-  '/users': () => import('../pages/UserAdmin'),
-  '/about': () => import('../pages/About'),
+export const routePages = {
+  LoginPage: () => import('../pages/Login').then(({ LoginPage }) => ({ Component: LoginPage })),
+  DocumentVerificationPage: () => import('../pages/DocumentVerification').then(({ DocumentVerificationPage }) => ({ Component: DocumentVerificationPage })),
+  DashboardPage: () => import('../pages/Dashboard').then(({ DashboardPage }) => ({ Component: DashboardPage })),
+  ProfilePage: () => import('../pages/Profile').then(({ ProfilePage }) => ({ Component: ProfilePage })),
+  MyCalendarPage: () => import('../pages/MyCalendar').then(({ MyCalendarPage }) => ({ Component: MyCalendarPage })),
+  TasksPage: () => import('../pages/Tasks').then(({ TasksPage }) => ({ Component: TasksPage })),
+  AttentionPage: () => import('../pages/operations/Attention').then(({ AttentionPage }) => ({ Component: AttentionPage })),
+  NotificationsPage: () => import('../pages/operations/Notifications').then(({ NotificationsPage }) => ({ Component: NotificationsPage })),
+  AttendanceReviewPage: () => import('../pages/operations/AttendanceReview').then(({ AttendanceReviewPage }) => ({ Component: AttendanceReviewPage })),
+  AdvanceLedgerPage: () => import('../pages/operations/AdvanceLedger').then(({ AdvanceLedgerPage }) => ({ Component: AdvanceLedgerPage })),
+  FinancePage: () => import('../pages/Finance').then(({ FinancePage }) => ({ Component: FinancePage })),
+  SpendingPage: () => import('../pages/Spending').then(({ SpendingPage }) => ({ Component: SpendingPage })),
+  ApprovalRoutesPage: () => import('../pages/operations/ApprovalRoutes').then(({ ApprovalRoutesPage }) => ({ Component: ApprovalRoutesPage })),
+  WorkSchedulesPage: () => import('../pages/Planning').then(({ WorkSchedulesPage }) => ({ Component: WorkSchedulesPage })),
+  ApprovalMetricsPage: () => import('../pages/Planning').then(({ ApprovalMetricsPage }) => ({ Component: ApprovalMetricsPage })),
+  DocumentComposePage: () => import('../pages/DocumentCompose').then(({ DocumentComposePage }) => ({ Component: DocumentComposePage })),
+  OrganizationsPage: () => import('../pages/Organizations').then(({ OrganizationsPage }) => ({ Component: OrganizationsPage })),
+  DepartmentsPage: () => import('../pages/Departments').then(({ DepartmentsPage }) => ({ Component: DepartmentsPage })),
+  PeoplePage: () => import('../pages/People').then(({ PeoplePage }) => ({ Component: PeoplePage })),
+  CatalogPage: () => import('../pages/Catalog').then(({ CatalogPage }) => ({ Component: CatalogPage })),
+  ServiceDocsPage: () => import('../pages/ServiceDocs').then(({ ServiceDocsPage }) => ({ Component: ServiceDocsPage })),
+  TimesheetPage: () => import('../pages/Timesheet').then(({ TimesheetPage }) => ({ Component: TimesheetPage })),
+  TimesheetSettingsPage: () => import('../pages/TimesheetSettings').then(({ TimesheetSettingsPage }) => ({ Component: TimesheetSettingsPage })),
+  ReportsPage: () => import('../pages/Reports').then(({ ReportsPage }) => ({ Component: ReportsPage })),
+  AuditPage: () => import('../pages/Audit').then(({ AuditPage }) => ({ Component: AuditPage })),
+  MeetingsPage: () => import('../pages/Meetings').then(({ MeetingsPage }) => ({ Component: MeetingsPage })),
+  CommunityPage: () => import('../pages/Community').then(({ CommunityPage }) => ({ Component: CommunityPage })),
+  HonorBoardPage: () => import('../pages/HonorBoard').then(({ HonorBoardPage }) => ({ Component: HonorBoardPage })),
+  IntegrationsPage: () => import('../pages/Integrations').then(({ IntegrationsPage }) => ({ Component: IntegrationsPage })),
+  UserAdminPage: () => import('../pages/UserAdmin').then(({ UserAdminPage }) => ({ Component: UserAdminPage })),
+  AboutPage: () => import('../pages/About').then(({ AboutPage }) => ({ Component: AboutPage })),
+  RegisterPage: () => import('../pages/Register').then(({ RegisterPage }) => ({ Component: RegisterPage })),
 };
 
-export const RegisterPage = lazy(() => import('../pages/Register').then(m => ({ default: m.RegisterPage })));
-export const ProfilePage = lazy(() => import('../pages/Profile').then(m => ({ default: m.ProfilePage })));
-export const MyCalendarPage = lazy(() => import('../pages/MyCalendar').then(m => ({ default: m.MyCalendarPage })));
+const pagesByPath: Record<string, keyof typeof routePages> = {
+  '/login': 'LoginPage',
+  '/register': 'RegisterPage',
+  '/': 'DashboardPage',
+  '/profile': 'ProfilePage',
+  '/my-calendar': 'MyCalendarPage',
+  '/tasks': 'TasksPage',
+  '/attention': 'AttentionPage',
+  '/notifications': 'NotificationsPage',
+  '/attendance-review': 'AttendanceReviewPage',
+  '/advance-ledger': 'AdvanceLedgerPage',
+  '/my-advance-reports': 'AdvanceLedgerPage',
+  '/finance': 'FinancePage',
+  '/spending': 'SpendingPage',
+  '/approval-routes': 'ApprovalRoutesPage',
+  '/work-schedules': 'WorkSchedulesPage',
+  '/approval-metrics': 'ApprovalMetricsPage',
+  '/documents/new': 'DocumentComposePage',
+  '/organizations': 'OrganizationsPage',
+  '/departments': 'DepartmentsPage',
+  '/people': 'PeoplePage',
+  '/catalog': 'CatalogPage',
+  '/service-docs': 'ServiceDocsPage',
+  '/timesheet': 'TimesheetPage',
+  '/timesheet-settings': 'TimesheetSettingsPage',
+  '/reports': 'ReportsPage',
+  '/audit': 'AuditPage',
+  '/meetings': 'MeetingsPage',
+  '/community': 'CommunityPage',
+  '/honor-board': 'HonorBoardPage',
+  '/integrations': 'IntegrationsPage',
+  '/users': 'UserAdminPage',
+  '/about': 'AboutPage',
+  '/letters': 'ServiceDocsPage',
+  '/advances': 'ServiceDocsPage',
+  '/leaves': 'ServiceDocsPage',
+  '/trips': 'ServiceDocsPage',
+  '/hr': 'ServiceDocsPage',
+  '/trip-calendar': 'MyCalendarPage',
+  '/vacations': 'MyCalendarPage',
+};
 
 export function preloadPage(path: string) {
-  const normalizedPath = path.split('?')[0].replace(/\/$/, '') || '/';
-  const preload = pagePreloaders[normalizedPath];
-  if (preload) void preload().catch(() => undefined);
+  const pathname = path.split(/[?#]/, 1)[0].replace(/\/$/, '') || '/';
+  const page = routePages[pagesByPath[pathname]];
+  if (page) void page().catch(() => undefined);
 }
-
-export const WorkSchedulesPage = lazy(() => import('../pages/Planning').then(m => ({ default: m.WorkSchedulesPage })));
-export const ApprovalMetricsPage = lazy(() => import('../pages/Planning').then(m => ({ default: m.ApprovalMetricsPage })));
-export const AttentionPage = lazy(() => import('../pages/operations/Attention').then(m => ({ default: m.AttentionPage })));
-export const NotificationsPage = lazy(() => import('../pages/operations/Notifications').then(m => ({ default: m.NotificationsPage })));
-export const AttendanceReviewPage = lazy(() => import('../pages/operations/AttendanceReview').then(m => ({ default: m.AttendanceReviewPage })));
-export const AdvanceLedgerPage = lazy(() => import('../pages/operations/AdvanceLedger').then(m => ({ default: m.AdvanceLedgerPage })));
-export const FinancePage = lazy(() => import('../pages/Finance').then(m => ({ default: m.FinancePage })));
-export const SpendingPage = lazy(() => import('../pages/Spending').then(m => ({ default: m.SpendingPage })));
-export const ApprovalRoutesPage = lazy(() => import('../pages/operations/ApprovalRoutes').then(m => ({ default: m.ApprovalRoutesPage })));
-
-export const DashboardPage = lazy(() => import('../pages/Dashboard').then((m) => ({ default: m.DashboardPage })));
-export const DocumentComposePage = lazy(() => import('../pages/DocumentCompose').then((m) => ({ default: m.DocumentComposePage })));
-export const DocumentVerificationPage = lazy(() => import('../pages/DocumentVerification').then(m => ({ default: m.DocumentVerificationPage })));
-export const OrganizationsPage = lazy(() => import('../pages/Organizations').then((m) => ({ default: m.OrganizationsPage })));
-export const DepartmentsPage = lazy(() => import('../pages/Departments').then((m) => ({ default: m.DepartmentsPage })));
-export const PeoplePage = lazy(() => import('../pages/People').then((m) => ({ default: m.PeoplePage })));
-export const CatalogPage = lazy(() => import('../pages/Catalog').then((m) => ({ default: m.CatalogPage })));
-export const ServiceDocsPage = lazy(() => import('../pages/ServiceDocs').then((m) => ({ default: m.ServiceDocsPage })));
-export const LettersPage = lazy(() => import('../pages/Letters').then((m) => ({ default: m.LettersPage })));
-export const AdvancesPage = lazy(() => import('../pages/Advances').then((m) => ({ default: m.AdvancesPage })));
-export const LeavesPage = lazy(() => import('../pages/Leaves').then((m) => ({ default: m.LeavesPage })));
-export const TripsPage = lazy(() => import('../pages/Trips').then((m) => ({ default: m.TripsPage })));
-export const VacationsPage = lazy(() => import('../pages/Vacations').then((m) => ({ default: m.VacationsPage })));
-export const HrPage = lazy(() => import('../pages/Hr').then((m) => ({ default: m.HrPage })));
-export const TimesheetPage = lazy(() => import('../pages/Timesheet').then((m) => ({ default: m.TimesheetPage })));
-export const TimesheetSettingsPage = lazy(() => import('../pages/TimesheetSettings').then((m) => ({ default: m.TimesheetSettingsPage })));
-export const ReportsPage = lazy(() => import('../pages/Reports').then((m) => ({ default: m.ReportsPage })));
-export const AuditPage = lazy(() => import('../pages/Audit').then((m) => ({ default: m.AuditPage })));
-export const MeetingsPage = lazy(() => import('../pages/Meetings').then((m) => ({ default: m.MeetingsPage })));
-export const IntegrationsPage = lazy(() => import('../pages/Integrations').then((m) => ({ default: m.IntegrationsPage })));
-export const AboutPage = lazy(() => import('../pages/About').then((m) => ({ default: m.AboutPage })));
-export const CommunityPage = lazy(() => import('../pages/Community').then((m) => ({ default: m.CommunityPage })));
-export const UserAdminPage = lazy(() => import('../pages/UserAdmin').then((m) => ({ default: m.UserAdminPage })));
-
-export const TasksPage = lazy(() => import('../pages/Tasks').then(m => ({ default: m.TasksPage })));
-export const HonorBoardPage = lazy(() => import('../pages/HonorBoard').then(m => ({ default: m.HonorBoardPage })));

@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { RollingCounter } from '../components/bencho/RollingCounter';
 import { contentLayout } from '../utils/contentLayout';
 import { ArrowLeft as ActionArrowLeftIcon, ArrowRight as ActionArrowRightIcon, CalendarDays as ActionCalendarDaysIcon, RefreshCw as ActionRefreshCwIcon, X as ActionXIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
@@ -419,6 +421,8 @@ export function ReportsPage() {
             <>
               Данные источника по <b>{formatDate(source.data.latestDate)}</b>
             </>
+          ) : summary.lastObservedDay ? (
+            'Дата синхронизации источника неизвестна.'
           ) : (
             'В источнике пока нет записей.'
           )}
@@ -438,9 +442,7 @@ export function ReportsPage() {
           </ActionButton>
         </div>
       ) : report.isPending ? (
-        <div className="card dashboard-empty" role="status">
-          Загружаем посещаемость…
-        </div>
+        <LoadingSkeleton variant="cards" rows={4} label="Загрузка посещаемости" />
       ) : !summary.days.length ? (
         <div className="card dashboard-empty">
           <Users size={28} />
@@ -484,7 +486,7 @@ export function ReportsPage() {
                 aria-label={`${labels[item.key]}: ${item.value}. Открыть детали`}
               >
                 <span>{labels[item.key]}</span>
-                <strong>{num(item.value)}</strong>
+                <strong><RollingCounter value={item.value} /></strong>
                 <small>
                   {item.hint}
                   <ArrowRight size={14} />
@@ -521,7 +523,7 @@ export function ReportsPage() {
               <div className="reports-chart">
                 <div className="reports-axis" aria-hidden="true">
                   <span>{maxTrend}</span>
-                  <span>{Math.round(maxTrend / 2)}</span>
+                  {maxTrend > 1 && maxTrend % 2 === 0 && <span>{maxTrend / 2}</span>}
                   <span>0</span>
                 </div>
                 {summary.trend.map((d) => (

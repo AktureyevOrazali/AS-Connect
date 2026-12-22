@@ -38,6 +38,7 @@ describe('Document workflow permissions and version locking', () => {
     };
     person: { findUnique: jest.Mock };
     department: { findMany: jest.Mock };
+    vacation: { findMany: jest.Mock };
     approvalRule: { findMany: jest.Mock };
     approvalStep: {
       deleteMany: jest.Mock;
@@ -105,6 +106,7 @@ describe('Document workflow permissions and version locking', () => {
           ]),
       },
       approvalRule: { findMany: jest.fn().mockResolvedValue([]) },
+      vacation: { findMany: jest.fn().mockResolvedValue([]) },
       approvalStep: {
         deleteMany: jest.fn(),
         createMany: jest.fn(),
@@ -115,7 +117,7 @@ describe('Document workflow permissions and version locking', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         update: jest.fn().mockResolvedValue(doc),
         delete: jest.fn(),
-        findMany: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       documentSigning: {
         upsert: jest.fn(),
@@ -304,19 +306,41 @@ describe('Document workflow permissions and version locking', () => {
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
-  it.each(['inactive', 'employee', 'self'])(
-    'blocks %s approver',
-    async (kind) => {
-      prisma.user.findUnique.mockResolvedValue({
-        id: kind === 'self' ? 'author' : 'leader',
-        role: kind === 'employee' ? 'NONE' : 'DIRECTOR',
-        isActive: kind !== 'inactive',
-      });
-      await expect(
-        service.submit(doc.id, 'leader', employee, 'second-leader'),
-      ).rejects.toThrow('Руководитель отдела');
-    },
-  );
+  it('submits without a leadership structure when only the specialist is assigned', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'author', role: 'NONE', person: { iin: '123456789012' } },
+      { id: 'accountant', role: 'ACCOUNTING', person: { iin: '123456789013' } },
+    ]);
+    expect(await service.preflight(doc.id, employee)).toMatchObject({
+      ready: true,
+      route: [{ id: 'author' }, { id: 'accountant' }],
+    });
+    await service.submit(doc.id, undefined, employee);
+    expect(prisma.approvalStep.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ position: 1, userId: 'author' }),
+        expect.objectContaining({ position: 2, userId: 'accountant' }),
+      ],
+    });
+  });
+
+  it('uses the general director role for leave when the department has no leaders', async () => {
+    doc.type = 'LEAVE';
+    doc.data = { kind: 'без содержания' };
+    Object.assign(doc, {
+      startDate: new Date('2030-01-10'),
+      endDate: new Date('2030-01-12'),
+    });
+    prisma.user.findMany.mockResolvedValue([
+      { id: 'author', role: 'NONE', person: { iin: '123456789012' } },
+      { id: 'hr', role: 'HR', person: { iin: '123456789013' } },
+      { id: 'director', role: 'DIRECTOR', person: { iin: '123456789014' } },
+    ]);
+    expect(await service.preflight(doc.id, employee)).toMatchObject({
+      ready: true,
+      route: [{ id: 'author' }, { id: 'hr' }, { id: 'director' }],
+    });
+  });
   it('rejects submission if the draft changed while the snapshot was prepared', async () => {
     prisma.document.updateMany.mockResolvedValue({ count: 0 });
     await expect(

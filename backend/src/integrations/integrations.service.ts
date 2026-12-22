@@ -216,6 +216,13 @@ export class IntegrationsService {
     mockMode: boolean;
     config: HikCentralConfig;
   } {
+    if (process.env.AZIA_TRAINING_STAND === 'true') {
+      return {
+        enabled: false,
+        mockMode: true,
+        config: DEFAULT_HIKCENTRAL_CONFIG,
+      };
+    }
     const config = (stored?.config as HikCentralConfig) ?? {};
     return {
       enabled: stored?.enabled ?? false,
@@ -244,6 +251,15 @@ export class IntegrationsService {
       config?: Record<string, unknown>;
     },
   ): Promise<IntegrationStatus> {
+    if (process.env.AZIA_TRAINING_STAND === 'true') {
+      return {
+        type,
+        enabled: false,
+        mockMode: true,
+        reachable: false,
+        message: 'Интеграции отключены на учебном стенде.',
+      };
+    }
     if (type !== 'HIKCENTRAL') {
       return {
         type,

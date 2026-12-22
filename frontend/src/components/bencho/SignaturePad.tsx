@@ -1,6 +1,6 @@
 // Adapted from Bencho (https://bencho.dev), MIT. See THIRD_PARTY_NOTICES.md.
 import { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check } from '../../icons';
 import { useReducedMotion } from 'framer-motion';
 
 /* ══ Signature pad ════════════════════════════════════════

@@ -5,4 +5,5 @@ export { Bell } from 'lucide-react';
 export { SlidersHorizontal } from 'lucide-react';
 export { Folder } from 'lucide-react';
 export { Maximize2, Minimize2 } from 'lucide-react';
-export { ArrowLeft, Copy, Eye, FilterX, GripVertical, ListRestart, LogIn, Pause, Play, RotateCcw, Save, ShieldCheck } from 'lucide-react';
+export { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, FilterX, GripVertical, ListRestart, LogIn, Pause, Play, RotateCcw, Save, ShieldCheck } from 'lucide-react';
+export { ArrowUpRight, Award, BellRing, ChevronUp, Circle, CircleAlert, CircleCheck, CircleHelp, Grid2X2, Link2, ListChecks, ListTodo, LoaderCircle, Medal, Megaphone, MicOff, Phone, PhoneOff, ShieldAlert, Sparkles, Video, VideoOff } from 'lucide-react';

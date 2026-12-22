@@ -1,7 +1,51 @@
-.loading-skeleton { padding: 24px; display: grid; gap: 16px; width: 100%; }
-.loading-skeleton-heading, .loading-skeleton-row span { background: var(--border, #e5e7eb); border-radius: 6px; animation: skeleton-pulse 1.5s ease-in-out infinite; }
-.loading-skeleton-heading { height: 28px; width: 35%; margin-bottom: 8px; }
-.loading-skeleton-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px; }
-.loading-skeleton-row span { height: 28px; }
-@keyframes skeleton-pulse { 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .loading-skeleton-heading, .loading-skeleton-row span { animation: none; } }
+.loading-skeleton { box-sizing: border-box; width: 100%; min-width: 0; }
+.loading-skeleton-body { display: grid; gap: 4px; }
+.loading-skeleton-row { display: grid; align-content: center; gap: 6px; min-height: 44px; padding: 7px 12px; border-bottom: 1px solid var(--ui-line, #e5e7eb); }
+.loading-skeleton-row > span, .loading-skeleton-toolbar > span, .loading-table-cell {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ui-muted, #687587) 16%, var(--ui-panel, white));
+  animation: skeleton-pulse 1.45s ease-in-out infinite alternate;
+}
+.loading-skeleton-row > span:first-child { width: 62%; max-width: 16rem; }
+.loading-skeleton-row > span:nth-child(2) { width: 35%; max-width: 9rem; }
+.loading-skeleton-row:nth-child(3n + 2) > span:first-child { width: 49%; }
+.loading-skeleton-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+.loading-skeleton-toolbar > span { width: min(30%, 74px); height: 34px; border-radius: 9px; }
+.loading-skeleton-toolbar > span:first-child { width: min(44%, 160px); }
+.loading-skeleton[data-variant="table"] .loading-skeleton-row { grid-template-columns: 2fr 1fr 1fr; gap: 12px; min-height: 42px; }
+.loading-skeleton[data-variant="table"] .loading-skeleton-row > span { width: 76%; }
+.loading-skeleton[data-variant="cards"] .loading-skeleton-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
+.loading-skeleton[data-variant="cards"] .loading-skeleton-row { min-height: 86px; gap: 12px; }
+.loading-skeleton[data-variant="cards"] .loading-skeleton-row,
+.loading-skeleton[data-variant="calendar"] .loading-skeleton-row {
+  border: 1px solid var(--ui-line, #e5e7eb); border-radius: 9px; background: var(--ui-panel, white);
+}
+.loading-skeleton[data-variant="form"] { max-width: 28rem; }
+.loading-skeleton[data-variant="form"] .loading-skeleton-row { border: 0; gap: 6px; min-height: 52px; }
+.loading-skeleton[data-variant="form"] .loading-skeleton-row > span:first-child { max-width: 8rem; }
+.loading-skeleton[data-variant="form"] .loading-skeleton-row > span:nth-child(2) { width: 100%; max-width: none; height: 32px; }
+.loading-skeleton[data-variant="calendar"] .loading-skeleton-body { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.loading-skeleton[data-variant="calendar"] .loading-skeleton-row { min-height: clamp(28px, 5vw, 52px); padding: 5px; }
+.loading-skeleton[data-variant="calendar"] .loading-skeleton-row > span:nth-child(2) { display: none; }
+.loading-skeleton[data-variant="chat"] .loading-skeleton-body { gap: 12px; align-content: start; padding: 14px; }
+.loading-skeleton[data-variant="chat"] .loading-skeleton-row { width: min(68%, 19rem); min-height: 48px; border: 0; border-radius: 12px; background: var(--ui-soft); }
+.loading-skeleton[data-variant="chat"] .loading-skeleton-row:nth-child(3n) { justify-self: end; }
+.loading-table-cell { margin-block: 7px; width: 70%; min-width: 14px; max-width: 11rem; }
+.loading-table-row:nth-child(even) .loading-table-cell { width: 55%; }
+.auth-loading { display: grid; place-items: center; padding: 20px; min-height: 100dvh; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.vc-scroll, .cm-message-list, .honor-list, .review-layout, .advance-results > .action-list),
+  :is(.people-table-wrap, .table-wrap) tbody:has(> .loading-table-row) {
+    transition: opacity 170ms ease;
+  }
+  :is(.people-table-wrap, .table-wrap) tbody:has(> .loading-table-row) { opacity: .88; }
+  @starting-style {
+    :is(.vc-scroll, .cm-message-list, .honor-list, .review-layout, .advance-results > .action-list) { opacity: .88; }
+  }
+}
+@keyframes skeleton-pulse { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton-row > span, .loading-skeleton-toolbar > span, .loading-table-cell { animation: none; }
+}

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -7,6 +8,8 @@ import { Meeting, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateMeetingDto } from './dto/create-meeting.dto';
 import { UpdateMeetingDto } from './dto/update-meeting.dto';
+import { leaderDepartmentIds } from '../auth/data-scope';
+import type { RequestUser } from '../auth/interfaces/request-user.interface';
 
 const MEETING_INCLUDE = {
   department: true,
@@ -46,16 +49,30 @@ export class MeetingsService {
     return MEETING_INCLUDE;
   }
 
-  findAll(): Promise<MeetingWithRelations[]> {
+  private async scope(user: RequestUser) {
+    const ids = await leaderDepartmentIds(user, this.prisma);
+    return ids === null ? {} : { departmentId: { in: [...ids] } };
+  }
+
+  private assertDepartment(
+    departmentId: string,
+    scope: Awaited<ReturnType<MeetingsService['scope']>>,
+  ) {
+    if (scope.departmentId && !scope.departmentId.in.includes(departmentId))
+      throw new ForbiddenException('Подразделение вне вашей области');
+  }
+
+  async findAll(user: RequestUser): Promise<MeetingWithRelations[]> {
     return this.prisma.meeting.findMany({
+      where: await this.scope(user),
       include: this.include(),
       orderBy: { date: 'desc' },
     });
   }
 
-  async findOne(id: string): Promise<MeetingWithRelations> {
+  async findOne(id: string, user: RequestUser): Promise<MeetingWithRelations> {
     const meeting = await this.prisma.meeting.findUnique({
-      where: { id },
+      where: { id, ...(await this.scope(user)) },
       include: this.include(),
     });
     if (!meeting) {
@@ -64,11 +81,16 @@ export class MeetingsService {
     return meeting;
   }
 
-  create(dto: CreateMeetingDto): Promise<MeetingWithRelations> {
-    const { departmentId, chairId, secretaryId, ...rest } = dto;
+  async create(
+    dto: CreateMeetingDto,
+    user: RequestUser,
+  ): Promise<MeetingWithRelations> {
+    const { departmentId, chairId, secretaryId, date, ...rest } = dto;
+    this.assertDepartment(departmentId, await this.scope(user));
     return this.prisma.meeting.create({
       data: {
         ...rest,
+        date: new Date(date),
         status: dto.status ?? 'Черновик',
         department: { connect: { id: departmentId } },
         chair: { connect: { id: chairId } },
@@ -82,13 +104,16 @@ export class MeetingsService {
   async update(
     id: string,
     dto: UpdateMeetingDto,
+    user: RequestUser,
   ): Promise<MeetingWithRelations> {
-    await this.findOne(id);
-    const { departmentId, chairId, secretaryId, ...rest } = dto;
+    const scope = await this.scope(user);
+    const { departmentId, chairId, secretaryId, date, agenda, ...rest } = dto;
     const data: Prisma.MeetingUpdateInput = {
       ...rest,
-    } as Prisma.MeetingUpdateInput;
+      ...(date ? { date: new Date(date) } : {}),
+    };
     if (departmentId) {
+      this.assertDepartment(departmentId, scope);
       data.department = { connect: { id: departmentId } };
     }
     if (chairId) {
@@ -97,34 +122,33 @@ export class MeetingsService {
     if (secretaryId) {
       data.secretary = { connect: { id: secretaryId } };
     }
-    if (dto.agenda) {
-      data.agenda = dto.agenda as Prisma.InputJsonValue;
+    if (agenda) {
+      data.agenda = agenda as Prisma.InputJsonValue;
     }
     return this.prisma.meeting.update({
-      where: { id },
+      where: { id, ...scope },
       data,
       include: this.include(),
     });
   }
 
-  async remove(id: string): Promise<Meeting> {
-    await this.findOne(id);
-    return this.prisma.meeting.delete({ where: { id } });
+  async remove(id: string, user: RequestUser): Promise<Meeting> {
+    return this.prisma.meeting.delete({
+      where: { id, ...(await this.scope(user)) },
+    });
   }
 
-  async approve(id: string): Promise<MeetingWithRelations> {
-    await this.findOne(id);
+  async approve(id: string, user: RequestUser): Promise<MeetingWithRelations> {
     return this.prisma.meeting.update({
-      where: { id },
+      where: { id, ...(await this.scope(user)) },
       data: { status: 'Утверждено' },
       include: this.include(),
     });
   }
 
-  async cancel(id: string): Promise<MeetingWithRelations> {
-    await this.findOne(id);
+  async cancel(id: string, user: RequestUser): Promise<MeetingWithRelations> {
     return this.prisma.meeting.update({
-      where: { id },
+      where: { id, ...(await this.scope(user)) },
       data: { status: 'Отменено' },
       include: this.include(),
     });
@@ -133,11 +157,18 @@ export class MeetingsService {
   async toggleAgendaItem(
     id: string,
     index: number,
+    user: RequestUser,
   ): Promise<MeetingWithRelations> {
-    const meeting = await this.findOne(id);
-    const agenda = ((meeting.agenda as AgendaItem[]) || []).slice();
+    const meeting = await this.findOne(id, user);
+    const agenda = Array.isArray(meeting.agenda)
+      ? ([...meeting.agenda] as AgendaItem[])
+      : [];
 
-    if (index < 0 || index >= agenda.length) {
+    if (
+      !agenda[index] ||
+      typeof agenda[index] !== 'object' ||
+      Array.isArray(agenda[index])
+    ) {
       throw new BadRequestException(
         `Agenda item index ${index} is out of range`,
       );
@@ -147,7 +178,7 @@ export class MeetingsService {
     item.status = item.status === 'Выполнено' ? 'В работе' : 'Выполнено';
 
     return this.prisma.meeting.update({
-      where: { id },
+      where: { id, ...(await this.scope(user)) },
       data: {
         agenda: agenda as Prisma.InputJsonValue,
       },

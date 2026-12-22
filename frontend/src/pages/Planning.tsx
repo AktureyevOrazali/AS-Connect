@@ -1,5 +1,7 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ToggleSquash } from '../components/ToggleSquash';
 import { contentLayout } from '../utils/contentLayout';
-import { RefreshCw as ActionRefreshCwIcon, Save as ActionSaveIcon } from '../icons';
+import { ArrowRight, RefreshCw as ActionRefreshCwIcon, Save as ActionSaveIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
 import { EmptyState } from '../components/EmptyState';
 import { FilterBar } from '../components/FilterBar';
@@ -146,7 +148,7 @@ export function WorkSchedulesPage() {
         </label>
       </FilterBar>
       <div className="schedule-results" tabIndex={0} role="region" aria-label="План рабочего графика">
-      {query.isPending && <p role="status">Загрузка…</p>}
+      {query.isPending && <LoadingSkeleton variant="calendar" rows={4} />}
       {query.isError && (
         <p role="alert">
           График не загрузился.{" "}
@@ -294,8 +296,7 @@ export function WorkSchedulesPage() {
               </div>
             </div>
             <label className="operation-checkbox">
-              <input
-                type="checkbox"
+              <ToggleSquash
                 checked={holidays}
                 onChange={(e) => setHolidays(e.target.checked)}
               />{" "}
@@ -434,8 +435,8 @@ export function ApprovalMetricsPage() {
             "Без заданного срока",
           ],
         ].map(([value, label]) => ({ label: String(label), value: query.isPending || query.isError ? '—' : value }))} />
-      <Link to="/approval-routes">Настроить сроки этапов →</Link>
-      {query.isPending && <p role="status">Загрузка…</p>}
+      <Link className="link-arrow" to="/approval-routes">Настроить сроки этапов <ArrowRight size={15} aria-hidden="true" /></Link>
+      {query.isPending && <LoadingSkeleton variant="table" />}
       {query.isError && (
         <p role="alert">
           Сроки не загрузились.{" "}
@@ -473,14 +474,13 @@ export function ApprovalMetricsPage() {
             </tbody>
           </table>
         </div> : <p className="ledger-no-entries">По выбранным условиям данных о нагрузке пока нет.</p>}
-      </section><div><label className="operation-checkbox">
-        <input
-          type="checkbox"
+      </section><section className="card operation-detail"><h3>Этапы согласования</h3><label className="operation-checkbox">
+        <ToggleSquash
           checked={overdue}
           onChange={(e) => setOverdue(e.target.checked)}
         />
         Только просроченные
-      </label><section className="card operation-detail">
+      </label>
         {rows.length ? <div className="table-wrap">
           <table>
             <thead>
@@ -534,7 +534,7 @@ export function ApprovalMetricsPage() {
             </tbody>
           </table>
         </div> : <p className="ledger-no-entries">Этапов по выбранным условиям нет.</p>}
-      </section></div></div>
+      </section></div>
     </div>
   );
 }

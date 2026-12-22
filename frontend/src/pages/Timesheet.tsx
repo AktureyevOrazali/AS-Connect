@@ -1,3 +1,6 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { PillGlide } from '../components/PillGlide';
+import { SearchExpand } from "../components/SearchExpand";
 import { PageToolbar } from '../components/PageToolbar';
 import { ActionButton } from '../components/ActionButton';
 import { TableScrollControls } from '../components/TableScrollControls';
@@ -76,7 +79,7 @@ export function TimesheetPage() {
   const [people, setPeople] = useState<Person[]>([]);
   const [records, setRecords] = useState<TimesheetRecord[]>([]);
   const [summary, setSummary] = useState<TimesheetSummary | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [attendanceFilter, setAttendanceFilter] = useState<AttendanceFilter>('all');
   const [params, setParams] = useSearchParams();
@@ -301,7 +304,7 @@ export function TimesheetPage() {
                 <a className="dropdown-item" href="/timesheet-settings"><Settings size={16} />Настройки табеля</a>
               </DropdownMenu>
             </div>
-          </div>}><div className="timesheet-tabs" role="group" aria-label="Представления табеля">
+          </div>}><PillGlide className="timesheet-tabs" role="group" aria-label="Представления табеля">
           {timesheetViews.map((tab) => (
             <button
               key={tab.key}
@@ -313,16 +316,16 @@ export function TimesheetPage() {
               {tab.label}
             </button>
           ))}
-        </div></PageToolbar>
+        </PillGlide></PageToolbar>
 
         <div className="table-toolbar">
-          <input
+          <SearchExpand
             hidden={viewMode === "live"}
             className="search-input"
             aria-label="Поиск сотрудников"
             placeholder="Найти сотрудника"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onValueChange={setSearch}
           />
         </div>
 
@@ -340,7 +343,7 @@ export function TimesheetPage() {
         )}
 
         {loading ? (
-          <div className="empty">Загрузка...</div>
+          <LoadingSkeleton variant="table" />
         ) : <>{viewMode === 'live' && <div className="ts-view-pane"><LiveSkudEvents /></div>}<div className="ts-view-pane" hidden={viewMode !== 'daily'}>
           <TimesheetMarkGrid
             key={search.trim() || personId ? 'filtered' : 'all'}
@@ -356,7 +359,7 @@ export function TimesheetPage() {
           ) : attendanceQuery.isError ? (
             <div className="empty" role="alert">Не удалось загрузить посещаемость. <button type="button" className="btn btn-light" onClick={() => void attendanceQuery.refetch()}>Повторить</button></div>
           ) : (
-            <div className="empty" role="status">{attendanceQuery.isFetching ? 'Загрузка посещаемости…' : 'Нет данных посещаемости'}</div>
+            attendanceQuery.isFetching ? <LoadingSkeleton variant="table" label="Загрузка посещаемости" /> : <div className="empty" role="status">Нет данных посещаемости</div>
           )
         }</div><div className="ts-view-pane" hidden={viewMode !== 'detail'}>{(visitedDetail || viewMode === 'detail') && <>{filteredRows.length === 0 ? (
           <div className="empty">Табель пуст</div>

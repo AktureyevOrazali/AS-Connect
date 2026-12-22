@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { isAxiosError } from 'axios';
-import { ChevronLeft, ChevronRight, GripVertical, Plus, RefreshCw, Trash2 } from '../icons';
-import { defaultTaskColumnColors, taskStages, type TaskColumn } from '../utils/taskBoard';
+import { ArrowDown, ArrowUp, GripVertical, Plus, RotateCcw, Trash2 } from '../icons';
+import { defaultTaskColumnColors, type TaskColumn } from '../utils/taskBoard';
 import { DialogShell } from './DialogShell';
 
 function focusColumnName(id: string) {
@@ -56,12 +56,17 @@ export function TaskColumnsDialog({ columns, revision, onClose, onSave }: {
     endDrag();
   };
 
-  return <DialogShell isOpen onClose={() => { if (!saving) onClose(); }} title="Столбцы доски" className="task-columns-dialog">
-    <form className="task-columns-form" onSubmit={async event => {
+  return <DialogShell isOpen onClose={() => { if (!saving) onClose(); }} title="Настройка столбцов" className="task-columns-dialog">
+    <form onSubmit={async event => {
       event.preventDefault();
       if (saving) return;
       const clean = draft.map(column => ({ ...column, title: column.title.trim() }));
-      if (clean.some(column => !column.title)) { setError('Введите название каждого столбца.'); return; }
+      const unnamed = clean.find(column => !column.title);
+      if (unnamed) {
+        setError('Введите название каждого столбца.');
+        focusColumnName(unnamed.id);
+        return;
+      }
       if (new Set(clean.map(column => column.title.toLocaleLowerCase('ru'))).size !== clean.length) {
         setError('У каждого столбца должно быть своё название.');
         return;
@@ -80,20 +85,20 @@ export function TaskColumnsDialog({ columns, revision, onClose, onSave }: {
     }}>
       <div className="modal-body task-columns-body">
         <div className="task-columns-toolbar">
-          <p className="task-columns-hint">Нажмите на название, чтобы изменить его. Перетаскивайте столбцы за ручку или меняйте порядок стрелками.</p>
+          <p className="task-columns-hint">Первый в списке — крайний слева на доске.<br />Меняйте порядок стрелками или перетаскиванием.</p>
           <button className="btn btn-light task-column-add" type="button" disabled={saving} onClick={addColumn}>
             <Plus size={17} /> Добавить столбец
           </button>
         </div>
-        <div className="task-columns-preview" role="group" aria-label="Порядок столбцов">
+        <div className="task-columns-labels" aria-hidden="true"><span>Название</span><span>Цвет</span><span>Порядок</span></div>
+        <ol className="task-columns-list" aria-label="Порядок столбцов" role="list">
           {draft.map((column, index) => {
             const base = column.id === column.status;
             const previous = draft[index - 1];
             const next = draft[index + 1];
             const name = column.title.trim() || 'Новый столбец';
             const color = column.color ?? defaultTaskColumnColors[column.status];
-            return <section className="task-column-edit" key={column.id} aria-label={name}
-              style={{ borderBlockStartColor: color }}
+            return <li className="task-column-edit" key={column.id}
               data-dragging={draggedId === column.id || undefined} data-drop-over={dropId === column.id || undefined}
               onDragOver={event => {
                 if (!draggedId || draggedId === column.id) return;
@@ -107,46 +112,37 @@ export function TaskColumnsDialog({ columns, revision, onClose, onSave }: {
                 }
               }}
               onDrop={event => drop(event, column.id)}>
-              <div className="task-column-heading">
-                <span className="task-column-grip" draggable={!saving} title="Перетащить столбец" aria-hidden="true"
-                  onDragStart={event => {
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', column.id);
-                    setDraggedId(column.id);
-                  }} onDragEnd={endDrag}><GripVertical size={17} /></span>
-                <input id={`task-column-name-${column.id}`} aria-label={`Название столбца ${index + 1}`} placeholder="Название столбца"
-                  maxLength={60} value={column.title} disabled={saving} onChange={event => edit(column.id, { title: event.target.value })} />
-                <span className="task-column-swatch" title="Изменить цвет столбца">
+              <span className="task-column-grip" draggable={!saving} title="Перетащить столбец" aria-hidden="true"
+                onDragStart={event => {
+                  event.dataTransfer.effectAllowed = 'move';
+                  event.dataTransfer.setData('text/plain', column.id);
+                  setDraggedId(column.id);
+                }} onDragEnd={endDrag}><GripVertical size={17} /></span>
+              <input className="task-column-name" id={`task-column-name-${column.id}`} aria-label={`Название столбца ${index + 1}`} placeholder="Введите название"
+                maxLength={60} value={column.title} disabled={saving} onChange={event => edit(column.id, { title: event.target.value })} />
+              <div className="task-column-colors">
+                <span className="task-column-swatch ui-icon-button" title="Изменить цвет столбца">
                   <span className="task-column-color-dot" style={{ backgroundColor: color }} aria-hidden="true" />
                   <input type="color" aria-label={`Цвет столбца ${index + 1}`} value={color} disabled={saving}
                     onChange={event => edit(column.id, { color: event.target.value })} />
                 </span>
-              </div>
-              {(!base || name !== column.status) && <div className="task-column-mapping">
-                {base ? <><span>Статус при переносе</span><strong>{column.status}</strong></> :
-                  <label>Статус при переносе
-                    <select aria-label={`Статус столбца ${index + 1}`} value={column.status} disabled={saving}
-                      onChange={event => edit(column.id, { status: taskStages[event.target.selectedIndex] })}>
-                      {taskStages.map(status => <option key={status}>{status}</option>)}
-                    </select>
-                  </label>}
-              </div>}
-              <div className="task-column-actions">
-                <button className="ui-icon-button" type="button" aria-label={`Передвинуть «${name}» влево`} title="Передвинуть влево" disabled={saving || !previous}
-                  onClick={() => reorder(column.id, previous.id)}><ChevronLeft size={17} /></button>
-                <button className="ui-icon-button" type="button" aria-label={`Передвинуть «${name}» вправо`} title="Передвинуть вправо" disabled={saving || !next}
-                  onClick={() => reorder(column.id, next.id)}><ChevronRight size={17} /></button>
                 {column.color && <button className="ui-icon-button" type="button" aria-label={`Сбросить цвет «${name}»`} title="Сбросить цвет" disabled={saving}
-                  onClick={() => edit(column.id, { color: undefined })}><RefreshCw size={15} aria-hidden="true" /></button>}
-                {!base && <button className="ui-icon-button task-column-remove" type="button" aria-label={`Удалить «${name}»`} title="Удалить столбец" disabled={saving}
-                  onClick={() => { setDraft(current => current.filter(item => item.id !== column.id)); setError(''); }}><Trash2 size={16} /></button>}
+                  onClick={() => edit(column.id, { color: undefined })}><RotateCcw size={16} aria-hidden="true" /></button>}
               </div>
-            </section>;
+              <div className="task-column-order">
+                <button className="ui-icon-button" type="button" aria-label={`Поднять «${name}»`} title="Переместить выше" disabled={saving || !previous}
+                  onClick={() => reorder(column.id, previous.id)}><ArrowUp size={17} aria-hidden="true" /></button>
+                <button className="ui-icon-button" type="button" aria-label={`Опустить «${name}»`} title="Переместить ниже" disabled={saving || !next}
+                  onClick={() => reorder(column.id, next.id)}><ArrowDown size={17} aria-hidden="true" /></button>
+              </div>
+              {!base && <button className="ui-icon-button task-column-remove" type="button" aria-label={`Удалить «${name}»`} title="Удалить столбец" disabled={saving}
+                onClick={() => { setDraft(current => current.filter(item => item.id !== column.id)); setError(''); }}><Trash2 size={16} aria-hidden="true" /></button>}
+            </li>;
           })}
-        </div>
-        {error && <p className="tracker-move-error" role="alert">{error}</p>}
+        </ol>
       </div>
       <div className="modal-foot">
+        {error && <p className="tracker-move-error task-columns-error" role="alert">{error}</p>}
         <button className="btn btn-light" type="button" disabled={saving} onClick={onClose}>Отмена</button>
         <button className="btn btn-primary" type="submit" disabled={saving}>{saving ? 'Сохраняем…' : 'Сохранить'}</button>
       </div>

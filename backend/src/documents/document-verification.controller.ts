@@ -3,8 +3,10 @@ import {
   Get,
   Header,
   Headers,
+  HttpCode,
   Param,
   ParseUUIDPipe,
+  Post,
 } from '@nestjs/common';
 import { DocumentVerificationService } from './document-verification.service';
 
@@ -19,5 +21,15 @@ export class DocumentVerificationController {
     @Headers('authorization') authorization?: string,
   ) {
     return this.verification.verify(id, authorization);
+  }
+
+  @Post(':id/recheck')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  recheck(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('authorization') authorization?: string,
+  ) {
+    return this.verification.verify(id, authorization, true);
   }
 }

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { AnchoredPopup } from './AnchoredPopup';
+import { ToggleSquash } from './ToggleSquash';
 import { useDeviceAlerts } from '../store/deviceAlerts';
 import { canShowDesktopAlerts, unlockAlertAudio } from '../utils/deviceAlerts';
 
@@ -7,6 +9,9 @@ export function DeviceAlertSettings() {
   const desktopSupported = canShowDesktopAlerts();
   const [permission, setPermission] = useState(() => desktopSupported ? Notification.permission : 'default');
   const [status, setStatus] = useState('');
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const id = useId();
   useEffect(() => {
     if (!desktopSupported) return;
     const update = () => setPermission(Notification.permission);
@@ -37,17 +42,14 @@ export function DeviceAlertSettings() {
     }
   };
 
-  return <details className="device-alert-settings">
-    <summary className="btn btn-light">Настройки уведомлений</summary>
-    <div className="device-alert-settings-menu">
-      <div className="actions">
-        <button type="button" className="btn btn-light" aria-pressed={sound} onClick={() => void toggleSound()}>Звук в браузере</button>
-        <button type="button" className="btn btn-light" aria-pressed={desktop && permission === 'granted'}
-          disabled={!desktopSupported} onClick={() => void toggleDesktop()}>Системные уведомления</button>
-      </div>
+  return <>
+    <button ref={trigger} type="button" className="btn btn-light" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}>Настройки уведомлений</button>
+    {open && <AnchoredPopup anchor={trigger} onDismiss={() => setOpen(false)} id={id} role="group" className="notification-preferences" aria-label="Настройки уведомлений">
+      <label><span>Звук в браузере</span><ToggleSquash checked={sound} onChange={() => void toggleSound()} /></label>
+      <label><span>Системные уведомления</span><ToggleSquash checked={desktop && permission === 'granted'} disabled={!desktopSupported} onChange={() => void toggleDesktop()} /></label>
       {!desktopSupported && <p>Для системных уведомлений откройте защищённый адрес портала в поддерживаемом браузере.</p>}
       {desktopSupported && permission === 'denied' && <p>Уведомления заблокированы браузером. Разрешите их в настройках сайта.</p>}
       {status && <p role="status">{status}</p>}
-    </div>
-  </details>;
+    </AnchoredPopup>}
+  </>;
 }

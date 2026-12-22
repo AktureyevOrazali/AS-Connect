@@ -21,6 +21,12 @@
 .personnel-request-paragraph { margin: 0; text-align: justify; text-indent: 2.5em; white-space: pre-line; overflow-wrap: anywhere; }
 .personnel-request-paragraph + .personnel-request-paragraph { margin-top: .86em; }
 .personnel-request-signature { margin-top: calc(var(--request-signature-gap) * 1em); text-align: right; font-style: italic; overflow-wrap: anywhere; }
+@media screen {
+  .workflow-detail .document-paper.personnel-request-paper { aspect-ratio: auto; }
+  .workflow-detail .personnel-request-form { padding-block: 2em; margin-inline: 7.1cqi; }
+  .workflow-detail .personnel-request-paper .personnel-request-form h3 { margin-top: 2em; }
+  .workflow-detail .personnel-request-signature { margin-top: 2em; }
+}
 .ui-dialog.request-application { width: min(1240px, calc(100vw - 48px)); height: min(900px, calc(100dvh - 48px)); }
 .ui-dialog.request-application > form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 18px; }
 .ui-dialog.request-application > form > .modal-body { grid-column: 1; grid-row: 1; min-width: 0; }

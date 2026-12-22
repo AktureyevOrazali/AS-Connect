@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { authApi } from './api/auth'
 import { useAuthStore } from './store/auth'
@@ -44,8 +44,9 @@ function App() {
     return () => window.removeEventListener('storage', synchronizeSession)
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#191a1c' : '#f7f6f3')
     localStorage.setItem('azia-theme', theme)
   }, [theme])
 

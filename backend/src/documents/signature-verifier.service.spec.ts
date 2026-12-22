@@ -1,6 +1,7 @@
 /* fetch spy call arguments are untyped in Jest. */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { ConfigService } from '@nestjs/config';
+import * as cmsTimestamp from './cms-timestamp';
 import { SignatureVerifierService } from './signature-verifier.service';
 
 describe('Document CMS verification', () => {
@@ -19,6 +20,8 @@ describe('Document CMS verification', () => {
             valid: true,
             keyUsage: 'SIGN',
             serialNumber: 'serial',
+            issuer: { dn: 'CN=НУЦ РК' },
+            signature: 'certificate-signature',
             subject: { iin, commonName: 'Руководитель' },
             revocations: [
               { by: 'OCSP', revoked: false },
@@ -61,7 +64,7 @@ describe('Document CMS verification', () => {
     );
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
       cms: 'CMS',
-      revocationCheck: ['OCSP', 'CRL'],
+      revocationCheck: ['CRL'],
     });
   });
   it('rejects a signature over a different version before certificate verification', async () => {
@@ -78,6 +81,72 @@ describe('Document CMS verification', () => {
     result.signers[0].certificates[0].subject.iin = '000000000000';
     mockVerification(result);
     await expect(service.verify('CMS', content, iin)).rejects.toThrow('ИИН');
+  });
+  it('rechecks CMS against the certificate serial saved at signing', async () => {
+    jest.spyOn(cmsTimestamp, 'readCmsTimestamp').mockReturnValue(undefined);
+    mockVerification(valid());
+    await expect(service.recheck('CMS', content, 'SERIAL')).resolves.toEqual({
+      signerName: 'Руководитель',
+    });
+
+    mockVerification(valid());
+    await expect(service.recheck('CMS', content, 'another')).rejects.toThrow(
+      'Сертификат подписи изменился',
+    );
+  });
+  it.each(['trusted', 'foreign_issuer', 'unbound', 'revoked'])(
+    'checks the timestamp token independently: %s',
+    async (scenario) => {
+      const date = new Date('2026-12-15T08:09:10Z');
+      jest.spyOn(cmsTimestamp, 'readCmsTimestamp').mockReturnValue({
+        cms: 'TOKEN',
+        time: date.getTime(),
+        certificateSignature: 'certificate-signature',
+      });
+      const outer = valid();
+      mockVerification({
+        ...outer,
+        signers: [
+          {
+            ...outer.signers[0],
+            tsp: {
+              genTime:
+                scenario === 'unbound'
+                  ? '2026-12-15T08:09:11Z'
+                  : date.toISOString(),
+            },
+          },
+        ],
+      });
+      const tsa = valid();
+      const certificate = tsa.signers[0].certificates[0];
+      certificate.keyUsage = 'UNKNOWN';
+      if (scenario === 'foreign_issuer') certificate.issuer.dn = 'CN=OTHER';
+      if (scenario === 'revoked') certificate.revocations[0].revoked = true;
+      fetchMock.mockResolvedValueOnce(response(tsa));
+
+      const result = service.recheck('CMS', content, 'serial');
+      if (scenario === 'trusted') {
+        await expect(result).resolves.toEqual({
+          signerName: 'Руководитель',
+          signedAt: date,
+        });
+        expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
+          cms: 'TOKEN',
+          revocationCheck: ['CRL'],
+        });
+      } else {
+        await expect(result).rejects.toThrow();
+        if (scenario === 'unbound') expect(fetchMock).toHaveBeenCalledTimes(2);
+      }
+    },
+  );
+  it('never sends a public recheck to ezSigner', async () => {
+    service = new SignatureVerifierService(new ConfigService({}));
+    await expect(service.recheck('CMS', content, 'serial')).rejects.toThrow(
+      'не подключён',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
   it.each(['invalid', 'chain', 'key', 'multiple', 'revoked', 'unchecked'])(
     'rejects %s certificates',

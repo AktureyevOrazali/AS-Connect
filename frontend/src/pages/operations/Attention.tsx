@@ -1,3 +1,5 @@
+import { PillGlide } from '../../components/PillGlide';
+import { SearchExpand } from "../../components/SearchExpand";
 import { contentLayout } from '../../utils/contentLayout';
 import { PageToolbar } from '../../components/PageToolbar';
 import { ArrowLeft as ActionArrowLeftIcon, ArrowRight as ActionArrowRightIcon, RefreshCw as ActionRefreshCwIcon } from '../../icons';
@@ -69,17 +71,17 @@ export function AttentionPage() {
           >
             Обновить
           </ActionButton>
-        </div>}><div className="attention-deadlines" role="group" aria-label="Сроки действий">
+        </div>}><PillGlide className="attention-deadlines" role="group" aria-label="Сроки действий">
         {[['', 'Все'], ['overdue', 'Просрочено'], ['today', 'Сегодня'], ['upcoming', 'Позже'], ['none', 'Без срока']].map(([value, label]) => <button key={value} type="button" className={`btn btn-light${deadline === value ? ' active' : ''}`} aria-pressed={deadline === value} onClick={() => { setDeadline(value); setPage(1); }}>
           {label} <span className="workspace-count">{query.data ? allItems.filter(item => deadlineMatches(item, value)).length : '—'}</span>
         </button>)}
-      </div></PageToolbar>
+      </PillGlide></PageToolbar>
       <div className="card toolbar">
-        <input
+        <SearchExpand
           aria-label="Поиск действия"
           placeholder="Поиск по очереди"
           value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          onValueChange={nextValue => { setSearch(nextValue); setPage(1); }}
         />
         <select
           aria-label="Раздел очереди"
@@ -100,8 +102,8 @@ export function AttentionPage() {
       </div></>}
       {items.length > 30 && <nav className="workspace-pagination" aria-label="Страницы очереди">
         <span>{(currentPage - 1) * 30 + 1}–{Math.min(currentPage * 30, items.length)} из {items.length}</span>
-        <ActionButton icon={<ActionArrowLeftIcon size={18} />} className="btn btn-light" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label="Предыдущая страница">←</ActionButton>
-        <ActionButton icon={<ActionArrowRightIcon size={18} />} className="btn btn-light" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)} aria-label="Следующая страница">→</ActionButton>
+        <ActionButton icon={<ActionArrowLeftIcon size={18} />} className="btn btn-light" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} aria-label="Предыдущая страница" />
+        <ActionButton icon={<ActionArrowRightIcon size={18} />} className="btn btn-light" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)} aria-label="Следующая страница" />
       </nav>}
       <div className="attention-results" tabIndex={0} role="region" aria-label="Очередь действий">
       {query.isPending && <LoadingSkeleton />}
@@ -122,7 +124,7 @@ export function AttentionPage() {
                   {item.dueAt ? `${item.overdue ? 'Просрочено · ' : item.dueToday ? 'Сегодня · ' : ''}Срок: ${item.dueKind === 'instant' ? new Date(item.dueAt).toLocaleString('ru-RU', { timeZone: 'Asia/Qyzylorda', dateStyle: 'short', timeStyle: 'short' }) : formatDate(item.dueAt.slice(0, 10))}` : 'Срок не установлен'}
                 </small>
               </div>
-              <span className="attention-action-label">{item.actionLabel || 'Открыть'} <span aria-hidden>→</span></span>
+              <span className="attention-action-label">{item.actionLabel || 'Открыть'} <ActionArrowRightIcon size={15} aria-hidden="true" /></span>
             </Link>
           ))}
         </div>

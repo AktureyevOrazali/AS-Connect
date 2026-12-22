@@ -44,6 +44,7 @@
   .portal-app .main[data-section][data-page] .timesheet-page .ts-filters { grid-template-columns: 140px 90px minmax(160px, 1fr); }
 }
 @media (max-width: 760px) {
+  .ui-dialog.filter-dialog, [data-theme] .ui-dialog.filter-dialog { width: 100%; }
   .portal-app .main[data-section][data-page] .card > .filter-bar { padding: 8px 12px; }
   .filter-bar { padding-block: 8px; flex-wrap: wrap; }
   .filter-bar-search { flex: 1 1 120px; max-width: none; }

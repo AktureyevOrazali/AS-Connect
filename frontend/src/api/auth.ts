@@ -6,6 +6,8 @@ export const authApi = {
     api.post<AuthResponse>('/auth/login', credentials).then((res) => res.data),
 
   me: () => api.get<User>('/auth/me').then((res) => res.data),
+  switchTestWorkflowRole: (role: User['role']) =>
+    api.post<AuthResponse>('/auth/test-workflow-role', { role }).then(res => res.data),
   changePassword: (data: { currentPassword: string; newPassword: string }) =>
     api.post<AuthResponse>('/auth/change-password', data).then(res => res.data),
 

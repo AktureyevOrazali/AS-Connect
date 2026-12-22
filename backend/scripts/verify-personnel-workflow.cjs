@@ -7,6 +7,8 @@ const { join } = require('node:path');
 const { PrismaClient } = require('@prisma/client');
 const { DocumentsService } = require('../dist/documents/documents.service');
 const { DocumentWorkflowService } = require('../dist/documents/document-workflow.service');
+const { AuthService } = require('../dist/auth/auth.service');
+const { testSignatureSerial } = require('../dist/documents/test-signature');
 const { OperationsService } = require('../dist/operations/operations.service');
 const { TimesheetService } = require('../dist/timesheet/timesheet.service');
 const { confirmedAbsences } = require('../dist/timesheet/confirmed-absence.util');
@@ -17,6 +19,7 @@ const db = new PrismaClient();
 const marker = 'QA personnel ' + randomUUID();
 const rollback = new Error('ROLLBACK_PERSONNEL_QA');
 const results = [];
+const simulated = process.argv.includes('--simulated');
 const receiptName = `qa-expense-${randomUUID()}.pdf`;
 const receiptPath = join(uploadsRoot, receiptName);
 let receiptCreated = false;
@@ -24,7 +27,13 @@ let receiptCreated = false;
   try {
     await db.$transaction(async tx => {
       const client = new Proxy(tx, { get(target, key) { return key === '$transaction' ? fn => fn(client) : Reflect.get(target, key); } });
-      const org = await tx.organization.create({ data: { name: marker, city: 'Шымкент' } });
+      const org = await tx.organization.create({ data: { name: simulated ? 'ТЕСТ · ' + marker : marker, city: 'Шымкент' } });
+      if (simulated) {
+        process.env.NODE_ENV = 'development';
+        process.env.AZIA_TRAINING_STAND = 'true';
+        process.env.DEV_FREE_LOGIN = 'true';
+        process.env.TEST_WORKFLOW_ORGANIZATION_ID = org.id;
+      }
       const branch = await tx.department.create({ data: { name: 'QA branch', organizationId: org.id } });
       const team = await tx.department.create({ data: { name: 'QA team', organizationId: org.id, parentId: branch.id } });
       const actors = {};
@@ -35,6 +44,13 @@ let receiptCreated = false;
         actors[role] = { userId: user.id, email: user.email, role, departmentId, personId: person.id };
       }
       const employee = actors.NONE, hr = actors.HR, director = actors.BRANCH_DIRECTOR;
+      if (simulated) {
+        const auth = new AuthService(client, { sign: () => 'test-token' }, null);
+        const switched = await auth.switchTestWorkflowRole(employee.userId, 'HR');
+        assert.equal(switched.user.id, hr.userId);
+        await assert.rejects(auth.switchTestWorkflowRole(actors.DIRECTOR.userId, 'HR'), /Учебная роль недоступна/);
+        await assert.rejects(auth.switchTestWorkflowRole(employee.userId, 'ADMIN'), /Учебная роль недоступна/);
+      }
       const documents = new DocumentsService(client);
       const workflow = new DocumentWorkflowService(client, documents, { configured: () => true, verify: async (cms, content, iin) => {
         assert.equal(cms, 'TEST-ONLY-NOT-A-REAL-SIGNATURE'); assert.match(iin, /^\d{12}$/);
@@ -51,6 +67,7 @@ let receiptCreated = false;
       }
       const sign = async (id, actor) => {
         const payload = await workflow.payload(id, actor);
+        if (simulated) return workflow.testSign(id, { hash: payload.hash }, actor);
         return workflow.sign(id, { hash: payload.hash, cms: 'TEST-ONLY-NOT-A-REAL-SIGNATURE' }, actor);
       };
       const advanceToHr = async kind => {
@@ -60,6 +77,17 @@ let receiptCreated = false;
         assert.equal(check.ready, true, JSON.stringify(check.issues));
         assert.deepEqual(check.route.map(p => p.id), [employee.userId, actors.MANAGER.userId, hr.userId, director.userId]);
         await workflow.submit(doc.id, undefined, employee);
+        if (simulated) {
+          const payload = await workflow.payload(doc.id, employee);
+          assert.equal(payload.testSigningAvailable, true);
+          await assert.rejects(workflow.testSign(doc.id, { hash: payload.hash }, hr), { status: 404 });
+          process.env.TEST_WORKFLOW_ORGANIZATION_ID = randomUUID();
+          try {
+            await assert.rejects(workflow.testSign(doc.id, { hash: payload.hash }, employee), /учебном документообороте/);
+          } finally {
+            process.env.TEST_WORKFLOW_ORGANIZATION_ID = org.id;
+          }
+        }
         for (const actor of [employee, actors.MANAGER, hr]) await sign(doc.id, actor);
         const ready = await documents.findOne(doc.id, hr);
         assert.equal(ready.status, 'Подготовка приказа');
@@ -104,6 +132,15 @@ let receiptCreated = false;
       assert.equal(task.actionLabel, 'Создать приказ');
       const order = await completeOrder(source);
       await sign(source.id, director);
+      if (simulated) {
+        const signature = await tx.documentSigning.findUniqueOrThrow({ where: { documentId: source.id } });
+        assert.equal(signature.serialNumber, testSignatureSerial);
+        assert.equal(signature.cms, null);
+        const steps = await tx.approvalStep.findMany({ where: { documentId: source.id } });
+        assert.equal(steps.length, 4);
+        assert(steps.every(step => step.serialNumber === testSignatureSerial && step.cms === null));
+        results.push('simulation: role switching is scoped, foreign organization is refused, signatures marked and no CMS stored');
+      }
       const statementHash = (await documents.findOne(source.id, employee)).signing.hash;
       const absencesBefore = await confirmedAbsences(client, [employee.personId], new Date('2027-05-01'), new Date('2027-06-01'));
       assert.equal(absencesBefore.size, 0);
@@ -195,14 +232,15 @@ let receiptCreated = false;
       results.push('finance: employee → manager → accountant → branch director; financial letters use accounting');
 
       const secondTraveler = await tx.person.create({ data: { name: 'QA second traveler', departmentId: team.id } });
+      const tripAuthor = simulated ? hr : actors.DIRECTOR;
       const trip = await documents.create({
         type: 'TRIP', personId: employee.personId, departmentId: team.id, destination: 'Шымкент', subject: 'QA групповая командировка',
         startDate: '2027-07-01', endDate: '2027-07-02', amount: 100,
         data: { employees: [{ personId: employee.personId, daily: 50 }, { personId: secondTraveler.id, daily: 50 }] },
-      }, actors.DIRECTOR);
+      }, tripAuthor);
       const tripAbsences = () => confirmedAbsences(client, [secondTraveler.id], new Date('2027-07-01'), new Date('2027-08-01'));
-      await workflow.submit(trip.id, undefined, actors.DIRECTOR);
-      for (const actor of [actors.DIRECTOR, actors.MANAGER, accountant]) await sign(trip.id, actor);
+      await workflow.submit(trip.id, undefined, tripAuthor);
+      for (const actor of [tripAuthor, actors.MANAGER, accountant]) await sign(trip.id, actor);
       assert.equal((await tripAbsences()).size, 0);
       await sign(trip.id, director);
       assert.deepEqual([...await tripAbsences()], [
@@ -219,7 +257,7 @@ let receiptCreated = false;
       throw rollback;
     }, { timeout: 60000 });
   } catch (error) { if (error !== rollback) throw error; }
-  assert.equal(await db.organization.count({ where: { name: marker } }), 0);
+  assert.equal(await db.organization.count({ where: { name: simulated ? 'ТЕСТ · ' + marker : marker } }), 0);
   for (const result of results) console.log('PASS:', result);
   console.log('PASS: all fixtures and test-only signatures rolled back');
 })().finally(async () => {

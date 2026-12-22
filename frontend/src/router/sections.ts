@@ -24,55 +24,55 @@ export function canSeeVacationBalances(role?: string) {
   return role === 'DIRECTOR' || role === 'HR';
 }
 
+export const calendarPath = '/my-calendar';
+export const tripsCalendarPath = `${calendarPath}?calendar=trips`;
+export const vacationsCalendarPath = `${calendarPath}?calendar=vacations`;
+
 // Shared by the sidebar and section navigation. Existing URLs remain deep links.
 export const portalSections: PortalSection[] = [
   { id: 'workspace', label: 'Моя работа', description: 'Обзор, текущие задачи и уведомления.', pages: [
     { path: '/', label: 'Обзор', description: 'Главная страница, показатели и быстрые переходы.' },
     { path: '/tasks', label: 'Мои задачи', description: 'Личные задачи, поручения и сроки.' },
-    { path: '/my-calendar', label: 'Мой календарь', description: 'Ваш рабочий график, отсутствия и сроки личных задач.' },
     { path: '/attention', label: 'Мои действия', description: 'Ваши незавершённые задачи, документы на подпись, возвраты, проверки табеля и авансовые отчёты.' },
     { path: '/notifications', label: 'Уведомления', description: 'Изменения по вашим задачам и документам, отметка прочитанных уведомлений.' },
     { path: '/profile', label: 'Профиль', description: 'Личные и рабочие данные текущего сотрудника.' },
   ] },
+  { id: 'calendar', label: 'Календарь', description: 'Личное расписание и рабочие графики.', pages: [
+    { path: calendarPath, label: 'Календарь', description: 'Личные события, повестка, рабочий график и отсутствия.' },
+  ] },
   { id: 'documents', label: 'Документы', description: 'Создание, согласование и подписание служебных документов.', pages: [
     { path: '/service-docs', label: 'Все документы', description: 'Документы, доступные вашей роли: собственные, назначенные вам и доступные по полномочиям.' },
-    { path: '/my-advance-reports', label: 'Мои авансовые отчёты', description: 'Ваши авансы, расходы и чеки.', anyOf: ['documents:self', 'documents:department', 'documents:company'] },
-    { path: '/trip-calendar', label: 'График командировок', description: 'Календарь поездок сотрудников по месяцам, подразделениям и статусам.' },
     { path: '/approval-routes', label: 'Маршруты согласования', description: 'Настройка автоматической цепочки подписантов по типу документа, подразделению и сумме. Нужна ответственным за согласование.' },
+    { path: '/approval-metrics', label: 'Сроки согласования', description: 'Просрочки этапов, нагрузка согласующих и длительность согласования.' },
   ] },
-  { id: 'employees', label: 'Сотрудники', description: 'Карточки сотрудников и график отпусков.', pages: [
+  { id: 'employees', label: 'Сотрудники', description: 'Люди и структура компании.', pages: [
     { path: '/people', label: 'Сотрудники и профили', description: 'Физические лица, данные сотрудников, доступ в портал и рабочее досье.' },
     { path: '/honor-board', label: 'Доска почёта', description: 'Топ‑10 сотрудников месяца, достижения и назначения руководителей.' },
-    { path: '/vacations', label: 'График отпусков', description: 'Календарь планируемых и фактических отпусков сотрудников.' },
+    { path: '/departments', label: 'Подразделения', description: 'Подразделения компании, их организации и руководители.' },
+    { path: '/organizations', label: 'Организации', description: 'Юридические лица компании и их реквизиты.' },
   ] },
   { id: 'time', label: 'Рабочее время', description: 'Табель, события проходов, проверка отклонений и графики.', pages: [
     { path: '/timesheet', label: 'Табель', description: 'Учёт часов по дням, сводки, проходы СКУД, закрытие месяца и выгрузка.' },
     { path: '/attendance-review', label: 'Проверка отклонений', description: 'Разбор опозданий, ранних уходов и неполных проходов, подтверждение учтённых часов.' },
+    { path: '/reports', label: 'Отчёт о посещаемости', description: 'Опоздания, ранние уходы и полнота проходов по подразделениям.' },
     { path: '/work-schedules', label: 'Графики сотрудников', description: 'Индивидуальные рабочие дни, начало и конец смены, обед и норма часов.' },
     { path: '/timesheet-settings', label: 'Настройки табеля', description: 'Общие правила рабочего времени, выходные и праздничные дни.' },
   ] },
   { id: 'finance', label: 'Финансы', description: 'Заявки на аванс, фактические операции и отчёты с чеками.', pages: [
     { path: '/finance', label: 'Финансовый обзор', description: 'Выдачи, подтверждённые расходы, возвраты и просроченные остатки.', anyOf: ['finance:read', 'finance:manage'] },
     { path: '/advance-ledger', label: 'Учёт и авансовые отчёты', description: 'Выдача, расходы, возвраты и остатки; отчёты с чеками и решения бухгалтерии.', anyOf: ['finance:read', 'finance:manage'] },
-  ] },
-  { id: 'analytics', label: 'Отчёты и аналитика', description: 'Отчётность и показатели для поиска отклонений и задержек.', pages: [
-    { path: '/spending', label: 'Расходы и направления', description: 'Заявки, расходы по авансам, регионы и подразделения.', permission: 'reports:read' },
-    { path: '/reports', label: 'Посещаемость', description: 'Опоздания, ранние уходы и полнота проходов по подразделениям.' },
-    { path: '/approval-metrics', label: 'Сроки согласования', description: 'Просрочки этапов, нагрузка согласующих и длительность согласования.' },
+    { path: '/spending', label: 'Аналитика расходов', description: 'Заявки, расходы по авансам, регионы и подразделения.' },
+    { path: '/my-advance-reports', label: 'Мои авансовые отчёты', description: 'Ваши авансы, расходы и чеки.' },
   ] },
   { id: 'communication', label: 'Коммуникации', description: 'Общение внутри компании и результаты собраний.', pages: [
     { path: '/community', label: 'Новости и чаты', description: 'Комьюнити, переписка, вложения и звонки.' },
     { path: '/meetings', label: 'Протоколы собраний', description: 'Протоколы, участники и принятые решения по собраниям.' },
   ] },
-  { id: 'directories', label: 'Справочники', description: 'Структура компании и номенклатура.', pages: [
-    { path: '/organizations', label: 'Организации', description: 'Юридические лица компании и их реквизиты.' },
-    { path: '/departments', label: 'Подразделения', description: 'Подразделения компании, их организации и руководители.' },
-    { path: '/catalog', label: 'Номенклатура', description: 'Справочник позиций с кодами, группами и лимитами для работы с документами.' },
-  ] },
   { id: 'system', label: 'Администрирование', description: 'Доступ пользователей, подключения и справка о портале.', pages: [
     { path: '/users', label: 'Пользователи и доступ', description: 'Учётные записи, роли и права доступа.' },
     { path: '/audit', label: 'Журнал действий', description: 'История действий пользователей и изменений данных с фильтрами и выгрузкой.' },
     { path: '/integrations', label: 'Интеграции', description: 'Подключения внешних систем и параметры синхронизации, включая СКУД.' },
+    { path: '/catalog', label: 'Номенклатура', description: 'Справочник позиций с кодами, группами и лимитами для работы с документами.' },
     { path: '/about', label: 'О программе', description: 'Назначение портала, роли пользователей и справочная информация.' },
   ] },
 ];
@@ -111,10 +111,17 @@ export function sectionForPath(pathname: string) {
   const path = pathname === '/' ? '/' : pathname.replace(/\/$/, '');
   if (['/hr', '/letters', '/advances', '/leaves', '/trips', '/documents/new'].includes(path)) return portalSections.find(section => section.id === 'documents');
   if (path === '/change-password') return portalSections.find(section => section.id === 'workspace');
+  if (path === '/trip-calendar' || path === '/vacations') return portalSections.find(section => section.id === 'calendar');
   return portalSections.find(section => section.pages.some(page => page.path === path));
 }
 
-const pageViews: Record<string, { query: string; label: string; description?: string }[]> = {
+const pageViews: Record<string, { query: string; label: string; description?: string; accessPath?: string }[]> = {
+  [calendarPath]: [
+    { query: 'view=month', label: 'Календарь на месяц', description: 'Рабочий график, личные события и отсутствия.' },
+    { query: 'view=agenda', label: 'Повестка недели', description: 'Список личных событий.' },
+    { query: 'calendar=trips', label: 'График командировок', description: 'Календарь поездок по подразделениям и статусам.', accessPath: '/trip-calendar' },
+    { query: 'calendar=vacations', label: 'График отпусков', description: 'Календарь планируемых и фактических отпусков.', accessPath: '/vacations' },
+  ],
   '/service-docs': [
     { query: 'scope=mine', label: 'Мои документы' },
     { query: 'scope=queue', label: 'Документы требуют действий', description: 'Документы на подпись и согласование.' },
@@ -137,9 +144,9 @@ export function findNavigationPages(query: string, permissions: readonly string[
   if (!terms.length) return [];
 
   return portalSections.flatMap(section => visiblePages(section, permissions).flatMap(page => {
-    const views = [...(pageViews[page.path] ?? [])];
-    if (page.path === '/vacations' && canSeeVacationBalances(role)) {
-      views.push({ query: 'view=balances', label: 'Остатки отпусков' });
+    const views = (pageViews[page.path] ?? []).filter(view => !view.accessPath || canAccessPath(view.accessPath, permissions));
+    if (page.path === calendarPath && canAccessPath('/vacations', permissions) && canSeeVacationBalances(role)) {
+      views.push({ query: 'calendar=vacations&view=balances', label: 'Остатки отпусков' });
     }
     return [page, ...views.map(view => ({ ...view, path: `${page.path}?${view.query}` }))].flatMap(destination => {
       const label = normalizeSearch(destination.label);

@@ -1,6 +1,7 @@
 import {
   IsArray,
   IsDateString,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -37,6 +38,8 @@ export class UpdateMeetingDto {
   participants?: string[];
 
   @IsOptional()
+  @IsArray()
+  @IsObject({ each: true })
   agenda?: unknown[];
 
   @IsOptional()

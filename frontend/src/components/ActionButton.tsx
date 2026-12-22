@@ -24,7 +24,8 @@ export function ActionButton({ children, icon: suppliedIcon, className = '', tit
   const visibleText = textOf(children);
   const label = props['aria-label'] || textOf(children) || title || '';
   const icon = suppliedIcon || existingIcon(children);
-  if (inDialog && visibleText) return <button {...props} title={title} aria-label={props['aria-label']}
+  const isProminent = /(?:^|\s)btn-(?:primary|success|warning|danger)(?:\s|$)/.test(className);
+  if (visibleText && (inDialog || isProminent)) return <button {...props} title={title} aria-label={props['aria-label']}
     className={`${className} action-label-button`}>
     {icon && <span className="action-icon" aria-hidden="true">{icon}</span>}
     <span>{visibleText}</span>

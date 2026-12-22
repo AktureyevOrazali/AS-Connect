@@ -20,7 +20,7 @@ async function run() {
       for (const [id, role] of [[principal, 'MANAGER'], [deputy, 'HR'], [second, 'DIRECTOR'], [author, 'NONE']]) {
         await tx.user.create({ data: { id, email: `${id}@delegation-test.invalid`, password: 'not-a-valid-password-hash', name: 'Тест замещения', role } });
       }
-      const signerPerson=await tx.person.create({data:{name:'QA signing deputy',iin:'000000000002'}});
+      const signerPerson=await tx.person.create({data:{name:'QA signing deputy',iin:String(require('node:crypto').randomInt(900000000000, 999999999999))}});
       await tx.user.update({where:{id:deputy},data:{personId:signerPerson.id}});
       const service = new ApprovalDelegationsService(db);
       const grant = await service.create({ deputyId: deputy, startDate: today, endDate: today, reason: 'Тест транзакции' }, request(principal, 'MANAGER'));

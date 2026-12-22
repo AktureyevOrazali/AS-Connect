@@ -153,7 +153,7 @@ class RegisterDocument {
               (status == 'Подготовка приказа' &&
                   steps.any(
                     (s) =>
-                        s.position == 3 &&
+                        s.position == steps.length - 1 &&
                         s.state == 'signed' &&
                         [s.userId, s.actedById].contains(user.id),
                   ))),

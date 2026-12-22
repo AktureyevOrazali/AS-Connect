@@ -118,28 +118,35 @@ export class VacationsService {
   }
 
   async balances() {
-    return this.prisma.$transaction(async (tx) => {
-      const latest = await tx.vacationBalance.findFirst({
-        orderBy: { asOf: 'desc' },
-        select: { asOf: true },
-      });
-      if (!latest) return { asOf: null, items: [] };
-      const items = await tx.vacationBalance.findMany({
-        where: { asOf: latest.asOf },
-        select: {
-          person: { select: { id: true, name: true } },
-          organization: { select: { id: true, name: true } },
-          hireDate: true,
-          accruedDays: true,
-          usedDays: true,
-          remainingDays: true,
-          sourceSheet: true,
-          sourceRow: true,
-        },
-        orderBy: [{ organization: { name: 'asc' } }, { person: { name: 'asc' } }, { personId: 'asc' }],
-      });
-      return { asOf: latest.asOf, items };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+    return this.prisma.$transaction(
+      async (tx) => {
+        const latest = await tx.vacationBalance.findFirst({
+          orderBy: { asOf: 'desc' },
+          select: { asOf: true },
+        });
+        if (!latest) return { asOf: null, items: [] };
+        const items = await tx.vacationBalance.findMany({
+          where: { asOf: latest.asOf },
+          select: {
+            person: { select: { id: true, name: true } },
+            organization: { select: { id: true, name: true } },
+            hireDate: true,
+            accruedDays: true,
+            usedDays: true,
+            remainingDays: true,
+            sourceSheet: true,
+            sourceRow: true,
+          },
+          orderBy: [
+            { organization: { name: 'asc' } },
+            { person: { name: 'asc' } },
+            { personId: 'asc' },
+          ],
+        });
+        return { asOf: latest.asOf, items };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 
   private async allowedDepartmentIds(

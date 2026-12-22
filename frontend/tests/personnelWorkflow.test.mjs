@@ -21,7 +21,16 @@ test('bilingual orders share employee, dates and contract details without invent
   assert.doesNotMatch(hrOrderText('HIRE', { ...values, language: 'ru' }), /БҰЙЫРАМЫН/);
 });
 test('HR preparation is actionable only for the responsible HR worker', () => {
-  const doc = { status: 'Подготовка приказа', authorId: 'employee', approvalSteps: [{ position: 3, state: 'signed', userId: 'hr', actedById: 'substitute' }] };
+  const doc = {
+    status: 'Подготовка приказа',
+    authorId: 'employee',
+    approvalSteps: [
+      { position: 1, state: 'signed', userId: 'employee', user: { role: 'NONE' } },
+      { position: 2, state: 'signed', userId: 'manager', user: { role: 'MANAGER' } },
+      { position: 3, state: 'signed', userId: 'hr', actedById: 'substitute', user: { role: 'HR' } },
+      { position: 4, state: 'pending', userId: 'director', user: { role: 'BRANCH_DIRECTOR' } },
+    ],
+  };
   assert.equal(inDocumentScope(doc, 'queue', { id: 'hr' }), true);
   assert.equal(inDocumentScope(doc, 'queue', { id: 'substitute' }), true);
   assert.equal(inDocumentScope(doc, 'queue', { id: 'another' }), false);

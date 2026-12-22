@@ -18,7 +18,7 @@ import {
 import { uploadApi } from '../api/upload';
 import { useAuthStore } from '../store/auth';
 import type { Person, Department } from '../types';
-import { Paperclip, Plus, Trash2, Send } from '../icons';
+import { ChevronRight, ClipboardList, FileText, Paperclip, Plus, Trash2, Send, Wallet } from '../icons';
 import './DocumentWorkflow.css';
 import { getMissingTemplateFields, letterTemplates, renderTemplate } from '../utils/documentTemplates';
 import { resolveDocumentSubject } from '../utils/documentSubjects';
@@ -30,6 +30,7 @@ import { FormDraftBanner } from './FormDraftBanner';
 import { isRequestDraft, type RequestDraft } from '../utils/formDrafts';
 import { DraftVersionConflict, verifyDraftRecovery } from '../utils/draftRecovery';
 import { PersonnelRequestPaper } from './PersonnelRequestPaper';
+import { attachmentName } from '../utils/attachmentName';
 
 function RequestShell({ inline, ...props }: ComponentProps<typeof DialogShell> & { inline: boolean }) {
   if (!inline) return <DialogShell {...props} />;
@@ -66,6 +67,12 @@ const labels = {
   TRIP: 'Командировка',
   HR_CHANGE: 'Кадровое изменение',
 };
+const requestTypes = [
+  { value: 'LETTER', icon: FileText },
+  { value: 'ADVANCE', icon: Wallet },
+  { value: 'LEAVE', icon: ClipboardList },
+] as const;
+
 export function DocumentRequestModal({
   isOpen,
   onClose,
@@ -84,6 +91,7 @@ export function DocumentRequestModal({
   initialIssues?: SubmissionIssue[];
 }) {
   const user = useAuthStore((state) => state.user);
+  const requestHeading = useRef<HTMLElement>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [approvers, setApprovers] = useState<
@@ -287,7 +295,12 @@ export function DocumentRequestModal({
     }
   };
   const requestTitle = existing ? 'Редактирование документа' : typeChosen ? type === 'LETTER' ? 'Новое служебное письмо' : type === 'LEAVE' ? displaySubject : labels[type] : 'Создать документ';
-  const dialogTitle = <b>{requestTitle}</b>;
+  const dialogTitle = <b ref={requestHeading} tabIndex={-1}>{requestTitle}</b>;
+  const chooseType = (value: DocumentType) => {
+    setType(value);
+    setTypeChosen(true);
+    requestAnimationFrame(() => requestHeading.current?.focus({ preventScroll: true }));
+  };
   if (!isOpen || identity.current.owner !== user?.id) return null;
   return (
     <RequestShell
@@ -297,7 +310,7 @@ export function DocumentRequestModal({
         if (!pending && !uploading) onClose();
       }}
       title={inline ? requestTitle : dialogTitle}
-	      className={`modal request-modal${typeChosen && type === 'LEAVE' ? ' request-application' : ''}`}
+      className={`modal request-modal${!typeChosen ? ' request-type-step' : type === 'LEAVE' ? ' request-application' : ''}`}
     >
       <form noValidate onChangeCapture={() => setServerIssues([])}
         id={!inline ? 'document-request-form' : undefined}
@@ -315,7 +328,7 @@ export function DocumentRequestModal({
         <div className="modal-body">
           <FormDraftBanner draft={draft} serverConflict={serverConflict} />
           <fieldset className="draft-fields" disabled={draft.blocked || !!serverConflict || pending || uploading}>
-          {(attempted || serverIssues.length > 0) && <SubmissionChecklist issues={displayedIssues} onSelect={focusIssue} />}
+          {displayedIssues.length > 0 && <SubmissionChecklist issues={displayedIssues} onSelect={focusIssue} />}
           {error && (
             <div className="notice" role="alert">
               {error}
@@ -330,8 +343,18 @@ export function DocumentRequestModal({
               )}
             </div>
           )}
-          {!typeChosen ? <div className="form-group type-first-step"><label htmlFor="request-type">Тип документа</label><select id="request-type" value="" onChange={event => { setType(event.target.value as DocumentType); setTypeChosen(true); }}><option value="" disabled>Выберите тип</option>{(['LETTER', 'ADVANCE', 'LEAVE'] as DocumentType[]).map(value => <option value={value} key={value}>{labels[value]}</option>)}</select></div> : <>
-<details className="document-workflow-guide"><summary>Согласование <span>Автоматически</span></summary><p>Автор → руководитель отдела → кадровик или бухгалтер → директор филиала.</p></details>
+          {!typeChosen ? <div className="form-group type-first-step">
+            <label htmlFor="request-type">Тип документа</label>
+            <select id="request-type" value="" onChange={event => chooseType(event.target.value as DocumentType)}>
+              <option value="" disabled>Выберите тип</option>
+              {requestTypes.map(({ value }) => <option value={value} key={value}>{labels[value]}</option>)}
+            </select>
+            <div className="request-type-list" role="group" aria-label="Тип документа">
+              {requestTypes.map(({ value, icon: Icon }) => <button type="button" key={value} onClick={() => chooseType(value)}>
+                <span><Icon size={19} aria-hidden="true" /></span>{labels[value]}<ChevronRight size={16} aria-hidden="true" />
+              </button>)}
+            </div>
+          </div> : <>
           {type === 'LETTER' && !hasSavedTemplateValues && <div className="letter-template-picker"><h3>Шаблон письма</h3><div>{letterTemplates.map(template => <button type="button" key={template.id} className={templateId === template.id ? 'selected' : ''} disabled={pending} aria-pressed={templateId === template.id} onClick={() => { setServerIssues([]); if (templateId !== template.id) setTemplateValues({}); setTemplateId(template.id); setSubject(template.subject); }}><b>{template.title}</b></button>)}</div></div>}
           {selectedTemplate && <section className="template-fields" aria-label={`Данные шаблона «${selectedTemplate.title}»`}><div className="template-fields-heading"><b>Данные для письма</b></div><div className="template-fields-grid">{selectedTemplate.fields.map(field => <div className="form-group template-field" key={field.key}><label htmlFor={`template-${selectedTemplate.id}-${field.key}`}>{field.label}</label><input id={`template-${selectedTemplate.id}-${field.key}`} ref={node => { templateFieldRefs.current[field.key] = node; }} value={templateValues[field.key] || ''} onChange={event => setTemplateValues(current => ({ ...current, [field.key]: event.target.value }))} disabled={pending} aria-invalid={attempted && missingTemplateFields.some(missing => missing.key === field.key)} /></div>)}</div></section>}
           <div className="form-grid">
@@ -417,7 +440,6 @@ export function DocumentRequestModal({
               <>
                 <div className="form-group full">
                   <label htmlFor="request-kind">Вид заявления</label>
-                  <small>ФИО директора подставится из маршрута согласования при подготовке к подписи.</small>
                   <select
                     id="request-kind"
                     value={kind}
@@ -457,7 +479,7 @@ export function DocumentRequestModal({
                         disabled={pending}
                       />
                     </div>}
-                    {['отпуск', 'без содержания'].includes(kind) && calendarDays(startDate, endDate) > 0 && <small className="full">Календарных дней: {calendarDays(startDate, endDate)}</small>}
+                    {['отпуск', 'без содержания'].includes(kind) && calendarDays(startDate, endDate) > 0 && <p className="full request-days">Календарных дней: {calendarDays(startDate, endDate)}</p>}
                   </>
                 )}
               </>
@@ -596,7 +618,7 @@ export function DocumentRequestModal({
               </div>
             </details>
           )}
-          <div className="request-attachments" id="request-attachments" tabIndex={-1} aria-invalid={invalid('attachments')}>
+          <section className="request-attachments" id="request-attachments" aria-labelledby="request-attachments-title" tabIndex={-1} aria-invalid={invalid('attachments')}>
             <input
               ref={fileInput}
               type="file"
@@ -620,21 +642,24 @@ export function DocumentRequestModal({
                 }
               }}
             />
-            <ActionButton
-              type="button"
-              className="btn btn-light btn-sm"
-              disabled={pending || uploading}
-              onClick={() => fileInput.current?.click()}
-            >
-              <Paperclip size={15} />
-              {uploading ? 'Загрузка…' : 'Прикрепить'}
-            </ActionButton>
+            <div className="request-attachments-header">
+              <h4 id="request-attachments-title">Вложения</h4>
+              <ActionButton
+                type="button"
+                className="btn btn-light btn-sm"
+                disabled={pending || uploading}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Paperclip size={15} />
+                {uploading ? 'Загрузка…' : 'Прикрепить файл'}
+              </ActionButton>
+            </div>
             {attachments.map((file, index) => (
               <span className="request-file" key={`${file.fileName}-${index}`}>
-                {file.originalName}
+                <span>{attachmentName(file.originalName)}</span>
                 <button
                   type="button"
-                  aria-label={`Убрать ${file.originalName}`}
+                  aria-label={`Убрать ${attachmentName(file.originalName)}`}
                   disabled={pending}
                   onClick={() =>
                     changeAttachments(attachments.filter((_, i) => i !== index))
@@ -644,7 +669,7 @@ export function DocumentRequestModal({
                 </button>
               </span>
             ))}
-          </div>
+          </section>
           </>}
           </fieldset>
         </div>

@@ -3,8 +3,7 @@
 .employee-card-loading { position: fixed; inset: auto 16px 20px auto; z-index: 200; padding: 12px 18px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); box-shadow: var(--ui-shadow); }
 
 @media (max-width: 760px) {
-  .portal-topbar { min-height: 52px; height: 52px; padding-inline: 56px 12px; }
-  .portal-mobile-trigger { top: 5px; left: 8px; width: 42px; height: 42px; min-height: 42px; }
+  .portal-topbar { min-height: 52px; height: 52px; }
   .portal-app .main[data-section][data-page] .content { padding: 10px 12px 12px; }
   .portal-app .content > .section-page-content { padding-inline-end: 0; }
   .portal-app .section-navigation { margin-bottom: 10px; }

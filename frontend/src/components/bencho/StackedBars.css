@@ -111,7 +111,7 @@
 }
 
 /* the plot: absolutely placed columns, each segment its own rounded box */
-.stb-plot { position: relative; width: 100%; touch-action: none; cursor: crosshair; }
+.stb-plot { position: relative; width: 100%; touch-action: pan-y; cursor: crosshair; }
 
 .stb-base {
   position: absolute;
@@ -120,7 +120,10 @@
   height: 1px;
   background: var(--stb-w12);}
 
-.stb-col { position: absolute; top: 0; bottom: 0; }
+.stb-col { position: absolute; top: 0; bottom: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.stb-col::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--stb-hit-gap)); }
+.stb-col:disabled { pointer-events: none; }
+.stb-col:focus-visible { outline: 2px solid var(--ui-link); outline-offset: 2px; border-radius: 4px; }
 
 .stb-bar,
 .stb-esc {
@@ -206,8 +209,8 @@
 .stb[data-colour="off"] .stb-tip-row[data-esc] i {
   background-image: repeating-linear-gradient(-45deg, transparent 0 1.5px, var(--fill-slab, #ffffff) 1.5px 3px);}
 
-/* one tiny footer: first and last date */
 .stb-axis {
+  position: relative;
   display: flex;
   justify-content: space-between;
   margin-top: -8px;
@@ -215,6 +218,7 @@
   line-height: 14px;
   color: var(--stb-faint);
   font-variant-numeric: tabular-nums;}
+.stb-axis-current { position: absolute; transform: translateX(-50%); color: var(--stb-mute); }
 
 @keyframes stb-pop {
   from { transform: translateY(0.18em); opacity: 0; filter: blur(2px); }

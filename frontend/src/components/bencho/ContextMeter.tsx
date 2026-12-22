@@ -8,16 +8,16 @@ import { RollingCounter } from './RollingCounter';
 export function ContextMeter({ items }: { items: { label: string; value: number }[] }) {
   const [hot, setHot] = useState<number | null>(null);
   const total = items.reduce((sum, item) => sum + item.value, 0);
-  const circumference = 2 * Math.PI * 52;
   const share = (value: number) => total ? value / total : 0;
   return <div className="bencho-context bencho-context-donut" onPointerLeave={() => setHot(null)}>
     <div className="bencho-context-chart">
       <svg viewBox="0 0 132 132" role="img" aria-label={`Задач всего: ${total}. ${items.map(item => `${item.label}: ${item.value}`).join('. ')}`}>
         <circle className="bencho-context-track" cx="66" cy="66" r="52" fill="none" strokeWidth="14" />
         {items.map((item, index) => {
-          const offset = items.slice(0, index).reduce((sum, previous) => sum + share(previous.value), 0) * circumference;
-          const length = share(item.value) * circumference;
-          return length > 0 && <circle key={item.label} className="bencho-context-arc" data-kind={index} data-dim={hot !== null && hot !== index || undefined} cx="66" cy="66" r="52" fill="none" strokeWidth="14" strokeDasharray={`${Math.max(0, length - (length < circumference ? Math.min(3, length / 3) : 0))} ${circumference}`} strokeDashoffset={-offset} transform="rotate(-90 66 66)" />;
+          const offset = items.slice(0, index).reduce((sum, previous) => sum + previous.value, 0);
+          const length = share(item.value) * 100;
+          const gap = item.value < total ? Math.min(1, length / 3) : 0;
+          return <circle key={item.label} className="bencho-context-arc" data-kind={index} data-dim={hot !== null && hot !== index || undefined} cx="66" cy="66" r="52" pathLength="100" fill="none" strokeWidth="14" strokeDasharray={`${length - gap} 100`} strokeDashoffset={-share(offset) * 100} transform="rotate(-90 66 66)" />;
         })}
       </svg>
       <div className="bencho-context-center" aria-hidden="true"><strong><RollingCounter value={hot === null ? total : items[hot].value} /></strong><small>{hot === null ? 'Всего' : items[hot].label}</small></div>

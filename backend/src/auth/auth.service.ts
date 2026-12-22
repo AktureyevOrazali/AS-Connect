@@ -17,6 +17,11 @@ import { UserRole } from '@prisma/client';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { randomBytes } from 'node:crypto';
 import { DEMO_ACCOUNTS, DEMO_DOMAIN, isDemoAccount } from './demo-accounts';
+import {
+  testWorkflowAccount,
+  testWorkflowOrganization,
+  testWorkflowRoles,
+} from './test-workflow';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -121,7 +126,11 @@ export class AuthService implements OnModuleInit {
         identifier.toLowerCase() === `${key}@azia.local`
           ? DEMO_ACCOUNTS[key]
           : undefined;
-      if (!devFreeLogin || !demo)
+      if (
+        !devFreeLogin ||
+        !demo ||
+        this.configService.get('AZIA_TRAINING_STAND') === 'true'
+      )
         throw new UnauthorizedException('Демо-вход недоступен');
       const account = await this.prisma.user.upsert({
         where: { email: key + DEMO_DOMAIN },
@@ -164,6 +173,28 @@ export class AuthService implements OnModuleInit {
     return this.buildAuthResponse(user);
   }
 
+  async switchTestWorkflowRole(userId: string, role: UserRole) {
+    const organization = testWorkflowOrganization();
+    if (!organization || !testWorkflowRoles.includes(role))
+      throw new UnauthorizedException('Учебная роль недоступна');
+    const scope = testWorkflowAccount(organization);
+    const actor = await this.prisma.user.count({
+      where: { ...scope, id: userId },
+    });
+    if (!actor) throw new UnauthorizedException('Учебная роль недоступна');
+    const targets = await this.prisma.user.findMany({
+      where: { ...scope, role },
+      include: { person: { select: { departmentId: true } } },
+      take: 2,
+    });
+    if (targets.length !== 1)
+      throw new BadRequestException(
+        'Для этой учебной роли нужен один действующий тестовый аккаунт',
+      );
+    const response = this.buildAuthResponse(targets[0]);
+    return { ...response, user: { ...response.user, testWorkflow: true } };
+  }
+
   async me(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -172,6 +203,13 @@ export class AuthService implements OnModuleInit {
     if (!user) {
       throw new UnauthorizedException('User not found');
     }
+    const organization = testWorkflowOrganization();
+    const testWorkflow =
+      organization && user.personId && user.isActive
+        ? !!(await this.prisma.user.count({
+            where: { ...testWorkflowAccount(organization), id: userId },
+          }))
+        : false;
     return {
       id: user.id,
       email: user.email,
@@ -181,6 +219,7 @@ export class AuthService implements OnModuleInit {
       role: user.role,
       isActive: user.isActive,
       isDemo: isDemoAccount(user.email),
+      testWorkflow,
       personId: user.personId,
       departmentId: user.person?.departmentId ?? null,
       permissions: permissionsForRole(user.role),

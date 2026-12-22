@@ -1,6 +1,6 @@
 // Adapted from Bencho (https://bencho.dev), MIT. See THIRD_PARTY_NOTICES.md.
 import type { PlotBar } from "../../utils/benchoWorkload";
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 
 /* ══ Stacked bars ═════════════════════════════════════════
@@ -36,21 +36,20 @@ const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 export function StackedBars({
   compact = false,
   daily, weekly,
+  onSelect,
   colour = "Colour",
-  bars = 14,
   gap = 6,
 }: {
   daily: PlotBar[];
   compact?: boolean;
   weekly: PlotBar[];
+  onSelect: (bar: PlotBar) => void;
   colour?: "Mono" | "Colour";
-  bars?: number;
   gap?: number;
 }) {
   const CH = compact ? 40 : 104; // room above the baseline
   const BH = compact ? 8 : 22; // room below it for overdue bars
   const reduced = useReducedMotion();
-  const n = Math.max(2, Math.min(30, Math.round(bars)));
   const [mode, setMode] = useState<Mode>("Day");
   const [at, setAt] = useState<number | null>(null);
   const [seen, setSeen] = useState(false);
@@ -78,7 +77,9 @@ export function StackedBars({
     return () => io.disconnect();
   }, [seen]);
 
-  const data = useMemo(() => (mode === "Day" ? daily : weekly).slice(-n), [mode, n, daily, weekly]);
+  const data = mode === "Day" ? daily : weekly;
+  const n = data.length;
+  const currentIndex = data.findIndex(bar => bar.current);
 
   /* geometry: the gap gives way before a bar gets thinner than 3px,
      so 30 bars at the widest gap still draw */
@@ -145,7 +146,7 @@ export function StackedBars({
   const pick = (e: React.PointerEvent) => {
     const b = plot.current?.getBoundingClientRect();
     if (!b || b.width === 0) return;
-    const i = Math.floor(((e.clientX - b.left) / b.width) * n);
+    const i = Math.floor((e.clientX - b.left + g / 2) / (bw + g));
     setAt(Math.max(0, Math.min(n - 1, i)));
   };
 
@@ -160,12 +161,12 @@ export function StackedBars({
       className="stb"
       data-colour={colour === "Colour" ? "on" : "off"}
       data-scrub={cur ? "" : undefined}
-      style={{ width: W, ["--stb-r" as string]: `${r}px`, ["--stb-rr" as string]: `${r + 3}px` } as CSSProperties}
+      style={{ width: W, "--stb-r": `${r}px`, "--stb-rr": `${r + 3}px`, "--stb-hit-gap": `${g / 2}px` } as CSSProperties}
     >
       <div className="stb-head">
         <div className="stb-titles">
           <div className="stb-title">Задачи по срокам</div>
-          <div className="stb-sub">{n} {mode === "Day" ? "дней" : "недель"}</div>
+          <div className="stb-sub">Включая ближайшие {n - currentIndex - 1} {mode === "Day" ? "дней" : "недель"}</div>
         </div>
         <div className="stb-seg-ctl" data-mode={mode} role="tablist">
           <span className="stb-thumb" aria-hidden />
@@ -200,25 +201,23 @@ export function StackedBars({
         ref={plot}
         className="stb-plot"
         style={{ height: CH + 1 + BH }}
-        onPointerDown={(e) => {
-          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* scripted */ }
-          pick(e);
-        }}
+        onPointerDown={pick}
         onPointerMove={pick}
         onPointerUp={(e) => {
-          try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* scripted */ }
           if (e.pointerType !== "mouse") setAt(null);
         }}
         onPointerCancel={() => setAt(null)}
         onPointerLeave={() => setAt(null)}
       >
         <span className="stb-base" style={{ top: CH }} />
-        {data.map((_, i) => (
-          <div
-            key={i}
-            tabIndex={0}
-            role="img"
-            aria-label={`${data[i].label}: ${CATS.map((cat, k) => `${cat} ${data[i].vals[k]}`).join(', ')}, просрочено ${data[i].esc}`}
+        {data.map((bar, i) => (
+          <button
+            key={bar.startDate}
+            type="button"
+            disabled={!totals[i]}
+            aria-haspopup="dialog"
+            aria-label={`Задачи за ${bar.label}: ${CATS.map((cat, k) => `${cat} ${bar.vals[k]}`).join(', ')}, просрочено ${bar.esc}`}
+            onClick={() => { setAt(null); onSelect(bar); }}
             onFocus={() => setAt(i)}
             onBlur={() => setAt(null)}
             className="stb-col"
@@ -240,7 +239,7 @@ export function StackedBars({
               className="stb-esc"
               style={{ top: CH + 1 + LIFT, height: seen ? layout[i].esc : 0 }}
             />
-          </div>
+          </button>
         ))}
 
         <motion.span
@@ -274,8 +273,9 @@ export function StackedBars({
       </div>
 
       <div className="stb-axis">
-        <span>{data[0].short}</span>
-        <span>{data[n - 1].short}</span>
+        <span>{data[0].start}</span>
+        <span className="stb-axis-current" style={{ left: currentIndex * (bw + g) + bw / 2 }}>Сегодня</span>
+        <span>{data[n - 1].end}</span>
       </div>
     </div>
   );

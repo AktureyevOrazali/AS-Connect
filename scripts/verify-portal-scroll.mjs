@@ -45,13 +45,21 @@ try {
         section.scrollTo({ top: 0, behavior: 'instant' });
         return {
           rootMoved, innerMoved, headerFixed: topbar.getBoundingClientRect().top === before && before === 0,
-          sectionFits: section.getBoundingClientRect().bottom <= innerHeight + 1 && section.clientHeight > 0,
+          sectionReachesBottom: Math.abs(section.getBoundingClientRect().bottom - innerHeight) <= 1 && section.clientHeight > 0,
           navVisible: !nav || nav.getBoundingClientRect().top >= 0,
           rootRail: [...document.querySelectorAll('.overlay-scrollbar:not([hidden])')].some(rail => rail.getAttribute('aria-controls') === document.documentElement.id),
         };
       });
-      assert.deepEqual(result, { rootMoved: false, innerMoved: true, headerFixed: true, sectionFits: true, navVisible: true, rootRail: false }, `${viewport.width}px ${route}`);
+      assert.deepEqual(result, { rootMoved: false, innerMoved: true, headerFixed: true, sectionReachesBottom: true, navVisible: true, rootRail: false }, `${viewport.width}px ${route}`);
+      const dock = page.locator('.bencho-dock');
+      assert.equal(await dock.count(), route === '/community' ? 1 : 0, `Quick access on ${route}`);
+      if (route === '/' && viewport.width >= 1100) {
+        const charts = page.locator('.personal-workspace > .bencho-workload');
+        await charts.waitFor();
+        assert(await charts.evaluate(el => el === el.parentElement.lastElementChild && getComputedStyle(el).position !== 'fixed'));
+      }
       if (route === '/community') {
+        assert.equal(await page.locator('.cm-sidebar-footer .bencho-dock').count(), 1);
         if (viewport.width < 761) await page.locator('.cm-channel').first().click();
         const chat = page.locator('.cm-message-scroll');
         await chat.waitFor({ state: 'visible' });
@@ -77,7 +85,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
   await page.locator('.section-page-content').evaluate(el => el.scrollTo({ top: 500, behavior: 'instant' }));
-  await page.locator('.portal-topbar-brand').click();
+  await page.getByTitle('AS-Connect — Главная', { exact: true }).click();
   await page.waitForURL(`${base}/`);
   await page.waitForFunction(() => document.querySelector('.section-page-content')?.scrollTop === 0);
   // Authentication remains a regular document, including on short screens.

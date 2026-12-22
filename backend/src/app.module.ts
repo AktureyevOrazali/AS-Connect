@@ -23,8 +23,7 @@ import { HikcentralModule } from './hikcentral/hikcentral.module';
 import { UploadModule } from './upload/upload.module';
 import { CommunityModule } from './community/community.module';
 import { validateEnvironment } from './config/environment';
-import { backendRoot } from './common/paths';
-import { join } from 'path';
+import { environmentFiles } from './common/paths';
 import { HealthController } from './health/health.controller';
 import { APP_FILTER } from '@nestjs/core';
 import { OperationsModule } from './operations/operations.module';
@@ -34,7 +33,7 @@ import { PrismaExceptionFilter } from './common/prisma-exception.filter';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: [join(backendRoot, '.env.local'), join(backendRoot, '.env')],
+      envFilePath: environmentFiles,
       validate: validateEnvironment,
     }),
     ScheduleModule.forRoot(),

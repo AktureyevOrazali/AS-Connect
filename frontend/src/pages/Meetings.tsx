@@ -1,3 +1,6 @@
+import { TableSkeleton } from '../components/LoadingSkeleton';
+import { PillGlide } from '../components/PillGlide';
+import { SearchExpand } from "../components/SearchExpand";
 import { contentLayout } from '../utils/contentLayout';
 import { PageToolbar } from '../components/PageToolbar';
 import { RefreshCw as ActionRefreshCwIcon } from '../icons';
@@ -80,14 +83,14 @@ export function MeetingsPage() {
   return (
     <div {...contentLayout(tab === 'list' ? filtered.length : filteredTasks.length, 'table')}>
       {loadError && <div className="notice" role="alert">{loadError} <ActionButton icon={<ActionRefreshCwIcon size={18} />} className="btn btn-light" onClick={load}>Повторить</ActionButton></div>}
-      <PageToolbar actions={<div className="actions"><TableExportButton name={tab === "list" ? "Протоколы" : "Задачи протоколов"} disabled={loading || !!loadError} sheets={tab === "list" ? [{ name: "Протоколы", columns: ["Номер", "Тема", "Дата", "Место", "Подразделение", "Статус"], rows: filtered.map(m => [m.number, m.subject, m.date, m.place, departments.find(d => d.id === m.departmentId)?.name, m.status]) }] : [{ name: "Задачи", columns: ["Протокол", "Дата", "Задача", "Статус"], rows: filteredTasks.map(t => [t.meeting.number, t.meeting.date, t.title, t.done ? "Выполнено" : "В работе"]) }]} /><ActionButton type="button" className="btn btn-primary meeting-create" onClick={() => setModalOpen(true)}><Plus size={16} /> Создать протокол</ActionButton></div>}><div className="tabs meeting-tabs">
+      <PageToolbar actions={<div className="actions"><TableExportButton name={tab === "list" ? "Протоколы" : "Задачи протоколов"} disabled={loading || !!loadError} sheets={tab === "list" ? [{ name: "Протоколы", columns: ["Номер", "Тема", "Дата", "Место", "Подразделение", "Статус"], rows: filtered.map(m => [m.number, m.subject, m.date, m.place, departments.find(d => d.id === m.departmentId)?.name, m.status]) }] : [{ name: "Задачи", columns: ["Протокол", "Дата", "Задача", "Статус"], rows: filteredTasks.map(t => [t.meeting.number, t.meeting.date, t.title, t.done ? "Выполнено" : "В работе"]) }]} /><ActionButton type="button" className="btn btn-primary meeting-create" onClick={() => setModalOpen(true)}><Plus size={16} /> Создать протокол</ActionButton></div>}><PillGlide className="tabs meeting-tabs" role="group" aria-label="Разделы совещаний">
         <button type="button" className={`tab${tab === 'list' ? ' active' : ''}`} aria-pressed={tab === 'list'} onClick={() => setTab('list')}>Протоколы</button>
         <button type="button" className={`tab${tab === 'tasks' ? ' active' : ''}`} aria-pressed={tab === 'tasks'} onClick={() => setTab('tasks')}>Задачи по протоколам</button>
-      </div></PageToolbar>
+      </PillGlide></PageToolbar>
       {tab === 'list' && (
         <div className="meeting-view active">
           <div className="card">
-            <FilterBar title="Фильтры протоколов" activeCount={[departmentFilter, statusFilter].filter(Boolean).length} onReset={() => { setSearch(''); setStatusFilter(''); setDepartmentFilter(''); }} search={<input aria-label="Поиск: Номер, тема, место" placeholder="Номер, тема, место" value={search} onChange={(e) => setSearch(e.target.value)} />}>
+            <FilterBar title="Фильтры протоколов" activeCount={[departmentFilter, statusFilter].filter(Boolean).length} onReset={() => { setSearch(''); setStatusFilter(''); setDepartmentFilter(''); }} search={<SearchExpand aria-label="Поиск: Номер, тема, место" placeholder="Номер, тема, место" value={search} onValueChange={setSearch} />}>
               <select aria-label="Подразделение" value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)}>
                 <option value="">Все подразделения</option>
                 {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -104,7 +107,7 @@ export function MeetingsPage() {
                 </thead>
                 <tbody>
                   {loading ? (
-                    <tr><td colSpan={9}><div className="empty">Загрузка...</div></td></tr>
+                    <TableSkeleton columns={9} />
                   ) : filtered.length === 0 ? (
                     <tr><td colSpan={9}><div className="empty">{search || statusFilter || departmentFilter ? 'Протоколы не найдены' : 'Протоколов пока нет'}</div></td></tr>
                   ) : (
@@ -141,7 +144,7 @@ export function MeetingsPage() {
           ]} />
           <div className="card" style={{ marginTop: '17px' }}>
             <div className="toolbar">
-              <input aria-label="Поиск задач" placeholder="Протокол или пункт" value={taskSearch} onChange={(e) => setTaskSearch(e.target.value)} />
+              <SearchExpand aria-label="Поиск задач" placeholder="Протокол или пункт" value={taskSearch} onValueChange={setTaskSearch} />
               <select aria-label="Статус задачи" value={taskStatus} onChange={(e) => setTaskStatus(e.target.value)}>
                 <option value="">Все статусы</option>
                 <option value="open">В работе</option>
@@ -155,7 +158,7 @@ export function MeetingsPage() {
                 </thead>
                 <tbody>
                   {filteredTasks.map((task) => <tr key={`${task.meeting.id}-${task.index}`}><td>{task.meeting.number}</td><td>{task.title}</td><td><span className={`status ${task.done ? 'status-green' : 'status-blue'}`}>{task.done ? 'Выполнено' : 'В работе'}</span></td><td><button className="link" onClick={() => setSelected(task.meeting)}>Открыть протокол</button></td></tr>)}
-                  {!filteredTasks.length && <tr><td colSpan={4}><div className="empty">{loading ? 'Загрузка…' : taskSearch || taskStatus ? 'Задачи не найдены' : 'Задач в протоколах пока нет'}</div></td></tr>}
+                  {loading ? <TableSkeleton columns={4} /> : !filteredTasks.length && <tr><td colSpan={4}><div className="empty">{taskSearch || taskStatus ? 'Задачи не найдены' : 'Задач в протоколах пока нет'}</div></td></tr>}
                 </tbody>
               </table>
             </div>

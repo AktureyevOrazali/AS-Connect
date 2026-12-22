@@ -15,18 +15,62 @@
 .portal-app .portal-topbar .section-navigation-links::-webkit-scrollbar { display: none; }
 .portal-app .portal-topbar .section-navigation-link { max-width: 100%; }
 .portal-app .portal-topbar .section-navigation-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-mobile-title, .portal-bottom-nav, .portal-sidebar .portal-mobile-help { display: none; }
 @media (max-width: 1200px) {
   .portal-app .main .portal-topbar { gap: 16px; }
   .portal-app .main[data-section][data-page] .portal-topbar .section-navigation { gap: 12px; }
 }
 @media (max-width: 760px) {
-  .portal-app .main .portal-topbar { gap: 8px; }
-  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation { gap: 8px; }
+  .portal-app .main .portal-topbar {
+    gap: 8px; padding-inline: max(16px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    margin-top: env(safe-area-inset-top);
+  }
   .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    display: block; flex: 1; min-width: 0;
   }
-  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-links {
-    padding-inline: 10px;
-    mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading h1 {
+    font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis;
   }
+  .portal-topbar .section-desktop-title, .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-links { display: none; }
+  .section-mobile-title { display: inline; }
+  .portal-app .main[data-page='/'] .section-mobile-title { display: flex; align-items: center; gap: 5px; }
+  .portal-app .main[data-page='/'] .section-mobile-title img { flex: none; }
+  .portal-app .portal-topbar-actions { gap: 2px; }
+  .portal-app .portal-topbar-actions > :is(button, a) { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+  .portal-app .portal-topbar-actions > button { display: none; }
+  .portal-sidebar .portal-mobile-close { margin-inline-start: auto; min-width: 44px; min-height: 44px; }
+  .portal-sidebar .portal-mobile-help { display: inline-flex; justify-content: flex-start; width: 100%; margin-top: 4px; }
+
+  .portal-bottom-nav {
+    display: flex; width: 100%; min-width: 0; border-top: 1px solid var(--ui-line);
+    padding: 3px max(4px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+    background: var(--ui-panel);
+  }
+  .portal-bottom-nav > :is(a, button) {
+    display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; min-width: 0; min-height: 52px; padding: 1px; border: 0; border-radius: 8px;
+    color: var(--ui-text); background: transparent; text-decoration: none; font: inherit; font-size: 11px;
+    line-height: 1.2; cursor: pointer;
+  }
+  .portal-bottom-nav > :is(a, button) > span { display: grid; width: 38px; height: 27px; place-items: center; border-radius: 10px; }
+  .portal-bottom-nav > :is(a[aria-current], button[aria-expanded="true"]) { color: var(--ui-link); font-weight: 650; }
+  .portal-bottom-nav > :is(a[aria-current], button[aria-expanded="true"]) > span { background: var(--ui-primary-soft); }
+  .portal-bottom-nav > :is(a, button):active > span { background: var(--ui-soft); }
+  .portal-bottom-nav > :is(a, button):focus-visible { outline: 2px solid var(--ui-link); outline-offset: -2px; }
+  .portal-app > .bencho-toasts { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .portal-app .portal-sidebar { transition: none; }
+  }
+}
+.portal-training-label {
+  flex: 0 0 auto;
+  padding: 3px 7px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .portal-training-label span { display: none; }
+  .portal-topbar:has(.portal-training-label) .portal-topbar-actions { gap: 4px; }
 }

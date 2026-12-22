@@ -1,6 +1,7 @@
-import { ActionButton } from './ActionButton';
 import { useRef, useState } from 'react';
 import { Upload, Download } from '../icons';
+import { DropdownMenu } from './DropdownMenu';
+import { useFeedback } from './feedback';
 
 interface CsvImportButtonProps {
   label: string;
@@ -8,17 +9,14 @@ interface CsvImportButtonProps {
   onSuccess?: () => void;
   sampleCsv?: string;
   sampleFilename?: string;
+  remoteImport?: { label: string; onClick: () => void };
 }
 
-export function CsvImportButton({ label, onImport, onSuccess, sampleCsv, sampleFilename }: CsvImportButtonProps) {
+export function CsvImportButton({ label, onImport, onSuccess, sampleCsv, sampleFilename, remoteImport }: CsvImportButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-
-  const handleClick = () => {
-    setMessage(null);
-    inputRef.current?.click();
-  };
+  const { alert } = useFeedback();
 
   const handleDownloadSample = () => {
     if (!sampleCsv) return;
@@ -37,17 +35,14 @@ export function CsvImportButton({ label, onImport, onSuccess, sampleCsv, sampleF
     const file = e.target.files?.[0];
     if (!file) return;
     setLoading(true);
-    setMessage(null);
     try {
       const result = await onImport(file);
-      if (result.errors.length) {
-        setMessage(`Загружено: ${result.created} новых, ${result.updated} обновлено. Ошибки: ${result.errors.slice(0, 3).join('; ')}${result.errors.length > 3 ? '...' : ''}`);
-      } else {
-        setMessage(`Загружено: ${result.created} новых, ${result.updated} обновлено.`);
-      }
+      const summary = `Загружено: ${result.created} новых, ${result.updated} обновлено.`;
+      const errors = result.errors.length ? ` Ошибки: ${result.errors.slice(0, 3).join('; ')}${result.errors.length > 3 ? '…' : ''}` : '';
       onSuccess?.();
+      alert(summary + errors);
     } catch (err: any) {
-      setMessage(err.response?.data?.message || 'Ошибка импорта CSV');
+      alert(err.response?.data?.message || 'Не удалось загрузить CSV-файл.');
     } finally {
       setLoading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -55,42 +50,19 @@ export function CsvImportButton({ label, onImport, onSuccess, sampleCsv, sampleF
   };
 
   return (
-    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '4px' }}>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <ActionButton
-          type="button"
-          onClick={handleClick}
-          disabled={loading}
-          className="btn btn-light"
-          title="Загрузить CSV-файл"
-        >
-          <Upload size={16} />
-          {loading ? 'Загрузка...' : label}
-        </ActionButton>
-        {sampleCsv && (
-          <ActionButton
-            type="button"
-            onClick={handleDownloadSample}
-            className="btn btn-link"
-            title="Скачать пример файла"
-          >
-            <Download size={16} />
-            Шаблон
-          </ActionButton>
-        )}
-      </div>
+    <>
+      <DropdownMenu open={open} onOpenChange={setOpen} label={loading ? 'Загрузка…' : label} disabled={loading} showLabel>
+        {remoteImport && <button type="button" onClick={remoteImport.onClick}><Upload size={16} />{remoteImport.label}</button>}
+        <button type="button" onClick={() => inputRef.current?.click()}><Upload size={16} />Из CSV-файла</button>
+        {sampleCsv && <button type="button" onClick={handleDownloadSample}><Download size={16} />Скачать шаблон CSV</button>}
+      </DropdownMenu>
       <input
         ref={inputRef}
         type="file"
         accept=".csv,.txt"
-        style={{ display: 'none' }}
+        hidden
         onChange={handleChange}
       />
-      {message && (
-        <div className="text-sm" style={{ color: message.includes('Ошибки') ? 'var(--danger)' : 'var(--success)' }}>
-          {message}
-        </div>
-      )}
-    </div>
+    </>
   );
 }

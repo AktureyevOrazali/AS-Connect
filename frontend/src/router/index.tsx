@@ -1,106 +1,79 @@
-import { Suspense } from 'react';
-import { LoadingSkeleton } from '../components/LoadingSkeleton';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { RouteSkeleton } from './RouteSkeleton';
+import { createBrowserRouter, Navigate, useLocation } from 'react-router-dom';
+import { calendarPath } from './sections';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { PublicRoute } from '../components/PublicRoute';
 import { ChangePasswordPage } from '../pages/ChangePassword';
 import { DocumentRegisterRedirect } from './DocumentRegisterRedirect';
-import {
-  AboutPage,
-  HonorBoardPage,
-  RegisterPage,
-  ProfilePage,
-  TasksPage,
-  MyCalendarPage,
-  WorkSchedulesPage,
-  ApprovalMetricsPage,
-  AttentionPage,
-  NotificationsPage,
-  AttendanceReviewPage,
-  AdvanceLedgerPage,
-  FinancePage,
-  SpendingPage,
-  ApprovalRoutesPage,
-  AuditPage,
-  CatalogPage,
-  CommunityPage,
-  DashboardPage,
-  DocumentComposePage,
-  DocumentVerificationPage,
-  DepartmentsPage,
-  IntegrationsPage,
-  MeetingsPage,
-  OrganizationsPage,
-  PeoplePage,
-  ReportsPage,
-  ServiceDocsPage,
-  TimesheetPage,
-  TimesheetSettingsPage,
-  TripsPage,
-  VacationsPage,
-  UserAdminPage,
-} from './pages';
+import { routePages } from './pages';
 
-function withSuspense(Component: React.ComponentType) {
-  return (
-    <Suspense fallback={<LoadingSkeleton />}>
-      <Component />
-    </Suspense>
-  );
+const publicPage = (page: 'LoginPage' | 'RegisterPage') => async () => {
+  const { Component } = await routePages[page]();
+  return { element: <PublicRoute><Component /></PublicRoute> };
+};
+
+function CalendarRedirect({ calendar }: { calendar: 'trips' | 'vacations' }) {
+  const { search, hash } = useLocation();
+  const params = new URLSearchParams(search);
+  params.set('calendar', calendar);
+  return <Navigate to={{ pathname: calendarPath, search: params.toString(), hash }} replace />;
 }
 
 export const router = createBrowserRouter([
-  { path: '/verify-document/:id/:legacyHash?', element: withSuspense(DocumentVerificationPage) },
+  { path: '/verify-document/:id/:legacyHash?', HydrateFallback: RouteSkeleton, lazy: routePages.DocumentVerificationPage },
   {
     path: '/login',
-    element: <PublicRoute />,
+    HydrateFallback: RouteSkeleton,
+    lazy: publicPage('LoginPage'),
   },
   {
     path: '/register',
-    element: <PublicRoute>{withSuspense(RegisterPage)}</PublicRoute>,
+    HydrateFallback: RouteSkeleton,
+    lazy: publicPage('RegisterPage'),
   },
   {
     path: '/',
+    HydrateFallback: RouteSkeleton,
     element: <ProtectedRoute />,
     children: [
-      { index: true, element: withSuspense(DashboardPage) },
-      { path: 'profile', element: withSuspense(ProfilePage) },
+      { index: true, lazy: routePages.DashboardPage },
+      { path: 'profile', lazy: routePages.ProfilePage },
       { path: 'change-password', element: <ChangePasswordPage /> },
-      { path: 'my-calendar', element: withSuspense(MyCalendarPage) },
-      { path: 'tasks', element: withSuspense(TasksPage) },
-      { path: 'attention', element: withSuspense(AttentionPage) },
-      { path: 'notifications', element: withSuspense(NotificationsPage) },
-      { path: 'attendance-review', element: withSuspense(AttendanceReviewPage) },
-      { path: 'advance-ledger', element: withSuspense(AdvanceLedgerPage) },
-      { path: 'my-advance-reports', element: withSuspense(AdvanceLedgerPage) },
-      { path: 'finance', element: withSuspense(FinancePage) },
-      { path: 'spending', element: withSuspense(SpendingPage) },
-      { path: 'approval-routes', element: withSuspense(ApprovalRoutesPage) },
-      { path: 'work-schedules', element: withSuspense(WorkSchedulesPage) },
-      { path: 'approval-metrics', element: withSuspense(ApprovalMetricsPage) },
-      { path: 'documents/new', element: withSuspense(DocumentComposePage) },
-      { path: 'organizations', element: withSuspense(OrganizationsPage) },
-      { path: 'departments', element: withSuspense(DepartmentsPage) },
-      { path: 'people', element: withSuspense(PeoplePage) },
-      { path: 'catalog', element: withSuspense(CatalogPage) },
-      { path: 'service-docs', element: withSuspense(ServiceDocsPage) },
+      { path: 'my-calendar', lazy: routePages.MyCalendarPage },
+      { path: 'tasks', lazy: routePages.TasksPage },
+      { path: 'attention', lazy: routePages.AttentionPage },
+      { path: 'notifications', lazy: routePages.NotificationsPage },
+      { path: 'attendance-review', lazy: routePages.AttendanceReviewPage },
+      { path: 'advance-ledger', lazy: routePages.AdvanceLedgerPage },
+      { path: 'my-advance-reports', lazy: routePages.AdvanceLedgerPage },
+      { path: 'finance', lazy: routePages.FinancePage },
+      { path: 'spending', lazy: routePages.SpendingPage },
+      { path: 'approval-routes', lazy: routePages.ApprovalRoutesPage },
+      { path: 'work-schedules', lazy: routePages.WorkSchedulesPage },
+      { path: 'approval-metrics', lazy: routePages.ApprovalMetricsPage },
+      { path: 'documents/new', lazy: routePages.DocumentComposePage },
+      { path: 'organizations', lazy: routePages.OrganizationsPage },
+      { path: 'departments', lazy: routePages.DepartmentsPage },
+      { path: 'people', lazy: routePages.PeoplePage },
+      { path: 'catalog', lazy: routePages.CatalogPage },
+      { path: 'service-docs', lazy: routePages.ServiceDocsPage },
       { path: 'letters', element: <DocumentRegisterRedirect type="LETTER" /> },
       { path: 'advances', element: <DocumentRegisterRedirect type="ADVANCE" /> },
       { path: 'leaves', element: <DocumentRegisterRedirect type="LEAVE" /> },
       { path: 'trips', element: <DocumentRegisterRedirect type="TRIP" /> },
-      { path: 'trip-calendar', element: withSuspense(TripsPage) },
-      { path: 'vacations', element: withSuspense(VacationsPage) },
+      { path: 'trip-calendar', element: <CalendarRedirect calendar="trips" /> },
+      { path: 'vacations', element: <CalendarRedirect calendar="vacations" /> },
       { path: 'hr', element: <DocumentRegisterRedirect type="HR_CHANGE" /> },
-      { path: 'timesheet', element: withSuspense(TimesheetPage) },
-      { path: 'timesheet-settings', element: withSuspense(TimesheetSettingsPage) },
-      { path: 'reports', element: withSuspense(ReportsPage) },
-      { path: 'audit', element: withSuspense(AuditPage) },
-      { path: 'meetings', element: withSuspense(MeetingsPage) },
-      { path: 'community', element: withSuspense(CommunityPage) },
-      { path: 'honor-board', element: withSuspense(HonorBoardPage) },
-      { path: 'integrations', element: withSuspense(IntegrationsPage) },
-      { path: 'users', element: withSuspense(UserAdminPage) },
-      { path: 'about', element: withSuspense(AboutPage) },
+      { path: 'timesheet', lazy: routePages.TimesheetPage },
+      { path: 'timesheet-settings', lazy: routePages.TimesheetSettingsPage },
+      { path: 'reports', lazy: routePages.ReportsPage },
+      { path: 'audit', lazy: routePages.AuditPage },
+      { path: 'meetings', lazy: routePages.MeetingsPage },
+      { path: 'community', lazy: routePages.CommunityPage },
+      { path: 'honor-board', lazy: routePages.HonorBoardPage },
+      { path: 'integrations', lazy: routePages.IntegrationsPage },
+      { path: 'users', lazy: routePages.UserAdminPage },
+      { path: 'about', lazy: routePages.AboutPage },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

@@ -1,0 +1,123 @@
+/* The portal uses one control rhythm across page toolbars, dialogs and sign-in. */
+:root {
+  --control-radius: 12px;
+  --control-height: 44px;
+}
+
+.portal-app .main[data-page] .btn,
+.ui-dialog .btn,
+.auth-screen .auth-submit {
+  min-block-size: var(--control-height);
+  border-radius: var(--control-radius);
+  font-weight: 650;
+  letter-spacing: -.012em;
+}
+
+.ui-count-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  min-width: 24px; min-height: 22px; padding: 2px 6px; border-radius: 6px;
+  background: var(--ui-soft); color: var(--ui-text); font-size: 12px; font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 761px) and (pointer: fine) {
+  .portal-app .main[data-page] .btn.btn-sm:not(.action-icon-button) {
+    min-block-size: 36px; height: 36px; padding: 0 10px; font-size: 12px;
+  }
+}
+
+.portal-app .main[data-page] .btn:is(.btn-primary, .btn-success),
+.ui-dialog .btn:is(.btn-primary, .btn-success),
+.auth-screen .auth-submit {
+  color: white;
+  background: var(--ui-primary);
+  border-color: var(--ui-primary);
+}
+
+.portal-app .main[data-page] .btn:is(.btn-light, .btn-outline-success),
+.ui-dialog .btn:is(.btn-light, .btn-outline-success) {
+  color: var(--ui-text);
+  background: var(--ui-panel);
+  border-color: var(--ui-line);
+}
+
+.portal-app .main[data-page] .btn.btn-danger,
+.ui-dialog .btn.btn-danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+
+.portal-app .main[data-page] .btn.btn-warning,
+.ui-dialog .btn.btn-warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: transparent;
+}
+
+.portal-app .main[data-page] .btn.action-icon-button,
+.ui-dialog .btn.action-icon-button {
+  border-radius: var(--control-radius);
+}
+
+:is(.portal-app, .ui-dialog, .auth-screen) :is(.btn, .auth-submit, .section-navigation-link, .portal-topbar-notifications, .portal-topbar-profile):focus-visible {
+  outline: 2px solid var(--ui-link, var(--ui-primary));
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .portal-app .main[data-page] .btn:is(.btn-primary, .btn-success):hover:not(:disabled),
+  .ui-dialog .btn:is(.btn-primary, .btn-success):hover:not(:disabled),
+  .auth-screen .auth-submit:hover:not(:disabled) {
+    background: var(--ui-primary-dark);
+    border-color: var(--ui-primary-dark);
+  }
+
+  .portal-app .main[data-page] .btn:is(.btn-light, .btn-outline-success):hover:not(:disabled),
+  .ui-dialog .btn:is(.btn-light, .btn-outline-success):hover:not(:disabled) {
+    background: var(--ui-soft);
+  }
+}
+
+.portal-app .main[data-page][data-section] > #portal-content { padding-block-end: 0; }
+.portal-app .content > .section-page-content {
+  background: var(--ui-bg);
+  scrollbar-gutter: stable;
+  padding-block-end: max(8px, env(safe-area-inset-bottom));
+}
+
+.portal-app .section-navigation-heading { overflow: hidden; }
+.portal-app .section-navigation-heading h1 { overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 760px) {
+  .portal-app .content > .section-page-content { scrollbar-gutter: auto; }
+  .portal-app .main[data-section][data-page] .content { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .portal-app .main[data-section][data-page] .btn:not(.action-icon-button),
+  .ui-dialog .btn:not(.action-icon-button) {
+    min-block-size: var(--control-height);
+    max-inline-size: 100%;
+    height: auto;
+    padding: 8px 13px;
+    font-size: 13px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .portal-app .main[data-section][data-page] .page-head > .actions,
+  .portal-app .main[data-section][data-page] .page-header > .actions,
+  .ui-dialog .modal-foot {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    row-gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .portal-app .main[data-section][data-page] .portal-topbar .section-navigation-heading:only-child {
+    min-inline-size: 0;
+    flex-shrink: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.portal-app, .ui-dialog, .auth-screen) :is(.btn, .auth-submit) { transition: none; }
+}

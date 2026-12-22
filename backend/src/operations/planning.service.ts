@@ -1,6 +1,7 @@
 import { personalTaskScope } from '../global-tasks/task-scope';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -10,29 +11,94 @@ import { DocumentsService } from '../documents/documents.service';
 import { OperationsService } from './operations.service';
 import type { RequestUser } from '../auth/interfaces/request-user.interface';
 import {
+  CalendarEventDto,
+  UpdateCalendarEventDto,
   ScheduleDto,
   ExpenseDto,
   ExpenseDecisionDto,
   ExpenseSigningPayloadDto,
   SignExpenseDto,
+  TestSignExpenseDto,
 } from './planning.dto';
 import { SignatureVerifierService } from '../documents/signature-verifier.service';
 import { creditedHours } from '../timesheet/timesheet-credit.util';
 import { timeMinutes } from '../timesheet/attendance.util';
 import { getKazakhstanHolidays } from '../timesheet/timesheet-holidays.util';
 import { advanceTotals, fingerprint, localDay } from './operations.util';
-import { Prisma, type AdvanceExpense } from '@prisma/client';
+import {
+  Prisma,
+  type AdvanceExpense,
+  type CalendarEvent,
+} from '@prisma/client';
 import { readFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { uploadsRoot } from '../common/paths';
 import { confirmedAbsences } from '../timesheet/confirmed-absence.util';
 import { approvalMetricRows } from './approval-metrics';
+import {
+  testWorkflowAccount,
+  testWorkflowOrganization,
+} from '../auth/test-workflow';
+import { testSignatureSerial } from '../documents/test-signature';
 const finance = ['ADMIN', 'DIRECTOR', 'DEPUTY', 'ACCOUNTING'];
 type StoredReceipt = ExpenseDto['files'][number] & {
   sha256: string;
   size: number;
 };
+
+function calendarDay(value: string | undefined) {
+  if (
+    typeof value !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+    value < '1900-01-01' ||
+    value > '2100-12-31'
+  )
+    throw new BadRequestException('Укажите дату календаря');
+  const date = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== value)
+    throw new BadRequestException('Укажите действительную дату');
+  return date;
+}
+
+function calendarEventData({
+  title,
+  day,
+  startMinute,
+  endMinute,
+}: CalendarEventDto) {
+  if (!title.trim() || endMinute - startMinute < 15)
+    throw new BadRequestException(
+      'Укажите название и интервал не короче 15 минут',
+    );
+  if (startMinute % 15 || endMinute % 15)
+    throw new BadRequestException('Укажите время с шагом 15 минут');
+  return { title: title.trim(), day: calendarDay(day), startMinute, endMinute };
+}
+
+const calendarMinuteMs = 60_000;
+const calendarDayMs = 86_400_000;
+
+function eventTime(day: Date, minute: number) {
+  return day.getTime() + minute * calendarMinuteMs;
+}
+
+function shiftedCalendarEvent(event: CalendarEvent, shift: number) {
+  const start = eventTime(event.day, event.startMinute) + shift;
+  const day = new Date(Math.floor(start / calendarDayMs) * calendarDayMs);
+  const startMinute = (start - day.getTime()) / calendarMinuteMs;
+  const endMinute = startMinute + event.endMinute - event.startMinute;
+  if (endMinute > 1440)
+    throw new BadRequestException(
+      `Связанное событие «${event.title}» выйдет за пределы суток`,
+    );
+  return {
+    day: calendarDay(day.toISOString().slice(0, 10)),
+    startMinute,
+    endMinute,
+  };
+}
+
 @Injectable()
 export class PlanningService {
   constructor(
@@ -41,6 +107,187 @@ export class PlanningService {
     private readonly documents: DocumentsService,
     private readonly verifier: SignatureVerifierService,
   ) {}
+  calendarEvents(userId: string, week?: string, month?: string) {
+    const start = calendarDay(month ? `${month}-01` : week);
+    const end = new Date(start);
+    if (month) end.setUTCMonth(end.getUTCMonth() + 1);
+    else end.setUTCDate(end.getUTCDate() + 7);
+    return this.db.calendarEvent.findMany({
+      where: { userId, day: { gte: start, lt: end } },
+      orderBy: [{ day: 'asc' }, { startMinute: 'asc' }, { id: 'asc' }],
+    });
+  }
+
+  async calendarPredecessors(userId: string, day: string, eventId?: string) {
+    const candidates = await this.db.calendarEvent.findMany({
+      where: {
+        userId,
+        day: { lte: calendarDay(day) },
+        ...(eventId ? { id: { not: eventId } } : {}),
+      },
+      orderBy: [{ day: 'desc' }, { endMinute: 'desc' }],
+      take: 100,
+    });
+    if (!eventId) return candidates;
+    const current = await this.db.calendarEvent.findFirst({
+      where: { id: eventId, userId },
+    });
+    if (
+      current?.predecessorId &&
+      !candidates.some((event) => event.id === current.predecessorId)
+    ) {
+      const predecessor = await this.db.calendarEvent.findFirst({
+        where: { id: current.predecessorId, userId },
+      });
+      if (predecessor) candidates.push(predecessor);
+    }
+    return candidates;
+  }
+
+  createCalendarEvent(dto: CalendarEventDto, userId: string) {
+    const data = calendarEventData(dto);
+    return this.calendarWrite(userId, async (tx) => {
+      await this.checkCalendarPredecessor(tx, userId, dto.predecessorId, data);
+      return tx.calendarEvent.create({
+        data: { ...data, userId, predecessorId: dto.predecessorId },
+      });
+    });
+  }
+
+  updateCalendarEvent(id: string, dto: UpdateCalendarEventDto, userId: string) {
+    const data = calendarEventData(dto);
+    return this.calendarWrite(userId, async (tx) => {
+      const current = await tx.calendarEvent.findFirst({
+        where: { id, userId, revision: dto.revision },
+      });
+      if (!current)
+        throw new ConflictException('Событие уже изменилось или было удалено');
+      const predecessorId =
+        dto.predecessorId === undefined
+          ? current.predecessorId
+          : dto.predecessorId;
+      const shift =
+        eventTime(data.day, data.endMinute) -
+        eventTime(current.day, current.endMinute);
+      const followers =
+        shift || predecessorId !== current.predecessorId
+          ? await this.calendarFollowers(tx, userId, id)
+          : [];
+      if (
+        predecessorId === id ||
+        followers.some((event) => event.id === predecessorId)
+      )
+        throw new BadRequestException(
+          'Событие не может зависеть от себя или своих последующих событий',
+        );
+      await this.checkCalendarPredecessor(tx, userId, predecessorId, data);
+
+      const shiftedEvents = shift ? followers : [];
+      if (dto.expectedFollowers) {
+        const expected = new Map(
+          dto.expectedFollowers.map((event) => [event.id, event.revision]),
+        );
+        if (
+          expected.size !== shiftedEvents.length ||
+          shiftedEvents.some(
+            (event) => expected.get(event.id) !== event.revision,
+          )
+        )
+          throw new ConflictException(
+            'Цепочка событий изменилась, отменить сдвиг уже нельзя',
+          );
+      }
+      const updates = shiftedEvents.map((event) => ({
+        id: event.id,
+        time: shiftedCalendarEvent(event, shift),
+      }));
+      const saved = await tx.calendarEvent.update({
+        where: { id },
+        data: { ...data, predecessorId, revision: { increment: 1 } },
+      });
+      const shifted: CalendarEvent[] = [];
+      for (const update of updates) {
+        shifted.push(
+          await tx.calendarEvent.update({
+            where: { id: update.id },
+            data: { ...update.time, revision: { increment: 1 } },
+          }),
+        );
+      }
+      return { event: saved, shifted };
+    });
+  }
+
+  deleteCalendarEvent(id: string, revision: number, userId: string) {
+    return this.calendarWrite(userId, async (tx) => {
+      const follower = await tx.calendarEvent.findFirst({
+        where: { userId, predecessorId: id },
+        select: { id: true },
+      });
+      if (follower)
+        throw new ConflictException(
+          'Сначала снимите связь у следующих событий',
+        );
+      const { count } = await tx.calendarEvent.deleteMany({
+        where: { id, userId, revision },
+      });
+      if (!count)
+        throw new ConflictException('Событие уже изменилось или было удалено');
+    });
+  }
+
+  private calendarWrite<T>(
+    userId: string,
+    write: (tx: Prisma.TransactionClient) => Promise<T>,
+  ) {
+    return this.db.$transaction(async (tx) => {
+      // Serialize linked changes for this calendar without locking other users' events.
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      return write(tx);
+    });
+  }
+
+  private async checkCalendarPredecessor(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    predecessorId: string | null | undefined,
+    event: Pick<CalendarEvent, 'day' | 'startMinute'>,
+  ) {
+    if (!predecessorId) return;
+    const predecessor = await tx.calendarEvent.findFirst({
+      where: { id: predecessorId, userId },
+    });
+    if (!predecessor)
+      throw new BadRequestException('Предыдущее событие недоступно');
+    if (
+      eventTime(event.day, event.startMinute) <
+      eventTime(predecessor.day, predecessor.endMinute)
+    )
+      throw new BadRequestException(
+        `Событие должно начаться после окончания «${predecessor.title}»`,
+      );
+  }
+
+  private async calendarFollowers(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    rootId: string,
+  ) {
+    const linked = await tx.calendarEvent.findMany({
+      where: { userId, predecessorId: { not: null } },
+    });
+    const byPredecessor = new Map<string, CalendarEvent[]>();
+    for (const event of linked) {
+      const siblings = byPredecessor.get(event.predecessorId!);
+      if (siblings) siblings.push(event);
+      else byPredecessor.set(event.predecessorId!, [event]);
+    }
+    const followers = [...(byPredecessor.get(rootId) ?? [])];
+    for (const event of followers)
+      followers.push(...(byPredecessor.get(event.id) ?? []));
+    return followers;
+  }
+
   async myCalendar(month: string, user: RequestUser) {
     // A personal view always uses the employee link, even for company leaders.
     const schedule = await this.schedules(month, { ...user, role: 'NONE' });
@@ -364,7 +611,9 @@ export class PlanningService {
     const items = await this.db.advanceExpense.findMany({
       where: { documentId: id },
       include: {
-        signature: { select: { signerName: true, verifiedAt: true } },
+        signature: {
+          select: { signerName: true, verifiedAt: true, serialNumber: true },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -385,6 +634,11 @@ export class PlanningService {
     return {
       items: items.map((e) => ({
         ...e,
+        signature: e.signature && {
+          signerName: e.signature.signerName,
+          verifiedAt: e.signature.verifiedAt,
+          simulated: e.signature.serialNumber === testSignatureSerial,
+        },
         claimantName: users.find((u) => u.id === e.claimantId)?.name,
         reviewerName: users.find((u) => u.id === e.reviewedBy)?.name,
       })),
@@ -399,6 +653,9 @@ export class PlanningService {
         user.role === 'ACCOUNTING' &&
         doc.status === 'Подписан' &&
         !!doc.signing?.verifiedAt,
+      testSigningAvailable:
+        doc.signing?.serialNumber === testSignatureSerial &&
+        (await this.canTestSignExpense(this.db, id, doc.authorId, user)),
     };
   }
   async submitExpense(id: string, dto: ExpenseDto, user: RequestUser) {
@@ -586,7 +843,7 @@ export class PlanningService {
     dto: ExpenseSigningPayloadDto,
     user: RequestUser,
   ) {
-    const { expense, advanceHash } = await this.pendingExpenseForSigning(
+    const { expense, doc, advanceHash } = await this.pendingExpenseForSigning(
       id,
       user,
     );
@@ -602,15 +859,74 @@ export class PlanningService {
     return {
       content: Buffer.from(snapshot.content).toString('base64'),
       hash: snapshot.hash,
+      testSigningAvailable:
+        doc.signing?.serialNumber === testSignatureSerial &&
+        (await this.canTestSignExpense(
+          this.db,
+          doc.id,
+          expense.claimantId,
+          user,
+        )),
     };
   }
 
-  async signExpense(id: string, dto: SignExpenseDto, user: RequestUser) {
+  private async canTestSignExpense(
+    db: Pick<Prisma.TransactionClient, 'document' | 'user'>,
+    documentId: string,
+    claimantId: string,
+    user: RequestUser,
+  ) {
+    const organizationId = testWorkflowOrganization();
+    if (!organizationId || user.role !== 'ACCOUNTING') return false;
+    const account = testWorkflowAccount(organizationId);
+    const [document, accountant] = await Promise.all([
+      db.document.count({
+        where: {
+          id: documentId,
+          department: { organizationId },
+          author: { ...account, id: claimantId },
+          signing: { serialNumber: testSignatureSerial },
+          approvalSteps: { every: { user: account } },
+        },
+      }),
+      db.user.count({
+        where: { ...account, id: user.userId, role: 'ACCOUNTING' },
+      }),
+    ]);
+    return document === 1 && accountant === 1;
+  }
+
+  signExpense(id: string, dto: SignExpenseDto, user: RequestUser) {
+    return this.postSignedExpense(id, dto, user, dto.cms);
+  }
+
+  testSignExpense(id: string, dto: TestSignExpenseDto, user: RequestUser) {
+    return this.postSignedExpense(id, dto, user);
+  }
+
+  private async postSignedExpense(
+    id: string,
+    dto: TestSignExpenseDto,
+    user: RequestUser,
+    cms?: string,
+  ) {
     const { expense, advanceHash } = await this.pendingExpenseForSigning(
       id,
       user,
     );
     const reason = this.reasonForReview(dto.reason);
+    if (
+      cms === undefined &&
+      !(await this.canTestSignExpense(
+        this.db,
+        expense.documentId,
+        expense.claimantId,
+        user,
+      ))
+    )
+      throw new ForbiddenException(
+        'Тестовая подпись доступна только для учебного авансового отчёта',
+      );
     const snapshot = this.expenseSnapshot(
       expense,
       advanceHash,
@@ -623,7 +939,10 @@ export class PlanningService {
       );
     const iin = await this.accountantIin(this.db, user.userId);
     await this.verifyReceipts(expense);
-    const verified = await this.verifier.verify(dto.cms, snapshot.content, iin);
+    const verified =
+      cms === undefined
+        ? { signerName: user.email, serialNumber: testSignatureSerial }
+        : await this.verifier.verify(cms, snapshot.content, iin);
     return this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'advance:' + expense.documentId}))`;
       const current = await tx.advanceExpense.findUnique({ where: { id } });
@@ -652,6 +971,18 @@ export class PlanningService {
       if ((await this.accountantIin(tx, user.userId)) !== iin)
         throw new ForbiddenException(
           'Данные бухгалтера изменились во время проверки подписи',
+        );
+      if (
+        cms === undefined &&
+        !(await this.canTestSignExpense(
+          tx,
+          current.documentId,
+          current.claimantId,
+          user,
+        ))
+      )
+        throw new ForbiddenException(
+          'Тестовая подпись доступна только для учебного авансового отчёта',
         );
       await this.verifyReceipts(current);
       const totals = advanceTotals(
@@ -692,7 +1023,7 @@ export class PlanningService {
         data: {
           expenseId: id,
           ...snapshot,
-          cms: dto.cms,
+          cms: cms ?? '',
           ...verified,
           verifiedAt,
         },
@@ -703,7 +1034,7 @@ export class PlanningService {
           role: user.role,
           type: 'Авансовый отчёт',
           object: current.documentId,
-          action: `Подписан ЭЦП и проведён: ${id}; SHA-256: ${snapshot.hash}`,
+          action: `${cms === undefined ? 'Учебная подпись, расход проведён' : 'Подписан ЭЦП и проведён'}: ${id}; SHA-256: ${snapshot.hash}`,
           departmentId: advance.departmentId,
         },
       });

@@ -1,9 +1,12 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -13,16 +16,54 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { RequestUser } from '../auth/interfaces/request-user.interface';
 import { PlanningService } from './planning.service';
 import {
+  CalendarEventDto,
+  UpdateCalendarEventDto,
   ScheduleDto,
   ExpenseDto,
   ExpenseDecisionDto,
   ExpenseSigningPayloadDto,
   SignExpenseDto,
+  TestSignExpenseDto,
 } from './planning.dto';
 @UseGuards(JwtAuthGuard)
 @Controller('operations')
 export class PlanningController {
   constructor(private readonly service: PlanningService) {}
+  @Get('calendar-events') calendarEvents(
+    @Query('week') week: string | undefined,
+    @Query('month') month: string | undefined,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.calendarEvents(req.user.userId, week, month);
+  }
+  @Get('calendar-events/preceding') calendarPredecessors(
+    @Query('day') day: string,
+    @Query('eventId', new ParseUUIDPipe({ optional: true }))
+    eventId: string | undefined,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.calendarPredecessors(req.user.userId, day, eventId);
+  }
+  @Post('calendar-events') createCalendarEvent(
+    @Body() dto: CalendarEventDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.createCalendarEvent(dto, req.user.userId);
+  }
+  @Patch('calendar-events/:id') updateCalendarEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCalendarEventDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.updateCalendarEvent(id, dto, req.user.userId);
+  }
+  @Delete('calendar-events/:id') deleteCalendarEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('revision', ParseIntPipe) revision: number,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.deleteCalendarEvent(id, revision, req.user.userId);
+  }
   @Get('my-calendar') myCalendar(
     @Query('month') month: string,
     @Req() req: { user: RequestUser },
@@ -77,6 +118,13 @@ export class PlanningController {
     @Req() req: { user: RequestUser },
   ) {
     return this.service.signExpense(id, dto, req.user);
+  }
+  @Post('expenses/:id/test-sign') testSign(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TestSignExpenseDto,
+    @Req() req: { user: RequestUser },
+  ) {
+    return this.service.testSignExpense(id, dto, req.user);
   }
   @Get('expenses/:id/signature') signature(
     @Param('id', ParseUUIDPipe) id: string,

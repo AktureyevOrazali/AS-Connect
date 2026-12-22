@@ -1,4 +1,5 @@
 import { ExecutionContext, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { Reflector } from '@nestjs/core';
 import { validateSync } from 'class-validator';
 import { PeopleController } from './people.controller';
@@ -21,7 +22,12 @@ describe('Employee card', () => {
       findFirst: jest.Mock;
     };
     dossier: { upsert: jest.Mock };
-    enbekContract: { findMany: jest.Mock };
+    enbekContract: {
+      findMany: jest.Mock<
+        Promise<unknown[]>,
+        [Prisma.EnbekContractFindManyArgs]
+      >;
+    };
   };
   let service: PeopleService;
   beforeEach(() => {
@@ -32,7 +38,12 @@ describe('Employee card', () => {
         findMany: jest.fn(),
       },
       dossier: { upsert: jest.fn().mockResolvedValue({ notes: 'Updated' }) },
-      enbekContract: { findMany: jest.fn() },
+      enbekContract: {
+        findMany: jest.fn<
+          Promise<unknown[]>,
+          [Prisma.EnbekContractFindManyArgs]
+        >(),
+      },
     };
     service = new PeopleService(prisma as unknown as PrismaService);
   });
@@ -156,11 +167,9 @@ describe('Employee card', () => {
       },
       'other',
     );
-    expect(prisma.enbekContract.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ organizationId: 'other' }),
-      }),
-    );
+    expect(
+      prisma.enbekContract.findMany.mock.lastCall?.[0].where?.organizationId,
+    ).toBe('other');
     expect(filteredCard).toMatchObject({
       name: imported.name,
       photo: main.photo,

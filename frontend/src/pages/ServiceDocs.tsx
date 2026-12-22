@@ -1,3 +1,6 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { PillGlide } from '../components/PillGlide';
+import { SearchExpand } from "../components/SearchExpand";
 import { contentLayout } from '../utils/contentLayout';
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -8,6 +11,7 @@ import {
   type DocumentType,
 } from "../api/documents";
 import { useAuthStore } from "../store/auth";
+import { tripsCalendarPath } from "../router/sections";
 import { ActionButton } from "../components/ActionButton";
 import { FilterBar } from "../components/FilterBar";
 import { EmptyState } from "../components/EmptyState";
@@ -33,7 +37,7 @@ import {
   type DocumentScope,
 } from "../utils/documentRegister";
 import { formatDate, formatCurrency } from "../utils/format";
-import { Eye, Send, Plus, Search, CalendarDays } from "../icons";
+import { Eye, Send, Plus, CalendarDays } from "../icons";
 import "../components/DocumentWorkflow.css";
 
 const labels: Record<DocumentType, string> = {
@@ -49,6 +53,10 @@ const scopeLabels: Record<DocumentScope, string> = {
   queue: "Требуют действий",
   drafts: "Черновики и возвраты",
 };
+const typeFilters = [
+  ["HR_CHANGE", "Кадровые документы"],
+  ...Object.entries(documentTypes).filter(([key]) => key !== "HR_CHANGE"),
+];
 const statusClass = (doc: Document) =>
   doc.rejected || doc.status === "Отклонено"
     ? "status-red"
@@ -79,7 +87,8 @@ export function ServiceDocsPage() {
   const status = params.get("status") || "";
   const category = params.get("category") || "";
   const department = params.get("department") || "";
-  const hasFilters = Boolean(search || department || category || (status && status !== 'all'));
+  const activeFilterCount = [type, department, category, status === 'all' ? '' : status].filter(Boolean).length;
+  const hasFilters = Boolean(search || activeFilterCount);
   const updateParams = (changes: Record<string, string | null>) =>
     setParams((previous) => {
       const next = new URLSearchParams(previous);
@@ -91,7 +100,7 @@ export function ServiceDocsPage() {
     });
   const resetFilters = () => {
     setSearch('');
-    updateParams({ status: null, category: null, department: null });
+    updateParams({ type: null, status: null, category: null, department: null });
   };
   const query = useQuery({
     queryKey: ["document-register", user?.id],
@@ -100,6 +109,7 @@ export function ServiceDocsPage() {
   });
   const candidates = useQuery({ queryKey: ['hire-candidates', user?.id], queryFn: documentsApi.hireCandidates, enabled: manageHr, refetchInterval: 30000 });
   const all = query.data || [];
+  const queueCount = all.filter((doc) => inDocumentScope(doc, "queue", user)).length;
   const scoped = all.filter((doc) => inDocumentScope(doc, scope, user));
   const typed = scoped.filter((doc) => !type || doc.type === type);
   const rows = typed.filter(
@@ -179,50 +189,37 @@ export function ServiceDocsPage() {
         .map((doc) => [doc.departmentId, doc.department.name]),
     ).entries(),
   ];
+  const typeFilter = <select
+    className="document-type-filter"
+    aria-label="Вид документа"
+    value={type}
+    onChange={(event) => updateParams({ type: event.target.value, category: null, document: null })}
+  >
+    <option value="">Все виды</option>
+    {typeFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+  </select>;
+
   return (
-    <section className="document-register" aria-label="Все документы" {...contentLayout(rows.length, 'table')}>
+    <section className="document-register" aria-label="Реестр документов" {...contentLayout(rows.length, 'table')}>
       <div className="document-register-toolbar">
-        <nav className="document-tabs" aria-label="Виды документов">
-          <button
-            type="button"
-            aria-current={!type ? "page" : undefined}
-            onClick={() =>
-              updateParams({
-                type: null,
-                category: null,
-                document: null,
-                status: null,
-              })
-            }
-          >
-            Все виды<span>{scoped.length}</span>
-          </button>
-          {Object.entries(documentTypes)
-            .sort(([a], [b]) =>
-              a === "HR_CHANGE" ? -1 : b === "HR_CHANGE" ? 1 : 0,
-            )
-            .map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                aria-current={type === key ? "page" : undefined}
-                onClick={() =>
-                  updateParams({
-                    type: key,
-                    category: null,
-                    document: null,
-                    status: null,
-                  })
-                }
-              >
-                {key === "HR_CHANGE" ? "Кадровые документы" : label}
-                <span>{scoped.filter((doc) => doc.type === key).length}</span>
-              </button>
-            ))}
-        </nav>
+        <PillGlide className="tabs document-scope-tabs" role="group" aria-label="Списки документов">
+          {Object.entries(scopeLabels).map(([value, label]) => (
+            <button key={value} type="button" className={`tab${scope === value ? ' active' : ''}`} aria-pressed={scope === value}
+              onClick={() => { if (scope !== value) updateParams({ scope: value, document: null, status: null }); }}>
+              {label}
+              {value === 'queue' && query.isSuccess && <span className="document-queue-count">{queueCount}</span>}
+            </button>
+          ))}
+        </PillGlide>
+        <select className="document-mobile-scope" aria-label="Список документов" value={scope}
+          onChange={(event) => updateParams({ scope: event.target.value, document: null, status: null })}>
+          {Object.entries(scopeLabels).map(([value, label]) => (
+            <option key={value} value={value}>{label}{value === 'queue' && query.isSuccess ? ` (${queueCount})` : ''}</option>
+          ))}
+        </select>
         <div className="actions">
           {type === "TRIP" && (
-            <Link className="btn btn-light" to="/trip-calendar" title="Календарь поездок" aria-label="Календарь поездок">
+            <Link className="btn btn-light" to={tripsCalendarPath} title="Календарь поездок" aria-label="Календарь поездок">
               <CalendarDays size={16} />
               Календарь поездок
             </Link>
@@ -232,64 +229,34 @@ export function ServiceDocsPage() {
             disabled={query.isPending || query.isError || !rows.length}
             sheets={documentSheets(rows)}
           />
-          {manageHr && (
-            <button
-              type="button"
-              className="btn btn-light"
-              title="Создать приказ"
-              aria-label="Создать приказ"
-              onClick={() => startCreate("HR_CHANGE")}
-            >
-              <Plus size={16} />
-              Создать приказ
-            </button>
-          )}
-          {(!type || type !== "HR_CHANGE" || manageHr) && (
-            <ActionButton
-              icon={<Plus size={18} />}
-              className="btn btn-primary"
-              data-tour="new-document"
-              onClick={() => startCreate(type || undefined)}
-            >
-              Новый документ
-            </ActionButton>
-          )}
-        </div>
-      </div>
-      {manageHr && type === 'HR_CHANGE' && <section className="notice" aria-label="Сотрудники, ожидающие оформления">
-        <strong>Ожидают оформления приёма</strong>
-        {candidates.isPending ? <p>Загрузка…</p> : candidates.isError ? <p>Не удалось загрузить очередь. <button type="button" className="btn btn-light" onClick={() => void candidates.refetch()}>Повторить</button></p> : candidates.data?.length ? <div className="hire-candidate-list">{candidates.data.map(person => <div className="hire-candidate" key={person.id}><span><strong>{person.name}</strong><small>{person.department?.name || 'Подразделение не указано'}{person.documents[0] ? ` · ${person.documents[0].status}` : ' · требуется приказ о приёме'}</small></span><button type="button" className="btn btn-light" onClick={() => {
-          if (person.documents[0]) updateParams({ document: person.documents[0].id });
-          else { setHirePersonId(person.id); setCreateType('HR_CHANGE'); }
-        }}>{person.documents[0] ? 'Открыть приказ' : 'Оформить приём'}</button></div>)}</div> : <p>Все загруженные сотрудники оформлены. Новые сотрудники появятся здесь после загрузки.</p>}
-      </section>}
-      <div className="tabs document-scope-tabs" role="group" aria-label="Списки документов">
-        {Object.entries(scopeLabels).map(([value, label]) => (
-          <button key={value} type="button" className={`tab${scope === value ? ' active' : ''}`} aria-pressed={scope === value}
-            onClick={() => { if (scope !== value) updateParams({ scope: value, document: null, status: null }); }}>
-            {label}
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-tour="new-document"
+            title="Создать документ"
+            onClick={() => startCreate(type === "HR_CHANGE" && !manageHr ? undefined : type || undefined)}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Создать
           </button>
-        ))}
+        </div>
       </div>
       <FilterBar
         title="Фильтры документов"
-        activeCount={
-          [status && status !== "all", category, department].filter(Boolean)
-            .length
-        }
+        activeCount={activeFilterCount}
         onReset={resetFilters}
         search={
-          <div className="document-search">
-            <Search size={16} />
-            <input
-              aria-label="Поиск документов"
-              placeholder="Тема, сотрудник, номер"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          <SearchExpand
+            fill
+            aria-label="Поиск документов"
+            placeholder="Тема, сотрудник, номер"
+            value={search}
+            onValueChange={setSearch}
+          />
         }
+        quickFilters={typeFilter}
       >
+        <div className="document-mobile-type">{typeFilter}</div>
         <select
           aria-label="Статус документа"
           value={status}
@@ -324,7 +291,7 @@ export function ServiceDocsPage() {
         </select>
         {categories.length > 0 && (
           <select
-            aria-label="Вид документа"
+            aria-label="Категория документа"
             value={category}
             onChange={(e) => updateParams({ category: e.target.value })}
           >
@@ -337,6 +304,13 @@ export function ServiceDocsPage() {
           </select>
         )}
       </FilterBar>
+      {manageHr && type === 'HR_CHANGE' && <section className="notice" aria-label="Сотрудники, ожидающие оформления">
+        <strong>Ожидают оформления приёма</strong>
+        {candidates.isPending ? <LoadingSkeleton rows={3} /> : candidates.isError ? <p>Не удалось загрузить очередь. <button type="button" className="btn btn-light" onClick={() => void candidates.refetch()}>Повторить</button></p> : candidates.data?.length ? <div className="hire-candidate-list">{candidates.data.map(person => <div className="hire-candidate" key={person.id}><span><strong>{person.name}</strong><small>{person.department?.name || 'Подразделение не указано'}{person.documents[0] ? ` · ${person.documents[0].status}` : ' · требуется приказ о приёме'}</small></span><button type="button" className="btn btn-light" onClick={() => {
+          if (person.documents[0]) updateParams({ document: person.documents[0].id });
+          else { setHirePersonId(person.id); setCreateType('HR_CHANGE'); }
+        }}>{person.documents[0] ? 'Открыть приказ' : 'Оформить приём'}</button></div>)}</div> : <p>Все загруженные сотрудники оформлены. Новые сотрудники появятся здесь после загрузки.</p>}
+      </section>}
       {query.isError ? (
         <div className="empty" role="alert">
           Не удалось загрузить документы.{" "}
@@ -349,9 +323,7 @@ export function ServiceDocsPage() {
           </button>
         </div>
       ) : query.isPending ? (
-        <div className="empty" role="status">
-          Загрузка…
-        </div>
+        <LoadingSkeleton />
       ) : !rows.length ? (
         <EmptyState
           title={hasFilters ? 'Документы не найдены' : scope === 'queue' ? 'Нет документов, ожидающих ваших действий' : scope === 'drafts' ? 'Черновиков и возвратов пока нет' : 'Документов пока нет'}
@@ -439,6 +411,7 @@ export function ServiceDocsPage() {
         isOpen={chooseType}
         onClose={() => setChooseType(false)}
         title="Новый документ"
+        className="document-type-picker"
       >
         <form
           onSubmit={(e) => {

@@ -1,0 +1,21 @@
+# Load alongside NCANode 3.5.1's bundled configuration.
+ncanode:
+  ca:
+    url: >-
+      https://pki.gov.kz/cert/root_gost_2022.cer
+      https://pki.gov.kz/cert/nca_gost_2022.cer
+      https://pki.gov.kz/cert/nca_rsa_2022.cer
+      https://root.gov.kz/cert/root_gost_2020.cer
+      https://root.gov.kz/cert/root_rsa_2020.cer
+    crl:
+      url: >-
+        https://crl.root.gov.kz/rsa2020.crl
+        https://crl.root.gov.kz/gost2020.crl
+  crl:
+    url: >-
+      https://crl.pki.gov.kz/nca_rsa_2022.crl
+      https://crl.pki.gov.kz/nca_gost_2022.crl
+    delta:
+      url: >-
+        https://crl.pki.gov.kz/nca_d_rsa_2022.crl
+        https://crl.pki.gov.kz/nca_d_gost_2022.crl

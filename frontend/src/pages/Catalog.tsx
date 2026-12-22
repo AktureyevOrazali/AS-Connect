@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { SearchExpand } from "../components/SearchExpand";
 import { contentLayout } from '../utils/contentLayout';
 import { Save as ActionSaveIcon, X as ActionXIcon } from '../icons';
 import { FilterBar } from '../components/FilterBar';
@@ -60,20 +62,14 @@ export function CatalogPage() {
     fetchItems();
   };
 
-  if (loading) {
-    return (
-      <div className="empty">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingSkeleton variant="table" toolbar />;
 
   return (
     <div {...contentLayout(visibleItems.length, 'table')}>
       
 
       <div className="card">
-        <FilterBar title="Фильтры номенклатуры" activeCount={Number(!!group)} onReset={() => { setSearch(''); setGroup(''); }} search={<input aria-label="Поиск: Код или наименование" placeholder="Код или наименование" value={search} onChange={e => setSearch(e.target.value)} />} trailing={<><span className="page-result-count" role="status">{visibleItems.length} из {items.length}</span><div className="actions"><TableExportButton name="Номенклатура" disabled={loading} sheets={[{ name: "Номенклатура", columns: ["Код", "Наименование", "Группа", "Лимит"], rows: visibleItems.map(c => [c.code, c.name, c.group, c.limit]) }]} /><ActionButton type="button" onClick={openCreate} className="btn btn-primary">
+        <FilterBar title="Фильтры номенклатуры" activeCount={Number(!!group)} onReset={() => { setSearch(''); setGroup(''); }} search={<SearchExpand aria-label="Поиск: Код или наименование" placeholder="Код или наименование" value={search} onValueChange={setSearch} />} trailing={<><span className="page-result-count" role="status">{visibleItems.length} из {items.length}</span><div className="actions"><TableExportButton name="Номенклатура" disabled={loading} sheets={[{ name: "Номенклатура", columns: ["Код", "Наименование", "Группа", "Лимит"], rows: visibleItems.map(c => [c.code, c.name, c.group, c.limit]) }]} /><ActionButton type="button" onClick={openCreate} className="btn btn-primary">
           <Plus size={16} />
           Добавить
         </ActionButton></div></>}>

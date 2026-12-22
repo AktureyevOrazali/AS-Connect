@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, ChevronRight, Clock } from '../icons';
 import { DialogShell } from './DialogShell';
 import type { AttendanceDay, AttendanceReport } from '../types/attendance';
 import { formatDate } from '../utils/format';
+import { PillGlide } from './PillGlide';
 
 function attendanceDuration(value: number | null): string {
   if (value === null) return '—';
@@ -48,9 +49,9 @@ export function TimesheetAttendanceReport({ data, search = '', filter, onFilterC
   const employeeDays = selected ? data.days.filter(day => day.personId === selected.personId) : [];
   const employeeMinutes = employeeDays.reduce((sum, day) => sum + (day.workedMin || 0), 0);
   return <section className="attendance-report">
-    <div className="attendance-filter-bar" aria-label="Отбор посещаемости">
+    <PillGlide className="attendance-filter-bar" role="group" aria-label="Отбор посещаемости">
       {([{ key: 'all', label: 'Все дни' }, { key: 'deviations', label: 'Отклонения' }, { key: 'critical', label: 'Критические' }, { key: 'review', label: 'Нужна проверка' }] as const).map(item => <button type="button" key={item.key} aria-pressed={filter === item.key} className={filter === item.key ? 'active' : ''} onClick={() => onFilterChange(item.key)}>{item.label}<span>{counts[item.key]}</span></button>)}
-    </div>
+    </PillGlide>
     <div ref={scroll} className="attendance-table-wrap table-wrap" tabIndex={0} role="region" aria-label="Посещаемость — прокрутка таблицы">
       <table className="attendance-table">
         <thead><tr><th>Организация / сотрудник / дата</th><th>Первый вход</th><th>Последний выход</th><th>Рабочее время</th><th>Обед по проходам</th><th>Перерывы</th><th>Опоздание</th><th>Ранний уход</th><th>Статус</th></tr></thead>

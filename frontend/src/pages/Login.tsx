@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { AuthShell, PasswordField } from '../components/AuthShell';
 import { authError, authRoles } from '../utils/auth';
-import { demoMode } from '../config';
+import { demoMode, trainingMode } from '../config';
 import { authApi } from '../api/auth';
 import { useAuthStore } from '../store/auth';
 
@@ -31,7 +31,7 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Вход" mode="login">
+    <AuthShell title={trainingMode ? "Вход в учебный портал" : "Вход"} mode="login">
       <form className="auth-form" onSubmit={handleSubmit} aria-busy={isLoading}>
         <fieldset disabled={isLoading}>
           <div className="auth-field">

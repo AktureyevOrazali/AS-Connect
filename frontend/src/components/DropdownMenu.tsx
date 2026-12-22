@@ -1,41 +1,30 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { Download, MoreHorizontal } from '../icons';
 import { ActionButton } from './ActionButton';
-interface DropdownMenuProps { open: boolean; onOpenChange: (open: boolean) => void; label: string; children: ReactNode; icon?: ReactNode; disabled?: boolean }
-export function DropdownMenu({ open, onOpenChange, label, children, icon, disabled }: DropdownMenuProps) {
-  const id = useId(); const trigger = useRef<HTMLButtonElement>(null); const menu = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<CSSProperties>({ visibility: 'hidden' });
-  useLayoutEffect(() => {
-    if (!open) return;
-    const place = () => {
-      const rect = trigger.current?.getBoundingClientRect(); if (!rect) return;
-      const width = Math.min(280, innerWidth - 24); const height = menu.current?.scrollHeight || 140;
-      setPosition({ width, left: Math.max(12, Math.min(rect.right - width, innerWidth - width - 12)), top: rect.bottom + height + 20 > innerHeight ? Math.max(12, rect.top - height - 8) : rect.bottom + 8 });
-    };
-    place(); window.addEventListener('resize', place); window.addEventListener('scroll', place, true);
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
-  }, [open]);
-  useEffect(() => {
-    if (!open) return;
-    const items = () => Array.from(menu.current?.querySelectorAll<HTMLButtonElement>('button:not(:disabled), a[href]') || []);
-    menu.current?.querySelectorAll('button, a[href]').forEach(item => item.setAttribute('role', 'menuitem'));
-    items()[0]?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) onOpenChange(false); };
-    const keys = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); onOpenChange(false); trigger.current?.focus({ preventScroll: true }); }
-      if (event.key === 'Tab') onOpenChange(false);
-      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-        event.preventDefault(); const list = items(); const current = list.indexOf(document.activeElement as HTMLButtonElement);
-        const next = event.key === 'Home' ? 0 : event.key === 'End' ? list.length - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
-        list[next]?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', outside); document.addEventListener('keydown', keys, true);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', keys, true); };
-  }, [open, onOpenChange]);
+import { AnchoredPopup } from './AnchoredPopup';
+
+interface DropdownMenuProps { open: boolean; onOpenChange: (open: boolean) => void; label: string; children: ReactNode; icon?: ReactNode; disabled?: boolean; showLabel?: boolean }
+
+export function DropdownMenu({ open, onOpenChange, label, children, icon, disabled, showLabel = false }: DropdownMenuProps) {
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [initialFocus, setInitialFocus] = useState<'first' | 'last'>('first');
   return <>
-    <ActionButton ref={trigger} disabled={disabled} type="button" className="btn btn-light" aria-label={label} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => onOpenChange(!open)} onKeyDown={(event) => { if (event.key === 'ArrowDown') { event.preventDefault(); onOpenChange(true); } }}>{icon || (/выгруз/i.test(label) ? <Download size={18} /> : <MoreHorizontal size={18} />)}</ActionButton>
-    {open && createPortal(<div ref={menu} id={id} role="menu" aria-label={label} className="ui-menu" style={position} onClick={() => onOpenChange(false)}>{children}</div>, document.body)}
+    <ActionButton ref={trigger} disabled={disabled} type="button" className={showLabel ? 'btn btn-light dropdown-text-trigger' : 'btn btn-light'} aria-label={label}
+      aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined}
+      onClick={() => { setInitialFocus('first'); onOpenChange(!open); }}
+      onKeyDown={event => {
+        if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+          event.preventDefault();
+          setInitialFocus(event.key === 'ArrowUp' ? 'last' : 'first');
+          onOpenChange(true);
+        }
+      }}>{showLabel ? label : icon || (/выгруз/i.test(label) ? <Download size={18} /> : <MoreHorizontal size={18} />)}</ActionButton>
+    {open && <AnchoredPopup anchor={trigger} initialFocus={initialFocus} onDismiss={() => onOpenChange(false)}
+      id={id} role="menu" aria-label={label} className="ui-menu" onClick={event => {
+        if (!(event.target instanceof Element) || !event.target.closest('button:not(:disabled), a[href]')) return;
+        if (event.currentTarget.contains(document.activeElement)) trigger.current?.focus({ preventScroll: true });
+        onOpenChange(false);
+      }}>{children}</AnchoredPopup>}
   </>;
 }

@@ -282,6 +282,9 @@ export class EnbekService {
   }
 
   private async send(body: Record<string, string>): Promise<unknown> {
+    if (this.config.get('AZIA_TRAINING_STAND') === 'true') {
+      throw new ForbiddenException('Enbek отключён на учебном стенде.');
+    }
     let response: Response;
     let reply: unknown;
     try {
@@ -392,7 +395,7 @@ export class EnbekService {
                     employeeIin,
                     person: personScope,
                   },
-                  data: { data: contract.data as Prisma.InputJsonObject },
+                  data: { data: contract.data },
                 });
               }
             }

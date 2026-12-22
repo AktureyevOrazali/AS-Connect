@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, X } from 'lucide-react';
+import { Mic, MicOff, Phone, PhoneOff, Video, VideoOff, X } from '../icons';
 import { DialogShell } from './DialogShell';
 import { communityCallsApi, type CallSignal, type CommunityCall } from '../api/communityCalls';
 import { communityApi } from '../api/community';

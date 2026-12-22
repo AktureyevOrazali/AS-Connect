@@ -11,7 +11,8 @@ const user = await (await fetch(`${base}/api/auth/me`, { headers: { Authorizatio
 const now = Date.now();
 const date = offset => new Date(now + offset).toISOString();
 const document = {
-  id: 'document-progress-fixture', type: 'LETTER', number: 'ТЕСТ-1', subject: 'Проверка истории согласования', status: 'На подпись', stage: 2, rejected: false,
+  id: 'document-progress-fixture', type: 'LEAVE', number: 'ТЕСТ-1', subject: 'Заявление на отпуск', status: 'На подпись', stage: 2, rejected: false,
+  comment: 'Прошу предоставить отпуск с 10 по 12 января 2030 года.',
   authorId: 'author', author: { id: 'author', name: 'Тестовый автор', role: 'NONE', email: 'test@local' }, personId: user.personId, person: { id: user.personId, name: 'Сотрудник' }, departmentId: 'department', department: { id: 'department', name: 'Отдел' },
   approverId: 'second', approver: { id: 'second', name: 'Второй согласующий', role: 'DIRECTOR' }, createdAt: date(-86400000), updatedAt: date(0), data: {}, lines: [], attachments: [], signing: null,
   approvalSteps: [
@@ -34,42 +35,43 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/api/documents', route => route.fulfill({ json: [fixture] }));
+  const hash = 'test-snapshot';
+  await page.route('**/api/documents/*/signing', route => route.fulfill({ json: {
+    hash, verificationConfigured: true, content: Buffer.from(JSON.stringify({
+      documentId: document.id, type: document.type, subject: document.subject,
+      employee: document.person.name, author: document.author.name, comment: document.comment,
+      data: { kind: 'отпуск', organizationName: 'Учебная организация', recipientName: 'Тестовый директор' },
+    })).toString('base64'),
+  } }));
   const open = async () => {
     await page.goto(`${base}/service-docs?scope=mine&document=${document.id}`, { waitUntil: 'networkidle' });
-    await page.getByRole('region', { name: 'Ход согласования' }).waitFor();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('article', { name: 'Печатный вид заявления' }).waitFor();
+    assert.equal(await dialog.locator('details').count(), 0);
+    assert.doesNotMatch(await dialog.innerText(), /Маршрут согласования|История согласования|Версия для подписи|ezSigner/);
+    return dialog;
   };
-  await open();
-  const progress = page.getByRole('region', { name: 'Ход согласования' });
-  assert.match(await progress.innerText(), /Сейчас отвечает: Второй согласующий.*этап 2 из 2/);
-  assert.match(await progress.innerText(), /Срок просрочен/);
-  assert.equal(await progress.locator('[aria-current="step"]').count(), 1);
-  await progress.locator('summary').click();
-  await progress.getByText('Повторно отправлен на согласование', { exact: true }).waitFor();
-  assert.match(await progress.innerText(), /Маршрут: Первый согласующий → Второй согласующий/);
-  assert.match(await progress.innerText(), /Первый согласующий: Первый согласующий/);
-  assert.match(await progress.innerText(), /Причина: Исправьте сумму/);
+  fixture = { ...document, authorId: 'other', approvalAccess: { canAct: true }, signing: { hash },
+    attachments: [{ id: 'attachment', path: '/uploads/test.png', originalName: 'Снимок экрана.png' }] };
+  const dialog = await open();
+  assert.equal(await dialog.locator('.document-detail-heading .status').innerText(), 'На подпись');
+  const attachment = dialog.getByRole('link', { name: 'Снимок экрана.png' });
+  assert.equal(await attachment.getAttribute('href'), '/uploads/test.png');
+  await attachment.focus();
+  assert(await attachment.evaluate(element => element === window.document.activeElement));
+  assert(await dialog.getByRole('button', { name: 'Подписать заявление' }).isEnabled());
   mkdirSync('work/document-progress', { recursive: true });
   await page.screenshot({ path: 'work/document-progress/desktop.png', animations: 'disabled' });
-  console.log('PASS: current owner, active step, overdue deadline, historical routes and resubmission cycles');
-
-  const reason = 'Уточните бюджет <script>window.bad = 1</script>';
-  fixture = { ...document, status: 'Отклонено', rejected: true, approvalSteps: document.approvalSteps.map(step => step.id === 'step2' ? { ...step, state: 'rejected' } : step), signatures: [...document.signatures, { action: 'Отклонено', user: 'Второй согласующий', date: date(0), step: 2, reason }] };
-  await open();
-  assert.match(await progress.innerText(), /Сейчас отвечает: Тестовый автор/);
-  assert.equal(await progress.locator('[aria-current="step"]').count(), 0);
-  assert.equal(await progress.locator('.approval-return p').innerText(), reason);
-  assert.equal(await page.evaluate(() => window.bad), undefined);
-  assert.equal(await progress.locator('details').getAttribute('open'), '');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'work/document-progress/mobile.png', animations: 'disabled' });
-  const dialogFits = await page.getByRole('dialog').evaluate(element => element.scrollWidth <= element.clientWidth + 1);
-  assert(dialogFits);
-  console.log('PASS: returned responsibility, visible rejection reason, escaped text and mobile layout');
+  assert(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1));
 
-  fixture = { ...document, status: 'Подписан', approvalSteps: document.approvalSteps.map(step => ({ ...step, state: 'signed' })) };
+  const reason = 'Уточните бюджет <script>window.bad = 1</script>';
+  fixture = { ...fixture, status: 'Отклонено', rejected: true, approvalAccess: { canAct: false }, signatures: [...document.signatures, { action: 'Отклонено', user: 'Второй согласующий', date: date(0), step: 2, reason }] };
   await open();
-  assert.match(await progress.innerText(), /Согласование завершено/);
-  assert.doesNotMatch(await progress.innerText(), /Сейчас отвечает|Срок просрочен/);
+  await dialog.getByText(reason, { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.bad), undefined);
+  assert.equal(await dialog.getByRole('button', { name: 'Подписать заявление' }).count(), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS: completed state and no browser errors; all document responses mocked, database unchanged');
+  console.log('PASS: compact card, status, attachments, assigned signer action, returned reason, desktop and mobile');
 } finally { await browser.close(); }

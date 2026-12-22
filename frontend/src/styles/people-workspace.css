@@ -13,16 +13,11 @@
 .portal-app .main[data-page='/people'] .people-result-count { margin-left:auto; font-size:11px; flex:none; }
 .portal-app .main[data-page='/people'][data-section] .card > .filter-bar { padding:8px 0; flex:none; }
 @media(min-width:761px) {
-  .portal-app .main[data-page='/people'] #portal-content.content { padding:12px 24px 8px; }
   .portal-app .main[data-page='/people'] .section-navigation { display:flex; align-items:center; gap:24px; margin-bottom:8px; }
   .portal-app .main[data-page='/people'][data-section] .section-navigation-heading h1 { margin:0; font-size:22px; white-space:nowrap; }
   .portal-app .main[data-page='/people'] .section-navigation-links { padding:0; }
-  .portal-app .main[data-page='/people'] .section-page-content { padding-right:0; }
   .portal-app .main[data-page='/people'] .people-pagination { padding:5px 0 0; font-size:11px; }
   .portal-app .main[data-page='/people'] .people-pagination .btn { min-height:30px; height:30px; }
-  .portal-app .bencho-dock.bencho-dock-inline { position:static; left:auto; bottom:auto; transform:none; margin-left:auto; margin-right:20px; padding:3px; border:0; border-radius:10px; box-shadow:none; background:transparent; }
-  .bencho-dock-inline a { width:38px; height:36px; }
-  .bencho-dock-inline a span { top:54px; bottom:auto; }
 }
 @media(min-width:761px) and (max-width:1250px) {
   .people-page .people-search-controls { gap:8px; }

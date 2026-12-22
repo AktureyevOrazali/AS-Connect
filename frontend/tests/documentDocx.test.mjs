@@ -10,14 +10,18 @@ const signing = { content: Buffer.from(JSON.stringify(snapshot)).toString('base6
 test('application export follows the form and uses frozen text and addressee', async () => {
   const frozen = { ...snapshot, type: 'LEAVE', comment: 'Прошу предоставить отпуск', data: { organizationName: 'ТОО «Азия-Сервис»', recipientName: 'Директор из снимка' } };
   const bytes = await buildDocumentDocx({ ...doc, type: 'LEAVE' }, { ...signing, content: Buffer.from(JSON.stringify(frozen)).toString('base64') });
-  const xml = await (await JSZip.loadAsync(bytes)).file('word/document.xml').async('string');
+  const zip = await JSZip.loadAsync(bytes);
+  const xml = await zip.file('word/document.xml').async('string');
+  const styles = await zip.file('word/styles.xml').async('string');
   assert.match(xml, /ЗАЯВЛЕНИЕ/);
   assert.match(xml, /Директор из снимка/);
   assert.match(xml, /ТОО «Азия-Сервис»/);
   assert.match(xml, /Прошу предоставить отпуск/);
-  assert.match(xml, /Times New Roman/);
-  assert.match(xml, /w:jc w:val="right"/);
-  assert.match(xml, /w:jc w:val="center"/);
+  assert.match(xml, /w:pStyle w:val="Addressee"/);
+  assert.match(xml, /w:pStyle w:val="Title"/);
+  assert.match(styles, /Times New Roman/);
+  assert.match(styles, /w:styleId="Addressee"[\s\S]*?w:jc w:val="right"/);
+  assert.match(styles, /w:styleId="Title"[\s\S]*?w:jc w:val="center"/);
   assert.match(xml, /w:pgMar w:top="1700" w:bottom="1134" w:left="1701" w:right="850"/);
   assert.doesNotMatch(xml, /Сотрудник:|Согласующий:|Итоговая сумма:|Изменённая тема/);
   assert.match(xml, /Тестовый подписант/);
@@ -80,6 +84,23 @@ test('the printed QR and link reference the frozen version after the first verif
   const oldCopy = await JSZip.loadAsync(await buildDocumentDocx(application, { ...payload, verificationToken: undefined }, origin));
   assert.equal(oldCopy.file('word/media/verification.png'), null);
   await assert.rejects(buildDocumentDocx(application, { ...payload, hash: 'c'.repeat(64) }, origin), /Версия документа обновилась/);
+});
+
+test('a signed trip uses the Word letter layout and keeps verification with the signature', async () => {
+  const id = '6872528e-a577-48d1-822f-86b05d3255cc';
+  const current = { ...doc, id, number: 'LIVE', status: 'Подписан', department: { organization: { name: 'Текущая организация' } } };
+  const frozen = { ...snapshot, documentId: id, number: '12', author: 'Автор из снимка', lines: [{ name: 'Билет', total: 12000 }], data: {
+    ...snapshot.data, recipientName: 'Адресат из снимка', organizationName: 'Организация из снимка',
+  } };
+  const bytes = await buildDocumentDocx(current, { ...signing, verificationToken: 'Z'.repeat(43), content: Buffer.from(JSON.stringify(frozen)).toString('base64') }, 'https://portal.example.test');
+  const zip = await JSZip.loadAsync(bytes);
+  const xml = await zip.file('word/document.xml').async('string');
+  assert.match(xml, /w:val="Addressee"[\s\S]*?Организация из снимка[\s\S]*?Кому: Адресат из снимка[\s\S]*?От: Автор из снимка/);
+  assert.match(xml, /w:val="Title"[\s\S]*?Командировка № 12/);
+  assert.match(xml, /<\/w:tbl><w:p><w:pPr><w:keepNext\/><w:spacing[^>]*\/><\/w:pPr><\/w:p><w:tbl>/);
+  assert.match(xml, /<w:cantSplit\/>[\s\S]*?r:embed="rIdVerificationQr"[\s\S]*?Тестовый подписант[\s\S]*?<\/w:tbl>/);
+  assert.match(xml, /w:pgMar w:top="1700" w:bottom="1134" w:left="1701" w:right="850"/);
+  assert.doesNotMatch(xml, /LIVE|Текущая организация/);
 });
 
 test('unsigned drafts and financial line totals can be exported', async () => {

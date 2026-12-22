@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
+import { SearchExpand } from "./SearchExpand";
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { vacationsApi } from '../api/vacations';
@@ -16,7 +18,7 @@ export function VacationBalances() {
     queryKey: ['vacation-balances', userId],
     queryFn: vacationsApi.getBalances,
   });
-  if (query.isPending) return <div className="empty" role="status">Загрузка остатков отпусков…</div>;
+  if (query.isPending) return <LoadingSkeleton variant="table" toolbar label="Загрузка остатков отпусков" />;
   if (query.isError) return <div className="empty" role="alert">Не удалось загрузить остатки отпусков. <button className="btn btn-light" onClick={() => void query.refetch()}>Повторить</button></div>;
   const { asOf, items } = query.data;
   const organizations = [...new Map(items.map(item => [item.organization.id, item.organization])).values()];
@@ -30,7 +32,7 @@ export function VacationBalances() {
   return <section className="card">
     {asOf && <div className="vc-top"><span>Остатки на {dateLabel(asOf)}</span><span className="vc-count">Записей: {filtered.length}</span></div>}
     <FilterBar title="Фильтры остатков" activeCount={Number(Boolean(organizationId))} onReset={() => { setSearch(''); setOrganizationId(''); }}
-      search={<input type="search" aria-label="Поиск по имени сотрудника" placeholder="Поиск сотрудника" value={search} onChange={event => setSearch(event.target.value)} />}
+      search={<SearchExpand aria-label="Поиск по имени сотрудника" placeholder="Поиск сотрудника" value={search} onValueChange={setSearch} />}
       trailing={<TableExportButton name={asOf ? `Остатки отпусков ${dateLabel(asOf)}` : 'Остатки отпусков'} disabled={!filtered.length} sheets={[{
         name: 'Остатки отпусков', columns,
         rows: filtered.map(item => [item.person.name, item.organization.name, item.hireDate ? dateLabel(item.hireDate) : null, item.accruedDays, item.usedDays, item.remainingDays]),

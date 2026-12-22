@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { SearchExpand } from "../components/SearchExpand";
 import { contentLayout } from '../utils/contentLayout';
 import { FilterX as ActionFilterXIcon, Save as ActionSaveIcon, X as ActionXIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
@@ -153,13 +155,7 @@ export function DepartmentsPage() {
     fetchItems();
   };
 
-  if (loading) {
-    return (
-      <div className="empty">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingSkeleton variant="table" toolbar />;
 
   return (
     <div {...contentLayout(visibleItems.length, 'table')}>
@@ -167,7 +163,7 @@ export function DepartmentsPage() {
 
       <div className="card">
         <div className="toolbar">
-          <input aria-label="Поиск подразделений" placeholder="Название, организация, город" value={search} onChange={e => setSearch(e.target.value)} />
+          <SearchExpand aria-label="Поиск подразделений" placeholder="Название, организация, город" value={search} onValueChange={setSearch} />
           {search && <ActionButton icon={<ActionFilterXIcon size={18} />} className="btn btn-light" onClick={() => setSearch('')}>Сбросить</ActionButton>}
           <span className="page-result-count" role="status">{visibleItems.length} из {flatTree.length}</span>
         <div className="actions"><TableExportButton name="Подразделения" disabled={loading} sheets={[{ name: "Подразделения", columns: ["Наименование", "Организация", "Родительское подразделение", "Город"], rows: visibleItems.map(d => [d.name, d.organization?.name || organizations.find(o => o.id === d.organizationId)?.name, items.find(p => p.id === d.parentId)?.name, d.city]) }]} /><ActionButton type="button" onClick={openCreate} className="btn btn-primary">

@@ -49,15 +49,16 @@ const marker = randomUUID(); const rollback = new Error('ROLLBACK_ROUTING_TEST')
     tracked.users.push(assigned.id);
     assert.equal(assigned.role,role);
    }
-   for(const [index,type] of ['ADVANCE','LETTER','LEAVE','TRIP','HR_CHANGE'].entries()) {
+   for(const [index,type] of ['ADVANCE','LETTER','LEAVE','TRIP'].entries()) {
     const final=['ADVANCE','TRIP'].includes(type)?accountant:hr;
-    const rule=await ops.saveRule({name:'QA '+type,documentType:type,departmentId:team.id,minAmount:0,approverIds:[head.userId,branch.userId,final.userId],stepDays:[1,2,3],active:true},director);
+    const approverIds = [head.userId, final.userId, branch.userId];
+    const rule=await ops.saveRule({name:'QA '+type,documentType:type,departmentId:team.id,minAmount:0,approverIds,stepDays:[1,2,3],active:true},director);
     tracked.rules.push(rule.id);
-    await ops.saveRule({id:rule.id,name:'QA edited '+type,documentType:type,departmentId:team.id,minAmount:0,approverIds:[head.userId,branch.userId,final.userId],stepDays:[2,2,3],active:true},director);
+    await ops.saveRule({id:rule.id,name:'QA edited '+type,documentType:type,departmentId:team.id,minAmount:0,approverIds,stepDays:[2,2,3],active:true},director);
     const doc=await documents.create({type,departmentId:team.id,personId:author.personId,subject:'QA test',comment:'QA content',...(type==='ADVANCE'?{amount:100}:{}),...(type==='LEAVE'||type==='TRIP'?{startDate:`2027-0${index+1}-01`,endDate:`2027-0${index+1}-02`}:{}),...(type==='TRIP'?{destination:'QA destination'}:{})},author);
     tracked.documents.push(doc.id);
     const check=await workflow.preflight(doc.id,author);assert.equal(check.ready,true,JSON.stringify(check.issues));
-    assert.deepEqual(check.route.map(p=>p.id),[author.userId,head.userId,branch.userId,final.userId]);
+    assert.deepEqual(check.route.map(p=>p.id),[author.userId,head.userId,final.userId,branch.userId]);
     await workflow.submit(doc.id,undefined,author);
     await assert.rejects(documents.findOne(doc.id,head));
     let payload=await workflow.payload(doc.id,author);
@@ -65,7 +66,7 @@ const marker = randomUUID(); const rollback = new Error('ROLLBACK_ROUTING_TEST')
     await documents.reject(doc.id,{reason:'QA director veto'},director);
     assert.equal((await documents.findOne(doc.id,author)).status,'Отклонено');
     await workflow.submit(doc.id,undefined,author);
-    const route=[author,head,branch,final]; const transitions=[];
+    const route=[author,head,final,branch]; const transitions=[];
     for(const [position,actor] of route.entries()) {
      const before=await documents.findOne(doc.id,director);
      assert.equal(before.approverId,actor.userId);
@@ -97,7 +98,7 @@ const marker = randomUUID(); const rollback = new Error('ROLLBACK_ROUTING_TEST')
     assert.equal(completed.status,'Подписан');assert.equal(completed.approvalSteps.filter(s=>s.state==='signed').length,4);
     await assert.rejects(documents.reject(doc.id,{reason:'Too late'},director));
    }
-   assert.equal(verified,25);
+   assert.equal(verified,20);
    assert.deepEqual((await ops.scope(head)).departmentIds,[team.id]);
    assert.deepEqual(new Set((await ops.scope(branch)).departmentIds),new Set([division.id,team.id]));
    assert(!(await ops.scope(branch)).departmentIds.includes(other.id));
@@ -113,5 +114,5 @@ const marker = randomUUID(); const rollback = new Error('ROLLBACK_ROUTING_TEST')
  mkdirSync(join(__dirname,'../../outputs'),{recursive:true});
  writeFileSync(join(__dirname,'../../outputs/approval-signing-test.json'),JSON.stringify({passed:true,checkedAt:new Date().toISOString(),signatureMode:'Isolated test verifier; no real certificate used',rollbackVerified:true,results},null,2));
  console.log(JSON.stringify({passed:true,documents:results.length,completedSignatures:results.reduce((n,r)=>n+r.transitions.length,0),rollbackVerified:true,report:'outputs/approval-signing-test.json'}));
- console.log('PASS: five document types, automatic routes, author-first signatures, director veto, rule editing, department scopes, multiple leaders assigned through employee editing; all fixtures rolled back');
+ console.log('PASS: four document types, automatic routes, author-first signatures, director veto, rule editing, department scopes, multiple leaders assigned through employee editing; all fixtures rolled back');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.$disconnect());

@@ -1,7 +1,13 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { SignatureVerifierService } from './signature-verifier.service';
 import { testSignatureSerial } from './test-signature';
 
 @Injectable()
@@ -9,6 +15,7 @@ export class DocumentVerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly signatureVerifier: SignatureVerifierService,
   ) {}
 
   token(id: string, hash: string) {
@@ -17,7 +24,7 @@ export class DocumentVerificationService {
       .digest('base64url');
   }
 
-  async verify(id: string, authorization?: string) {
+  async verify(id: string, authorization?: string, recheck = false) {
     const unavailable = () =>
       new NotFoundException('Ссылка проверки недоступна');
     const token = /^Bearer ([A-Za-z0-9_-]{43})$/i.exec(
@@ -32,11 +39,26 @@ export class DocumentVerificationService {
         status: { notIn: ['Создано', 'Черновик', 'Отклонено', 'Отказано'] },
       },
       select: {
-        signing: { select: { hash: true, signerName: true, verifiedAt: true, serialNumber: true } },
+        signing: {
+          select: {
+            hash: true,
+            signerName: true,
+            verifiedAt: true,
+            serialNumber: true,
+            content: recheck,
+            cms: recheck,
+          },
+        },
         approvalSteps: {
           where: { state: 'signed' },
           orderBy: { position: 'asc' },
-          select: { hash: true, signerName: true, signedAt: true, serialNumber: true },
+          select: {
+            hash: true,
+            signerName: true,
+            signedAt: true,
+            serialNumber: true,
+            cms: recheck,
+          },
         },
       },
     });
@@ -51,28 +73,74 @@ export class DocumentVerificationService {
       throw unavailable();
 
     const signers = doc.approvalSteps.flatMap(
-      ({ hash, signerName, signedAt, serialNumber }) =>
+      ({ hash, signerName, signedAt, serialNumber, cms }) =>
         hash === final.hash && signerName && signedAt
-          ? [{ name: signerName, verifiedAt: signedAt, serialNumber }]
+          ? [{ name: signerName, verifiedAt: signedAt, serialNumber, cms }]
           : [],
     );
-    if (
-      final.signerName &&
-      final.verifiedAt &&
-      !signers.some(
+    if (final.signerName && final.verifiedAt) {
+      const matchingStep = signers.find(
         ({ name, verifiedAt }) =>
           name === final.signerName &&
           verifiedAt.getTime() === final.verifiedAt?.getTime(),
-      )
-    ) {
-      signers.push({ name: final.signerName, verifiedAt: final.verifiedAt, serialNumber: final.serialNumber });
+      );
+      if (!matchingStep) {
+        signers.push({
+          name: final.signerName,
+          verifiedAt: final.verifiedAt,
+          serialNumber: final.serialNumber,
+          cms: final.cms,
+        });
+      } else if (
+        recheck &&
+        !matchingStep.cms &&
+        (!matchingStep.serialNumber ||
+          matchingStep.serialNumber === final.serialNumber)
+      ) {
+        matchingStep.cms = final.cms;
+        matchingStep.serialNumber = final.serialNumber;
+      }
     }
     if (!signers.length) throw unavailable();
 
-    return signers.map(({ name, verifiedAt, serialNumber }) => ({
-      name,
-      verifiedAt,
-      status: serialNumber === testSignatureSerial ? 'simulated' as const : 'verified' as const,
-    }));
+    const content = recheck ? final.content : undefined;
+    const matchesVersion =
+      typeof content === 'string' &&
+      createHash('sha256').update(content).digest('hex') === final.hash;
+    return Promise.all(
+      signers.map(async ({ name, verifiedAt, serialNumber, cms }) => {
+        const signer = { name, verifiedAt };
+        if (serialNumber === testSignatureSerial)
+          return { ...signer, status: 'simulated' as const };
+        if (!recheck) return { ...signer, status: 'verified' as const };
+        if (!cms || !serialNumber || typeof content !== 'string')
+          return { ...signer, status: 'missing' as const };
+        if (!matchesVersion)
+          return { ...signer, status: 'not_confirmed' as const };
+        if (!this.signatureVerifier.recheckConfigured())
+          return { ...signer, status: 'unavailable' as const };
+
+        try {
+          const checked = await this.signatureVerifier.recheck(
+            cms,
+            content,
+            serialNumber,
+          );
+          return {
+            ...signer,
+            name: checked.signerName,
+            status: 'confirmed' as const,
+            ...(checked.signedAt && { signedAt: checked.signedAt }),
+            recheckedAt: new Date(),
+          };
+        } catch (error) {
+          if (error instanceof BadRequestException)
+            return { ...signer, status: 'not_confirmed' as const };
+          if (error instanceof ServiceUnavailableException)
+            return { ...signer, status: 'unavailable' as const };
+          throw error;
+        }
+      }),
+    );
   }
 }

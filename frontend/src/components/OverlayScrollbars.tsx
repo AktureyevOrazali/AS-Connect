@@ -99,7 +99,7 @@ function DesktopOverlayScrollbars() {
       frame = 0;
       for (const [element, rails] of entries) {
         const isRoot = element === root;
-        const visible = element.isConnected && !element.closest('[inert]') && (isRoot || element.checkVisibility());
+        const visible = element.isConnected && !element.closest('[inert], [data-scrollbar="hidden"]') && (isRoot || element.checkVisibility());
         const rect = isRoot ? { left: 0, top: 0, right: innerWidth, bottom: innerHeight } : element.getBoundingClientRect();
         let left = Math.max(0, rect.left + (isRoot ? 0 : element.clientLeft));
         let top = Math.max(0, rect.top + (isRoot ? 0 : element.clientTop));
@@ -180,7 +180,7 @@ function DesktopOverlayScrollbars() {
       }
       if (changed) queueDiscovery();
     });
-    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'inert'] });
+    mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'inert', 'data-scrollbar'] });
     resize.observe(document.body);
     document.addEventListener('scroll', schedule, true);
     window.addEventListener('resize', discoverAll);

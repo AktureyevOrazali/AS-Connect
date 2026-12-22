@@ -1,5 +1,6 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { contentLayout } from '../utils/contentLayout';
-import { RefreshCw as ActionRefreshCwIcon } from '../icons';
+import { ArrowRight, RefreshCw as ActionRefreshCwIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -24,7 +25,7 @@ export function FinancePage() {
   const rows = query.data || [];
   const overdue = rows.filter(item => item.overdue);
 
-  return <div className="operations-page analytics-workspace" {...contentLayout(rows.length, 'dashboard')}>
+  return <div className="operations-page analytics-workspace finance-overview" {...contentLayout(rows.length, 'dashboard')}>
     <div className="expense-heading page-controls">
       
       <div className="actions">
@@ -33,11 +34,11 @@ export function FinancePage() {
         <Link className="btn btn-primary" to="/advance-ledger">Учёт и авансовые отчёты</Link>
       </div>
     </div>
-    {query.isPending ? <div className="empty" role="status">Загрузка финансовых данных…</div>
+    {query.isPending ? <LoadingSkeleton variant="cards" rows={3} label="Загрузка финансовых данных" />
       : query.isError ? <div className="notice" role="alert">Финансовые данные не загрузились. <ActionButton icon={<ActionRefreshCwIcon size={18} />} className="btn btn-light" onClick={() => void query.refetch()}>Повторить</ActionButton></div>
       : <>
         <FinanceMovement rows={rows} />
-        {overdue.length > 0 && <div className="notice">Просроченный остаток: {formatCurrency(overdue.reduce((sum, item) => sum + item.balance, 0))}. <Link to="/advance-ledger?overdue=true">Проверить просрочки →</Link></div>}
+        {overdue.length > 0 && <div className="notice">Просроченный остаток: {formatCurrency(overdue.reduce((sum, item) => sum + item.balance, 0))}. <Link className="link-arrow" to="/advance-ledger?overdue=true">Проверить просрочки <ArrowRight size={15} aria-hidden="true" /></Link></div>}
         {rows.length > 0 && <section className="personal-card operation-detail analytics-register">
           <div className="page-head"><h3>Авансы и остатки</h3><span>{rows.length} документов</span></div>
           <div className="table-wrap"><table>

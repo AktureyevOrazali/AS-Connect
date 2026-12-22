@@ -9,6 +9,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsOptional,
   IsString,
   IsUUID,
   Matches,
@@ -18,7 +19,34 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { SignDocumentDto } from '../documents/dto/workflow.dto';
+import {
+  SignDocumentDto,
+  SigningVersionDto,
+} from '../documents/dto/workflow.dto';
+
+export class CalendarEventDto {
+  @IsString() @MinLength(1) @MaxLength(160) title: string;
+  @IsString() @Matches(/^\d{4}-\d{2}-\d{2}$/) day: string;
+  @IsInt() @Min(0) @Max(1425) startMinute: number;
+  @IsInt() @Min(15) @Max(1440) endMinute: number;
+  @IsOptional() @IsUUID() predecessorId?: string | null;
+}
+
+class CalendarEventRevisionDto {
+  @IsUUID() id: string;
+  @IsInt() @Min(1) revision: number;
+}
+
+export class UpdateCalendarEventDto extends CalendarEventDto {
+  @IsInt() @Min(1) revision: number;
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique((event: CalendarEventRevisionDto) => event?.id)
+  @ValidateNested({ each: true })
+  @Type(() => CalendarEventRevisionDto)
+  expectedFollowers?: CalendarEventRevisionDto[];
+}
+
 export class ScheduleDto {
   @IsUUID() personId: string;
   @IsDateString({ strict: true }) from: string;
@@ -63,6 +91,10 @@ export class ExpenseDecisionDto {
 }
 
 export class ExpenseSigningPayloadDto {
+  @IsString() @MinLength(5) @MaxLength(2000) reason: string;
+}
+
+export class TestSignExpenseDto extends SigningVersionDto {
   @IsString() @MinLength(5) @MaxLength(2000) reason: string;
 }
 

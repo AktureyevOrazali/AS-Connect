@@ -106,11 +106,12 @@ try {
   mkdirSync('work/honor-board', { recursive: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1100 } });
   await context.addInitScript(token => localStorage.setItem('token', token), manager);
+  await context.route('**/api/community/employee-events', route => route.fulfill({ json: { welcome: false, birthday: null } }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(`${base}/honor-board`, { waitUntil: 'networkidle' });
-  await page.getByRole('heading', { name: 'Доска почёта', exact: true }).waitFor();
+  await page.getByRole('main').getByRole('button', { name: 'Фильтры', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
   await page.getByRole('dialog').getByRole('combobox', { name: 'Подразделение', exact: true }).selectOption(ownDept.id);
   await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
@@ -119,7 +120,7 @@ try {
   assert.equal(await page.locator('.honor-row').count(), 10);
   await page.screenshot({ path: 'work/honor-board/desktop.png', fullPage: true });
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
-  await page.getByLabel('Вид списка', { exact: true }).selectOption('manage');
+  await page.getByRole('group', { name: 'Вид списка' }).getByRole('button', { name: 'Управление назначениями' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
   await page.locator('.honor-row').nth(11).waitFor();
   assert.equal(await page.locator('.honor-row').count(), 12);
@@ -137,7 +138,7 @@ try {
   await dialog.getByRole('button', { name: 'Назначить сотрудника', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Фильтры', exact: true }).click();
-  await page.getByLabel('Вид списка', { exact: true }).selectOption('board');
+  await page.getByRole('group', { name: 'Вид списка' }).getByRole('button', { name: 'Топ‑10 сотрудников' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Применить', exact: true }).click();
   await page.locator('.honor-row').nth(9).waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
@@ -153,13 +154,14 @@ try {
   await context.close();
   const readContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await readContext.addInitScript(token => localStorage.setItem('token', token), employee);
+  await readContext.route('**/api/community/employee-events', route => route.fulfill({ json: { welcome: false, birthday: null } }));
   const readPage = await readContext.newPage();
   readPage.on('pageerror', e => errors.push(e.message));
   await readPage.goto(`${base}/honor-board`, { waitUntil: 'networkidle' });
-  await readPage.getByRole('heading', { name: 'Доска почёта', exact: true }).waitFor();
+  await readPage.getByRole('main').getByRole('button', { name: 'Фильтры', exact: true }).waitFor();
   assert.equal(await readPage.getByRole('button', { name: 'Назначить сотрудника', exact: true }).count(), 0);
   await readPage.getByRole('button', { name: 'Фильтры', exact: true }).click();
-  assert.equal(await readPage.getByLabel('Вид списка', { exact: true }).count(), 0);
+  assert.equal(await readPage.getByRole('group', { name: 'Вид списка' }).count(), 0);
   assert.deepEqual(errors, []);
   await readContext.close();
   assert.equal((await request(`/honors/${created[10].id}`, manager, 'DELETE')).status, 200);

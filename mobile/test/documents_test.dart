@@ -281,11 +281,23 @@ void main() {
             ...doc(2, status: 'Подготовка приказа'),
             'approvalSteps': [
               {
-                'position': 3,
+                'position': 1,
+                'userId': 'author',
+                'state': 'signed',
+                'user': {'name': 'Автор'},
+              },
+              {
+                'position': 2,
                 'userId': 'principal',
                 'actedById': 'A',
                 'state': 'signed',
                 'user': {'name': 'Кадровик'},
+              },
+              {
+                'position': 3,
+                'userId': 'director',
+                'state': 'pending',
+                'user': {'name': 'Директор'},
               },
             ],
           },

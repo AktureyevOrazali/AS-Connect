@@ -60,7 +60,7 @@ function value(node: XmlNode | undefined, name: string) {
 
 function object(value: unknown): JsonObject | undefined {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as JsonObject)
+    ? value
     : undefined;
 }
 

@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ToggleSquash } from '../components/ToggleSquash';
 import { CalendarDays as ActionCalendarDaysIcon, FilterX as ActionFilterXIcon, Plus as ActionPlusIcon, Save as ActionSaveIcon, Trash2 as ActionTrash2Icon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
 import { useFeedback } from '../components/feedback';
@@ -33,7 +35,7 @@ export function TimesheetSettingsPage() {
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [settingsId, setSettingsId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -187,7 +189,7 @@ export function TimesheetSettingsPage() {
             </div>
           )}
           {loading ? (
-            <div className="empty">Загрузка...</div>
+            <LoadingSkeleton variant="form" rows={4} />
           ) : (
             <div className="form-grid">
               <h3 className="page-form-heading">Период и рабочая неделя</h3>
@@ -245,8 +247,7 @@ export function TimesheetSettingsPage() {
                     <div key={day.key} className="ts-schedule-row">
                       <div className="ts-schedule-day">{day.label}</div>
                       <div className="ts-schedule-check">
-                        <input
-                          type="checkbox"
+                        <ToggleSquash
                           id={`day-${day.key}`}
                           aria-label={`Рабочий день: ${day.label}`}
                           checked={schedule[day.key]?.isWorking ?? false}

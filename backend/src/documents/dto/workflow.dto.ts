@@ -21,7 +21,14 @@ export class PreflightDocumentDto {
   @IsOptional() @IsUUID() secondApproverId?: string;
 }
 
-export class SignDocumentDto {
+export class SigningVersionDto {
+  @IsString()
+  @MinLength(64)
+  @MaxLength(64)
+  hash: string;
+}
+
+export class SignDocumentDto extends SigningVersionDto {
   @IsBase64(
     {},
     {
@@ -31,9 +38,4 @@ export class SignDocumentDto {
   )
   @MaxLength(250000)
   cms: string;
-
-  @IsString()
-  @MinLength(64)
-  @MaxLength(64)
-  hash: string;
 }

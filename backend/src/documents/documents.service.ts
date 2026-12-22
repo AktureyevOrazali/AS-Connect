@@ -327,7 +327,10 @@ export class DocumentsService {
       });
       const kind = personnelKind(source);
       const hrStep = source.approvalSteps.find(
-        (s) => s.position === 3 && s.state === 'signed' && s.user.role === 'HR',
+        (s) =>
+          s.position === source.approvalSteps.length - 1 &&
+          s.state === 'signed' &&
+          s.user.role === 'HR',
       );
       if (
         !kind ||
@@ -782,7 +785,9 @@ export class DocumentsService {
       person.dossier?.birthDate,
       employeeIin(person),
     );
-    return person.dossier || birthDate ? { ...person.dossier, birthDate } : null;
+    return person.dossier || birthDate
+      ? { ...person.dossier, birthDate }
+      : null;
   }
 
   async update(

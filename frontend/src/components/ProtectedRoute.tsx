@@ -12,8 +12,8 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSkeleton />
+      <div className="auth-loading">
+        <LoadingSkeleton variant="form" rows={3} label="Проверка сеанса" />
       </div>
     );
   }
@@ -25,6 +25,6 @@ export function ProtectedRoute() {
       {canAccessPath(location.pathname, user?.permissions || []) ? <Outlet /> : <div className="empty" role="status"><h1>Раздел недоступен</h1><p>Выберите доступный раздел в меню или вернитесь в «Мою работу».</p><Link className="btn btn-primary" to="/">Моя работа</Link></div>}
     </Layout></EmployeeDirectoryProvider>
   ) : (
-    <Navigate to="/login" replace state={location.pathname === '/community' && location.search ? { returnToChat: location.pathname + location.search } : undefined} />
+    <Navigate to="/login" replace state={{ returnTo: { pathname: location.pathname, search: location.search, hash: location.hash } }} />
   );
 }

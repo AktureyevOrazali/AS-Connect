@@ -11,6 +11,7 @@ export interface CreateGlobalTaskDto {
   priority: string;
   assigneeIds?: string[];
   subtasks?: { title: string; personId: string }[];
+  selfSubtasks?: { title: string }[];
   assignToSelf?: boolean;
   text: string;
   dueDate?: string;
@@ -18,10 +19,13 @@ export interface CreateGlobalTaskDto {
   legacyId?: string;
 }
 
-export interface UpdateGlobalTaskDto extends Partial<Omit<CreateGlobalTaskDto, 'subtasks' | 'dueDate'>> {
+export interface UpdateGlobalTaskDto extends Partial<Omit<CreateGlobalTaskDto, 'subtasks' | 'selfSubtasks' | 'dueDate'>> {
   dueDate?: string | null;
   expectedUpdatedAt?: string;
   subtasks?: { id?: string; title: string; personId: string }[];
+  selfSubtasks?: { id?: string; title: string }[];
+  removeSubtaskId?: string;
+  subtaskOrder?: { personId?: string; subtaskIds: string[] };
 }
 
 export const globalTasksApi = {
@@ -37,7 +41,21 @@ export const globalTasksApi = {
   setCreatedStatus: (id: string, status: TaskStatus, columnId?: string) => api.patch<GlobalTask>(`/global-tasks/${id}/created-status`, { status, columnId }).then(res => res.data),
   setCompanyStatus: (id: string, status: TaskStatus, columnId?: string) => api.patch<GlobalTask>(`/global-tasks/${id}/company-status`, { status, columnId }).then(res => res.data),
   setTeamStatus: (id: string, status: TaskStatus, columnId?: string) => api.patch<GlobalTask>(`/global-tasks/${id}/team-status`, { status, columnId }).then(res => res.data),
-  create: (data: CreateGlobalTaskDto) => api.post<GlobalTask>('/global-tasks', data).then((res) => res.data),
+  create: (data: CreateGlobalTaskDto, files: File[] = []) => {
+    if (!files.length) return api.post<GlobalTask>('/global-tasks', data).then(res => res.data);
+    const form = new FormData();
+    form.append('task', JSON.stringify(data));
+    for (const file of files) form.append('files', file);
+    return api.post<GlobalTask>('/global-tasks/with-attachments', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 120_000,
+    }).then(res => res.data);
+  },
+  downloadAttachment: (taskId: string, fileId: string, team: boolean) =>
+    api.get<Blob>(`/global-tasks/${taskId}/attachments/${fileId}`, {
+      responseType: 'blob',
+      params: team ? { scope: 'team' } : undefined,
+    }).then(res => res.data),
   update: (id: string, data: UpdateGlobalTaskDto) =>
     api.patch<GlobalTask>(`/global-tasks/${id}`, data).then((res) => res.data),
   delete: (id: string) => api.delete(`/global-tasks/${id}`).then((res) => res.data),

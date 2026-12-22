@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { RefreshCw as ActionRefreshCwIcon, Save as ActionSaveIcon } from '../icons';
 import { ActionButton } from './ActionButton';
 import { useState } from 'react';
@@ -53,7 +54,7 @@ export function EmployeeCard({ personId, initialMonth, organizationId, onClose }
     setDraft(null);
   } });
   return <DialogShell isOpen onClose={onClose} title="Карточка сотрудника" className="employee-card">
-    {personQuery.isPending ? <div className="empty">Загрузка карточки…</div> : personQuery.isError ? <div className="empty" role="alert">Не удалось загрузить сотрудника.<ActionButton icon={<ActionRefreshCwIcon size={18} />} type="button" className="btn btn-light" onClick={() => personQuery.refetch()}>Повторить</ActionButton></div> : person && <div className="employee-card-body">
+    {personQuery.isPending ? <LoadingSkeleton rows={4} label="Загрузка карточки" /> : personQuery.isError ? <div className="empty" role="alert">Не удалось загрузить сотрудника.<ActionButton icon={<ActionRefreshCwIcon size={18} />} type="button" className="btn btn-light" onClick={() => personQuery.refetch()}>Повторить</ActionButton></div> : person && <div className="employee-card-body">
       <div className="employee-profile">
         {person.photo ? <img src={person.photo} alt="" /> : <div className="employee-avatar">{person.name.split(' ').slice(0, 2).map(part => part[0]).join('')}</div>}
         <div className="employee-identity"><h2>{person.name}</h2>{!employers && person.position && <p>{person.position}</p>}</div>
@@ -87,7 +88,7 @@ export function EmployeeCard({ personId, initialMonth, organizationId, onClose }
           ...attendanceSheets(days, `${person.name} · ${month}`),
         ]} /></div>
       </div>
-      {recordsQuery.isPending || attendanceQuery.isPending ? <p className="employee-muted" role="status">Загрузка статистики…</p> : recordsQuery.isError || attendanceQuery.isError ? <p className="employee-muted" role="alert">Не удалось загрузить статистику. <button className="employee-name" type="button" onClick={() => { void recordsQuery.refetch(); void attendanceQuery.refetch(); }}>Повторить</button></p> : <>
+      {recordsQuery.isPending || attendanceQuery.isPending ? <LoadingSkeleton rows={2} label="Загрузка статистики" /> : recordsQuery.isError || attendanceQuery.isError ? <p className="employee-muted" role="alert">Не удалось загрузить статистику. <button className="employee-name" type="button" onClick={() => { void recordsQuery.refetch(); void attendanceQuery.refetch(); }}>Повторить</button></p> : <>
         <div className="employee-summary-metrics">
           <div><strong>{hours.toLocaleString('ru', { maximumFractionDigits: 2 })}</strong><span>Зачтено часов</span></div>
           <div><strong>{new Set(records.filter(record => (record.hours ?? 0) > 0).map(record => record.date)).size}</strong><span>Рабочих дней</span></div>

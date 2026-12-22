@@ -237,13 +237,12 @@ export class CommunityService implements OnModuleInit {
     });
     return {
       date,
-      people: people
-        .flatMap((p) =>
-          p.user &&
-          birthdayToday(p.dossier?.birthDate ?? null, now, employeeIin(p))
-            ? [{ personId: p.id, name: p.name, userId: p.user.id }]
-            : [],
-        ),
+      people: people.flatMap((p) =>
+        p.user &&
+        birthdayToday(p.dossier?.birthDate ?? null, now, employeeIin(p))
+          ? [{ personId: p.id, name: p.name, userId: p.user.id }]
+          : [],
+      ),
     };
   }
 

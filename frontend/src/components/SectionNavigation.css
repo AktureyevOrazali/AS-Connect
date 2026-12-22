@@ -45,13 +45,12 @@
   .portal-app .main[data-page="/people"] .section-page-content { flex: 1; min-height: 0; }
 }
 @media (min-width: 761px) and (min-height: 600px) {
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; overflow: hidden; }
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page > .page-head,
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .operations-page > .toolbar { flex-shrink: 0; }
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .attention-results,
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .review-results,
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .schedule-results,
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .advance-results { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .operations-page { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .operations-page > .page-head,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .operations-page > .toolbar { flex-shrink: 0; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .attention-results,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .review-results,
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .schedule-results { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
   .portal-app .main[data-page="/attendance-review"] .review-results { display: flex; flex-direction: column; overflow: hidden; }
   .portal-app .main[data-page="/attendance-review"] .review-results > .operation-note { flex-shrink: 0; }
   .portal-app .main[data-page="/attendance-review"] .review-layout { flex: 1; min-height: 0; align-items: stretch; overflow: hidden; }
@@ -65,10 +64,10 @@
   .portal-app .main[data-page="/attendance-review"] .review-layout:has(> .operation-detail) { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 761px) and (min-height: 600px) {
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) { height: 100dvh; min-height: 0; overflow: hidden; }
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .content { box-sizing: border-box; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
-  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"], [data-page="/advance-ledger"]) .section-page-content { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) { height: 100dvh; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .content { box-sizing: border-box; display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .section-navigation { flex-shrink: 0; margin-bottom: 12px; }
+  .portal-app .main:is([data-page="/attendance-review"], [data-page="/work-schedules"], [data-page="/attention"]) .section-page-content { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
 }
 @media (max-width: 600px) {
   .section-navigation { margin-bottom: 18px; }

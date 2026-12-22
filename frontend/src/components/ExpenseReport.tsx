@@ -1,11 +1,11 @@
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { Check as ActionCheckIcon, RefreshCw as ActionRefreshCwIcon, Send as ActionSendIcon, Trash2 as ActionTrash2Icon, X as ActionXIcon } from '../icons';
 import { ActionButton } from './ActionButton';
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { planningApi, type Receipt } from "../api/planning";
 import { uploadApi } from "../api/upload";
-import { useAuthStore } from "../store/auth";
 import { formatCurrency, formatDate } from "../utils/format";
 import { portalDate } from "../utils/analytics";
 import { TableExportButton } from "./TableExportButton";
@@ -17,17 +17,17 @@ const categories: Record<string, string> = {
   PURCHASE: "Закупка",
   OTHER: "Другое",
 };
-const statusLabel = (expense: { state: string; signature?: unknown }) =>
-  expense.state === "accepted"
-    ? expense.signature ? "Подписан ЭЦП и проведён" : "Проведён ранее"
-    : expense.state === "rejected" ? "Отклонён" : "На проверке";
-export function ExpenseReport({ documentId }: { documentId: string }) {
-  const user = useAuthStore((s) => s.user),
-    cache = useQueryClient(),
-    query = useQuery({
-      queryKey: ["expense-report", user?.id, documentId],
-      queryFn: () => planningApi.expenses(documentId),
-    });
+const statusLabel = (expense: { state: string; signature?: { simulated?: boolean } | null }) => {
+  if (expense.state === "rejected") return "Отклонён";
+  if (expense.state !== "accepted") return "На проверке";
+  if (expense.signature?.simulated) return "Проведён в учебном режиме";
+  return expense.signature ? "Подписан ЭЦП и проведён" : "Проведён ранее";
+};
+export function ExpenseReport({ documentId, query }: {
+  documentId: string;
+  query: UseQueryResult<Awaited<ReturnType<typeof planningApi.expenses>>>;
+}) {
+  const cache = useQueryClient();
   const [amount, setAmount] = useState(""),
     [date, setDate] = useState(portalDate()),
     [category, setCategory] = useState("OTHER"),
@@ -105,9 +105,13 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
     setError("");
     try {
       if (sign) {
-        const { content, hash } = await planningApi.expenseSigning(id, decision);
-        const cms = await signWithNCALayer(content);
-        await planningApi.signExpense(id, { reason: decision, hash, cms });
+        const { content, hash, testSigningAvailable } = await planningApi.expenseSigning(id, decision);
+        if (testSigningAvailable) {
+          await planningApi.testSignExpense(id, { reason: decision, hash });
+        } else {
+          const cms = await signWithNCALayer(content);
+          await planningApi.signExpense(id, { reason: decision, hash, cms });
+        }
       } else {
         await planningApi.rejectExpense(id, decision);
       }
@@ -133,11 +137,11 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
     }
   };
   return (
-    <details className="operation-expenses">
-      <summary>
-        Авансовый отчёт и чеки · {query.data?.items.length ?? "…"}
-      </summary>
-      {query.isPending && <p role="status">Загрузка расходов…</p>}
+    <section className="operation-expenses" aria-labelledby="ledger-receipts-title">
+      <h4 id="ledger-receipts-title">
+        Расходов: {query.data?.items.length ?? "…"}
+      </h4>
+      {query.isPending && <LoadingSkeleton variant="table" rows={3} label="Загрузка расходов" />}
       {query.isError && (
         <p role="alert">
           Расходы не загрузились.{" "}
@@ -223,10 +227,10 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
           )}
           {e.signature && (
             <>
-              <p>Подписал ЭЦП: {e.signature.signerName} · {new Date(e.signature.verifiedAt).toLocaleString("ru", { timeZone: "Asia/Qyzylorda" })}</p>
+              <p>{e.signature.simulated ? "Учебная отметка" : "Подписал ЭЦП"}: {e.signature.signerName} · {new Date(e.signature.verifiedAt).toLocaleString("ru", { timeZone: "Asia/Qyzylorda" })}</p>
               <div className="actions">
-                <ActionButton className="btn btn-light" onClick={() => void download(e.id, "cms")}>Скачать подпись</ActionButton>
-                <ActionButton className="btn btn-light" onClick={() => void download(e.id, "json")}>Скачать подписанный отчёт</ActionButton>
+                {!e.signature.simulated && <ActionButton className="btn btn-light" onClick={() => void download(e.id, "cms")}>Скачать подпись</ActionButton>}
+                <ActionButton className="btn btn-light" onClick={() => void download(e.id, "json")}>{e.signature.simulated ? "Скачать учебный отчёт" : "Скачать подписанный отчёт"}</ActionButton>
               </div>
             </>
           )}
@@ -250,7 +254,7 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
                   disabled={pending || (reason[e.id] || "").trim().length < 5}
                   onClick={() => void decide(e.id, true)}
                 >
-                  Подписать ЭЦП и провести
+                  {query.data.testSigningAvailable ? "Подписать и провести (тест)" : "Подписать ЭЦП и провести"}
                 </ActionButton>}
                 <ActionButton icon={<ActionXIcon size={18} />}
                   className="btn btn-light"
@@ -266,8 +270,9 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
       ))}
       {query.data?.items.length === 0 && <p>Расходы ещё не поданы.</p>}
       {query.data?.canSubmit && (
-        <div className="operation-form">
-          <h4>Подать расход с чеками</h4>
+        <details className="ledger-expense-submit">
+          <summary>Подать расход с чеками</summary>
+          <div className="operation-form">
           <label>
             Сумма, ₸
             <input
@@ -364,8 +369,9 @@ export function ExpenseReport({ documentId }: { documentId: string }) {
           >
             Отправить расход на проверку
           </ActionButton>
-        </div>
+          </div>
+        </details>
       )}
-    </details>
+    </section>
   );
 }

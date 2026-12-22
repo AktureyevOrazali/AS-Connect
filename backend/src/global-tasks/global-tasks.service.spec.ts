@@ -25,6 +25,7 @@ describe('Employee tasks', () => {
         findUniqueOrThrow: jest.fn(),
         create: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn(),
         delete: jest.fn(),
       },
       person: { findMany: jest.fn() },
@@ -34,7 +35,13 @@ describe('Employee tasks', () => {
         update: jest.fn(),
         findMany: jest.fn(),
       },
-      globalTaskSubtask: { findMany: jest.fn().mockResolvedValue([]), updateMany: jest.fn() },
+      globalTaskSubtask: {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([]),
+        update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(),
+      },
     };
     db.$transaction = jest.fn((work: (tx: any) => unknown) => work(db));
     service = new GlobalTasksService(db);
@@ -72,22 +79,56 @@ describe('Employee tasks', () => {
   });
 
   it('creates multiple subtasks under the assignment of the chosen employee', async () => {
-    db.person.findMany.mockResolvedValue([{ id: 'p1', name: 'First' }, { id: 'p2', name: 'Second' }]);
-    await service.create({
-      title: 'Plan', text: 'Work', priority: 'Средний', assigneeIds: ['p1', 'p2'],
-      subtasks: [{ personId: 'p1', title: 'Draft' }, { personId: 'p2', title: 'Review' }, { personId: 'p1', title: 'Send' }],
-    }, manager);
-    expect(db.globalTask.create.mock.calls[0][0].data.assignments.create).toEqual([
-      { personId: 'p1', subtasks: { create: [{ title: 'Draft', position: 0 }, { title: 'Send', position: 2 }] } },
-      { personId: 'p2', subtasks: { create: [{ title: 'Review', position: 1 }] } },
+    db.person.findMany.mockResolvedValue([
+      { id: 'p1', name: 'First' },
+      { id: 'p2', name: 'Second' },
+    ]);
+    await service.create(
+      {
+        title: 'Plan',
+        text: 'Work',
+        priority: 'Средний',
+        assigneeIds: ['p1', 'p2'],
+        subtasks: [
+          { personId: 'p1', title: 'Draft' },
+          { personId: 'p2', title: 'Review' },
+          { personId: 'p1', title: 'Send' },
+        ],
+      },
+      manager,
+    );
+    expect(
+      db.globalTask.create.mock.calls[0][0].data.assignments.create,
+    ).toEqual([
+      {
+        personId: 'p1',
+        subtasks: {
+          create: [
+            { title: 'Draft', position: 0 },
+            { title: 'Send', position: 2 },
+          ],
+        },
+      },
+      {
+        personId: 'p2',
+        subtasks: { create: [{ title: 'Review', position: 1 }] },
+      },
     ]);
   });
 
   it('rejects a subtask assigned outside the selected employees', async () => {
-    await expect(service.create({
-      title: 'Plan', text: 'Work', priority: 'Средний', assigneeIds: ['p1'],
-      subtasks: [{ personId: 'p2', title: 'Review' }],
-    }, manager)).rejects.toThrow('выберите одного из исполнителей');
+    await expect(
+      service.create(
+        {
+          title: 'Plan',
+          text: 'Work',
+          priority: 'Средний',
+          assigneeIds: ['p1'],
+          subtasks: [{ personId: 'p2', title: 'Review' }],
+        },
+        manager,
+      ),
+    ).rejects.toThrow('выберите одного из исполнителей');
     expect(db.globalTask.create).not.toHaveBeenCalled();
   });
 
@@ -163,6 +204,7 @@ describe('Employee tasks', () => {
         text: 'Work',
         priority: 'Средний',
         assignToSelf: true,
+        selfSubtasks: [{ title: ' Draft ' }, { title: 'Review' }],
       },
       unlinked,
     );
@@ -171,6 +213,12 @@ describe('Employee tasks', () => {
       selfAssigned: true,
       creatorId: 'manager',
       assignments: { create: [] },
+      selfSubtasks: {
+        create: [
+          { title: 'Draft', position: 0 },
+          { title: 'Review', position: 1 },
+        ],
+      },
     });
     db.globalTask.findFirst.mockResolvedValue({
       id: 'own',
@@ -178,10 +226,27 @@ describe('Employee tasks', () => {
       creatorId: 'manager',
     });
     db.globalTask.findUniqueOrThrow
-      .mockResolvedValueOnce({ status: 'Назначено' })
-      .mockResolvedValueOnce({ status: 'В работе' });
+      .mockResolvedValueOnce({
+        selfAssigned: true,
+        creatorId: 'manager',
+        status: 'Назначено',
+      })
+      .mockResolvedValueOnce({
+        selfAssigned: true,
+        creatorId: 'manager',
+        status: 'В работе',
+      });
+    db.globalTaskSubtask.findFirst.mockResolvedValue({ id: 'first' });
     await service.setStatus('own', { status: 'В работе' }, unlinked);
+    expect(db.globalTaskSubtask.update).toHaveBeenCalledWith({
+      where: { id: 'first' },
+      data: { status: 'В работе' },
+    });
     await service.setStatus('own', { status: 'Выполнено' }, unlinked);
+    expect(db.globalTaskSubtask.updateMany).toHaveBeenCalledWith({
+      where: { selfTaskId: 'own', status: { not: 'Выполнено' } },
+      data: { status: 'Выполнено' },
+    });
     expect(db.globalTask.update).toHaveBeenLastCalledWith({
       where: { id: 'own' },
       data: { status: 'Выполнено' },
@@ -206,12 +271,41 @@ describe('Employee tasks', () => {
       selfAssigned: true,
       creatorId: 'manager',
     });
-    db.globalTask.findUniqueOrThrow.mockResolvedValue({ status: 'Назначено' });
+    db.globalTask.findUniqueOrThrow.mockResolvedValue({
+      selfAssigned: true,
+      creatorId: 'manager',
+      status: 'Назначено',
+    });
     await service.setStatus('own', { status: 'Выполнено' }, manager);
     expect(db.globalTask.update).toHaveBeenLastCalledWith({
       where: { id: 'own' },
       data: { status: 'Выполнено' },
     });
+  });
+  it('aggregates self-assigned work after a subtask changes without touching employee assignments', async () => {
+    db.globalTask.updateMany.mockResolvedValue({ count: 1 });
+    db.globalTaskSubtask.findFirst.mockResolvedValue({
+      selfTaskId: 'own',
+      status: 'Назначено',
+    });
+    db.globalTaskSubtask.findMany.mockResolvedValue([
+      { status: 'Выполнено' },
+      { status: 'Назначено' },
+    ]);
+    await service.setSubtaskStatus('own', 'first', 'Выполнено', {
+      ...manager,
+      personId: null,
+    });
+    expect(db.globalTask.updateMany.mock.calls[0][0].where.OR[0]).toEqual({
+      selfAssigned: true,
+      creatorId: manager.userId,
+      selfSubtasks: { some: { id: 'first' } },
+    });
+    expect(db.globalTask.update).toHaveBeenLastCalledWith({
+      where: { id: 'own' },
+      data: { status: 'В работе' },
+    });
+    expect(db.globalTaskAssignment.update).not.toHaveBeenCalled();
   });
   it('does not let employees create or edit global tasks', async () => {
     await expect(service.create({} as any, employee)).rejects.toThrow();
@@ -219,6 +313,74 @@ describe('Employee tasks', () => {
       service.update('task', { title: 'Changed' }, employee),
     ).rejects.toThrow();
     await expect(service.remove('task', employee)).rejects.toThrow();
+  });
+
+  it('reorders only the selected assignee’s subtasks and preserves their status', async () => {
+    db.globalTask.updateMany.mockResolvedValue({ count: 1 });
+    db.globalTaskSubtask.findMany.mockResolvedValue([
+      { id: 'first', position: 0 },
+      { id: 'second', position: 1 },
+    ]);
+    await expect(
+      service.update(
+        'task',
+        {
+          subtaskOrder: { personId: 'person', subtaskIds: ['first', 'other'] },
+        },
+        manager,
+      ),
+    ).rejects.toThrow('Список подзадач изменился');
+    expect(db.globalTaskSubtask.update).not.toHaveBeenCalled();
+
+    await service.update(
+      'task',
+      {
+        subtaskOrder: { personId: 'person', subtaskIds: ['second', 'first'] },
+      },
+      manager,
+    );
+    expect(db.globalTaskSubtask.findMany).toHaveBeenLastCalledWith({
+      where: {
+        assignment: {
+          taskId: 'task',
+          personId: 'person',
+          task: { selfAssigned: false },
+        },
+      },
+      select: { id: true, position: true },
+    });
+    expect(db.globalTaskSubtask.update.mock.calls).toEqual([
+      [{ where: { id: 'second' }, data: { position: 0 } }],
+      [{ where: { id: 'first' }, data: { position: 1 } }],
+    ]);
+  });
+
+  it('deletes only a subtask of the selected task and aggregates the remaining work', async () => {
+    db.globalTask.updateMany.mockResolvedValue({ count: 1 });
+    db.globalTaskSubtask.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ selfTaskId: 'task' });
+    await expect(
+      service.update('task', { removeSubtaskId: 'foreign' }, manager),
+    ).rejects.toThrow('Подзадача не найдена');
+    expect(db.globalTaskSubtask.delete).not.toHaveBeenCalled();
+    db.globalTaskSubtask.findMany.mockResolvedValue([{ status: 'Выполнено' }]);
+    await service.update('task', { removeSubtaskId: 'step' }, manager);
+    expect(db.globalTaskSubtask.findFirst).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          id: 'step',
+          OR: [{ selfTaskId: 'task' }, { assignment: { taskId: 'task' } }],
+        },
+      }),
+    );
+    expect(db.globalTaskSubtask.delete).toHaveBeenCalledWith({
+      where: { id: 'step' },
+    });
+    expect(db.globalTask.update).toHaveBeenCalledWith({
+      where: { id: 'task' },
+      data: { status: 'Выполнено' },
+    });
   });
   it('creates assignments by identifiers and records the creator', async () => {
     db.person.findMany.mockResolvedValue([

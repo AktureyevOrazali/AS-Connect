@@ -13,6 +13,22 @@ export interface DayPlan {
   creditHours: number;
   reason: string;
 }
+export interface CalendarEventDraft {
+  title: string;
+  day: string;
+  startMinute: number;
+  endMinute: number;
+  predecessorId?: string | null;
+}
+export interface CalendarEvent extends CalendarEventDraft {
+  id: string;
+  revision: number;
+  predecessorId: string | null;
+}
+
+const readCalendarEvent = (event: CalendarEvent): CalendarEvent => ({ ...event, day: event.day.slice(0, 10) });
+export type CalendarEventRevision = Pick<CalendarEvent, 'id' | 'revision'>;
+type CalendarEventChange = { event: CalendarEvent; shifted: CalendarEvent[] };
 export interface Receipt {
   originalName: string;
   fileName: string;
@@ -30,7 +46,7 @@ export interface ExpenseClaim {
   reviewerName?: string;
   reason?: string;
   reviewedAt?: string;
-  signature?: { signerName: string; verifiedAt: string } | null;
+  signature?: { signerName: string; verifiedAt: string; simulated?: boolean } | null;
 }
 export interface ApprovalMetric {
   attempt?: number;
@@ -52,6 +68,18 @@ export interface ApprovalMetric {
   current: boolean;
 }
 export const planningApi = {
+  calendarEvents: (period: { week: string } | { month: string }) => api.get<CalendarEvent[]>('/operations/calendar-events', { params: period })
+    .then(result => result.data.map(readCalendarEvent)),
+  calendarPredecessors: (day: string, eventId?: string) =>
+    api.get<CalendarEvent[]>('/operations/calendar-events/preceding', { params: { day, eventId } })
+      .then(result => result.data.map(readCalendarEvent)),
+  createCalendarEvent: (draft: CalendarEventDraft) => api.post<CalendarEvent>('/operations/calendar-events', draft)
+    .then(result => readCalendarEvent(result.data)),
+  updateCalendarEvent: (id: string, draft: CalendarEventDraft, revision: number, expectedFollowers?: CalendarEventRevision[]) =>
+    api.patch<CalendarEventChange>(`/operations/calendar-events/${id}`, { ...draft, revision, expectedFollowers })
+      .then(({ data }) => ({ event: readCalendarEvent(data.event), shifted: data.shifted.map(readCalendarEvent) })),
+  deleteCalendarEvent: (id: string, revision: number) =>
+    api.delete(`/operations/calendar-events/${id}`, { params: { revision } }),
   myCalendar: (month: string) => api.get<{
     people: { id: string; name: string }[];
     plans: DayPlan[];
@@ -88,7 +116,7 @@ export const planningApi = {
       .then((r) => ({ ...r.data, rows: r.data.rows.map(row => ({ ...row, subject: row.documentType ? documentTitle({type:row.documentType,subject:row.subject,data:row.documentData}) : row.subject })) })),
   expenses: (id: string) =>
     api
-      .get<{ items: ExpenseClaim[]; canSubmit: boolean; canReview: boolean; canSign: boolean }>(
+      .get<{ items: ExpenseClaim[]; canSubmit: boolean; canReview: boolean; canSign: boolean; testSigningAvailable?: boolean }>(
         `/operations/advances/${id}/expenses`,
       )
       .then((r) => r.data),
@@ -103,16 +131,22 @@ export const planningApi = {
       files: Receipt[];
     },
   ) =>
-    api.post(`/operations/advances/${id}/expenses`, data).then((r) => r.data),
+    api.post(`/operations/advances/${id}/expenses`, {
+      ...data,
+      files: data.files.map(({ originalName, fileName, path }) => ({ originalName, fileName, path })),
+    }).then((r) => r.data),
   rejectExpense: (id: string, reason: string) =>
     api
       .post(`/operations/expenses/${id}/decision`, { state: 'rejected', reason })
       .then((r) => r.data),
   expenseSigning: (id: string, reason: string) => api
-    .post<{ content: string; hash: string }>(`/operations/expenses/${id}/signing`, { reason })
+    .post<{ content: string; hash: string; testSigningAvailable?: boolean }>(`/operations/expenses/${id}/signing`, { reason })
     .then(r => r.data),
   signExpense: (id: string, data: { reason: string; hash: string; cms: string }) => api
     .post(`/operations/expenses/${id}/sign`, data, { timeout: 70_000 })
+    .then(r => r.data),
+  testSignExpense: (id: string, data: { reason: string; hash: string }) => api
+    .post(`/operations/expenses/${id}/test-sign`, data)
     .then(r => r.data),
   expenseSignature: (id: string) => api
     .get<{ content: string; cms: string }>(`/operations/expenses/${id}/signature`)

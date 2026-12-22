@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { peopleApi } from '../api/people';
 import { departmentsApi } from '../api/departments';
 import { useAuthStore } from '../store/auth';
+import { DialogShell } from './DialogShell';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import type { Department, Person } from '../types';
 import { groupByOrganization, type OrganizationIdentity } from '../utils/employeeGroups';
 import '../styles/employees.css';
@@ -36,7 +38,12 @@ export function EmployeeDirectoryProvider({ children }: { children: ReactNode })
       return department?.organization || departments.get(department?.id || '')?.organization;
     } };
   }, [directory.data]);
-  return <EmployeeContext.Provider value={value}>{children}{selected && <Suspense fallback={<div className="employee-card-loading" role="status">Загрузка карточки…</div>}><EmployeeCard key={selected.id} personId={selected.id} initialMonth={selected.month} organizationId={selected.organizationId} onClose={() => setSelected(null)} /></Suspense>}</EmployeeContext.Provider>;
+  const closeCard = () => setSelected(null);
+  return <EmployeeContext.Provider value={value}>{children}{selected && <Suspense fallback={
+    <DialogShell isOpen onClose={closeCard} title="Карточка сотрудника" className="employee-card">
+      <div className="modal-body"><LoadingSkeleton rows={4} label="Загрузка карточки" /></div>
+    </DialogShell>
+  }><EmployeeCard key={selected.id} personId={selected.id} initialMonth={selected.month} organizationId={selected.organizationId} onClose={closeCard} /></Suspense>}</EmployeeContext.Provider>;
 }
 
 export function EmployeeName({ personId, name, month, organizationId, interactive = true }: { personId?: string; name?: string; month?: string; organizationId?: string; interactive?: boolean }) {

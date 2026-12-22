@@ -174,7 +174,7 @@ export class OperationsService {
         doc.status === 'Подготовка приказа' &&
         doc.approvalSteps.some(
           (step) =>
-            step.position === 3 &&
+            step.position === doc.approvalSteps.length - 1 &&
             step.state === 'signed' &&
             [step.userId, step.actedById].includes(user.userId),
         )

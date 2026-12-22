@@ -4,6 +4,7 @@ export type PortalPermission = string;
 
 export interface User {
   isDemo?: boolean;
+  testWorkflow?: boolean;
   id: string;
   login?: string | null;
   mustChangePassword?: boolean;
@@ -225,6 +226,9 @@ export interface News {
   updatedAt: string;
 }
 
+export type TaskAttachment = { id: string; name: string; size: number };
+export type TaskSubtask = { id: string; title: string; status: string };
+
 export interface GlobalTask {
   creatorId?: string | null;
   selfAssigned?: boolean;
@@ -239,6 +243,8 @@ export interface GlobalTask {
   createdAt: string;
   updatedAt: string;
   creator?: { id: string; name: string } | null;
+  attachments?: TaskAttachment[];
+  selfSubtasks?: TaskSubtask[];
   assignments?: {
     id: string;
     personId: string;
@@ -246,6 +252,6 @@ export interface GlobalTask {
     startedAt?: string | null;
     completedAt?: string | null;
     person: { id: string; name: string };
-    subtasks?: { id: string; title: string; status: string }[];
+    subtasks?: TaskSubtask[];
   }[];
 }

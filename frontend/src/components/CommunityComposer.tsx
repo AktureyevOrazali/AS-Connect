@@ -1,5 +1,6 @@
 import { UploadDropzone } from './bencho/UploadDropzone';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { AnchoredPopup } from './AnchoredPopup';
 import { isAxiosError } from 'axios';
 import { Image as ImageIcon, Mic, Paperclip, Send, Smile, Square, Trash2, X } from '../icons';
 import { communityApi, type CreateMessageDto, type UploadResult } from '../api/community';
@@ -20,6 +21,8 @@ export function CommunityComposer({ onSend, placeholder = 'Сообщение', 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const emojiTrigger = useRef<HTMLButtonElement>(null);
+  const emojiId = useId();
   const input = useRef<HTMLInputElement>(null);
   const photos = useRef<HTMLInputElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
@@ -118,11 +121,11 @@ export function CommunityComposer({ onSend, placeholder = 'Сообщение', 
       <button type="button" className="cm-icon" title="Фото, видео или файл" aria-label="Прикрепить файл" disabled={pending || !!voice} onClick={() => input.current?.click()}><Paperclip size={20} /></button>
       <button type="button" className="cm-icon" title="Отправить фото" aria-label="Прикрепить фото" disabled={pending || !!voice} onClick={() => photos.current?.click()}><ImageIcon size={20} /></button>
       <textarea ref={textarea} aria-label={placeholder} placeholder={placeholder} value={text} disabled={pending} rows={publication ? 6 : 1} maxLength={10000} onChange={event => setText(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && (!publication ? !event.shiftKey : event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) { event.preventDefault(); void send(); } }} />
-      <button type="button" className="cm-icon cm-emoji-toggle" aria-label="Эмодзи" aria-expanded={emojiOpen} disabled={pending} onClick={() => setEmojiOpen(!emojiOpen)}><Smile size={20} /></button>
+      <button ref={emojiTrigger} type="button" className="cm-icon cm-emoji-toggle" aria-label="Эмодзи" aria-haspopup="menu" aria-expanded={emojiOpen} aria-controls={emojiOpen ? emojiId : undefined} disabled={pending} onClick={() => setEmojiOpen(!emojiOpen)}><Smile size={20} /></button>
       {publication && !voice && <button type="button" className="cm-icon" aria-label="Записать голосовое" disabled={pending} onClick={() => void startVoice()}><Mic size={20} /></button>}
       {publication ? <button type="submit" className="cm-primary cm-publish-submit" disabled={pending || (!text.trim() && !files.length && !voice)}>{pending ? 'Публикуем…' : 'Опубликовать'}<Send size={17} /></button> : text.trim() || files.length || voice ? <button type="submit" className="cm-icon cm-send" disabled={pending} aria-label="Отправить">{pending ? <span className="cm-spinner" /> : <Send size={18} />}</button> : <button type="button" className="cm-icon" aria-label="Записать голосовое" disabled={pending} onClick={() => void startVoice()}><Mic size={20} /></button>}
     </div>}
-    {emojiOpen && <div className="cm-emojis" role="group" aria-label="Эмодзи">{['👍', '❤️', '😂', '🎉', '🔥', '👏', '🙂', '🙏'].map(emoji => <button key={emoji} type="button" onClick={() => { setText(value => value + emoji); setEmojiOpen(false); textarea.current?.focus(); }}>{emoji}</button>)}</div>}
+    {emojiOpen && !recording && <AnchoredPopup anchor={emojiTrigger} onDismiss={() => setEmojiOpen(false)} id={emojiId} className="emoji-popup" role="menu" aria-label="Эмодзи">{['👍', '❤️', '😂', '🎉', '🔥', '👏', '🙂', '🙏'].map(emoji => <button key={emoji} type="button" onClick={() => { setText(value => value + emoji); setEmojiOpen(false); textarea.current?.focus(); }}>{emoji}</button>)}</AnchoredPopup>}
     <input ref={input} type="file" className="cm-hidden" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt" onChange={event => {
       const selected = Array.from(event.target.files ?? []); event.target.value = '';
       addFiles(selected);

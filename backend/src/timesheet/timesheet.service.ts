@@ -152,6 +152,89 @@ export class TimesheetService {
     };
   }
 
+  async getStoredAccessEvents(user: RequestUser) {
+    const departments = await this.scopedDepartmentIds(user);
+    const training = process.env.AZIA_TRAINING_STAND === 'true';
+    const result = {
+      checkedAt: new Date().toISOString(),
+      source: training ? 'Учебные проходы' : 'Сохранённые проходы',
+      stored: true,
+      doorStateSupported: false,
+    };
+    if (departments?.length === 0) return { ...result, events: [] };
+    const people = await this.prisma.person.findMany({
+      select: {
+        id: true,
+        name: true,
+        departmentId: true,
+        iin: true,
+        cardNumber: true,
+      },
+    });
+    const identity = new Map<string, (typeof people)[number] | null>();
+    for (const person of people) {
+      for (const key of new Set([person.id, person.iin, person.cardNumber])) {
+        if (key) identity.set(key, identity.has(key) ? null : person);
+      }
+    }
+    const allowed = new Set(departments);
+    const readable = (person: (typeof people)[number]) =>
+      departments === null ||
+      (!!person.departmentId && allowed.has(person.departmentId));
+    const keys = [...identity].flatMap(([key, person]) =>
+      person && readable(person) ? [key] : [],
+    );
+    const rows = await this.prisma.skudEvent.findMany({
+      where: {
+        eventTime: { not: null },
+        OR: [{ employeeId: { in: keys } }, { cardNo: { in: keys } }],
+      },
+      orderBy: [{ eventTime: 'desc' }, { id: 'desc' }],
+      take: 200,
+      select: {
+        id: true,
+        eventTime: true,
+        employeeId: true,
+        cardNo: true,
+        deviceName: true,
+        readerName: true,
+        direction: true,
+      },
+    });
+    return {
+      ...result,
+      events: rows.flatMap((row) => {
+        const employee = row.employeeId
+          ? identity.get(row.employeeId)
+          : undefined;
+        const card = row.cardNo ? identity.get(row.cardNo) : undefined;
+        if (
+          employee === null ||
+          card === null ||
+          (employee && card && employee.id !== card.id)
+        )
+          return [];
+        const person = employee ?? card;
+        if (!person || !readable(person) || !row.eventTime) return [];
+        return [
+          {
+            id: row.id,
+            time: row.eventTime.toISOString(),
+            personName: person.name,
+            device: row.readerName || row.deviceName || '',
+            type: 'passage' as const,
+            detail:
+              row.direction === 'entry'
+                ? 'Вход'
+                : row.direction === 'exit'
+                  ? 'Выход'
+                  : 'Направление не передано',
+          },
+        ];
+      }),
+    };
+  }
+
   async getSummary(filters: ReportFilters, user?: RequestUser) {
     const scopeIds = await this.scopedDepartmentIds(user);
     const load = () => this.buildSummary(filters, scopeIds);

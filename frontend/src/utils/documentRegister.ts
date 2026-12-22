@@ -35,7 +35,7 @@ export function inDocumentScope(
   if (scope === "mine") return own;
   if (scope === "queue") {
     if (doc.sourceDocument && doc.status === 'На подпись' && doc.sourceDocument.status === 'На подпись') return false;
-    return canSignDocument(doc, user?.id) || (doc.status === 'Подготовка приказа' && !!user && !!doc.approvalSteps?.some(step => step.position === 3 && step.state === 'signed' && [step.userId, step.actedById].includes(user.id)));
+    return canSignDocument(doc, user?.id) || (doc.status === 'Подготовка приказа' && !!user && !!doc.approvalSteps?.some((step, _, steps) => step.position === steps.length - 1 && step.state === 'signed' && step.user.role === 'HR' && [step.userId, step.actedById].includes(user.id)));
   }
   if (scope === "drafts")
     return (

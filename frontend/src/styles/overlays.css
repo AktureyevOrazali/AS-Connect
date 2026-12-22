@@ -1,13 +1,55 @@
 /* Dialogs, native pickers and contextual menus share the portal design tokens.
    These rules intentionally work outside .app: dialogs/menus render in a portal. */
 .lucide { stroke-width: 1.8; flex-shrink: 0; }
-.ui-dialog-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: center; padding: 24px; background: rgb(9 18 34 / 60%); backdrop-filter: blur(4px); }
+.stage-focus {
+  --stage-shade: rgb(18 17 21 / 47%);
+  position: fixed;
+  inset: 0;
+  z-index: calc(1200 + var(--stage-depth, 0));
+  isolation: isolate;
+}
+[data-theme="dark"] .stage-focus { --stage-shade: rgb(0 0 0 / 62%); }
+html:has(.stage-focus[data-stage-active="true"]) { overflow: hidden; }
+[data-exit-surface], [data-exit-surface] *, [data-exit-surface]::before {
+  pointer-events: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+.ui-dialog-overlay {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+.ui-dialog-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--stage-shade);
+  opacity: var(--stage-exit-shade-opacity, 1);
+  backdrop-filter: blur(5px);
+}
+.ui-dialog-overlay[data-stage-nested]::before { backdrop-filter: blur(2px); }
 .ui-dialog, [data-theme] .ui-dialog { display: flex; flex-direction: column; position: relative; width: min(640px, calc(100vw - 48px)); height: auto; min-width: 0; max-width: calc(100vw - 48px); max-height: calc(100dvh - 48px); overflow: hidden; opacity: 1; transform: none; background: var(--ui-panel); color: var(--ui-text); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 24px 80px rgb(0 0 0 / 24%); animation: none; transition: none; outline: none; }
 .ui-dialog.modal-lg, .ui-dialog.wide, .ui-dialog.skud-modal { width: min(1000px, calc(100vw - 48px)); }
 .ui-dialog.modal-resizable { min-width: min(760px, calc(100vw - 48px)); min-height: min(520px, calc(100dvh - 48px)); resize: both; }
 .ui-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; min-height: 76px; flex-shrink: 0; border-bottom: 1px solid var(--ui-line); background: var(--ui-panel); }
 .ui-dialog-title, .ui-dialog-title h3, .ui-dialog-title b { margin: 0; font-size: 18px; line-height: 26px; font-weight: 650; letter-spacing: -.25px; color: var(--ui-text); }
 .ui-dialog-title { min-width: 0; }
+.stage-focus :is(.ui-dialog, .portal-tour-card) :is(button, a, summary):focus-visible { outline: 2px solid var(--ui-link); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-dialog-overlay::before { animation: stage-shade-in 180ms ease-out both; }
+  .ui-dialog-overlay > .ui-dialog {
+    animation: stage-dialog-in 230ms var(--interaction-ease, ease-out) both;
+  }
+  @keyframes stage-shade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes stage-dialog-in {
+    from { translate: 0 8px; scale: .986; }
+    to { translate: none; scale: none; }
+  }
+}
 .ui-dialog-title h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ui-dialog-title .status { display: inline-flex; align-items: center; font-size: 11px; line-height: 18px; border-radius: 7px; margin-top: 6px; padding: 3px 8px; }
 .ui-dialog > .modal-body, .ui-dialog > .shared-modal-body { min-height: 0; min-width: 0; flex: 1 1 auto; overflow: auto; overscroll-behavior: contain; padding: 20px 24px; scrollbar-width: thin; }
@@ -45,6 +87,7 @@
 .ui-menu button, .ui-menu a { display: flex; gap: 10px; align-items: center; width: 100%; min-height: 44px; padding: 10px 12px; color: var(--ui-text); background: transparent; border: 0; border-radius: 8px; text-align: left; text-decoration: none; font-size: 13px; line-height: 20px; cursor: pointer; }
 .ui-menu button:hover, .ui-menu button:focus-visible, .ui-menu a:hover { color: var(--ui-primary); background: var(--ui-primary-soft); outline: none; }
 .ui-menu button:disabled { color: var(--ui-muted); cursor: not-allowed; }
+.dropdown-text-trigger::after { content: ''; width: 6px; height: 6px; margin: -3px 1px 0 3px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
 .ui-chevron-open { transform: rotate(180deg); }
 /* Native customizable selects retain standard form submission and keyboard semantics. */
 select option, select optgroup { color: var(--ui-text); background: var(--ui-panel); }
@@ -67,7 +110,7 @@ select option, select optgroup { color: var(--ui-text); background: var(--ui-pan
 .app .community-page .emoji-grid button { min-height: 36px; border-radius: 8px; }
 .app .community-page .popup-close, .app .community-page .chat-search-row > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 36px; background: var(--ui-soft); color: var(--ui-muted); border: 1px solid var(--ui-line); border-radius: 8px; }
 @media (max-width: 760px) {
-  .ui-dialog-overlay { padding: 12px; }
+  .ui-dialog-overlay { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
   .ui-dialog, [data-theme] .ui-dialog, .ui-dialog.modal-lg, .ui-dialog.wide, .ui-dialog.skud-modal, .ui-dialog.modal-resizable { width: calc(100vw - 24px); min-width: 0; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); min-height: 0; resize: none; }
   .ui-dialog-head { padding: 16px; min-height: 72px; }
   .ui-dialog-title, .ui-dialog-title h3 { font-size: 17px; line-height: 24px; }
@@ -81,6 +124,20 @@ select option, select optgroup { color: var(--ui-text); background: var(--ui-pan
   .ui-dialog table { min-width: 600px; }
   .ui-dialog .letter-lines-head, .ui-dialog .letter-lines-actions { flex-wrap: wrap; gap: 10px; }
   .ui-icon-button { width: 44px; height: 44px; min-height: 44px; }
+  .ui-dialog-overlay:has(> .ui-dialog:is(.filter-dialog, .document-type-picker, .tasks-detail, .task-editor)) {
+    align-items: flex-end; padding: max(12px, env(safe-area-inset-top)) 0 0;
+  }
+  .ui-dialog-overlay > .ui-dialog:is(.filter-dialog, .document-type-picker, .tasks-detail, .task-editor) {
+    width: 100%; max-width: none; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom);
+  }
+  .ui-dialog-overlay:has(> .ui-dialog:is(.request-modal, .workflow-detail, .trip-compose)) { padding: 0; }
+  body .ui-dialog-overlay > .ui-dialog.modal:is(.request-modal, .workflow-detail, .trip-compose) {
+    width: 100%; height: 100%; max-width: none; max-height: none; border: 0; border-radius: 0; box-shadow: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .ui-dialog-overlay > .ui-dialog:is(.filter-dialog, .document-type-picker, .request-modal, .workflow-detail, .tasks-detail, .task-editor, .trip-compose) .ui-icon-button {
+    width: 44px; height: 44px; min-height: 44px; border: 0; border-radius: 50%;
+  }
 }
 .ui-dialog label:has(> input[type="checkbox"]), .ui-dialog label:has(> input[type="radio"]) { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 36px; color: var(--ui-text); cursor: pointer; }
 .ui-dialog label > input[type="checkbox"], .ui-dialog label > input[type="radio"] { flex-shrink: 0; margin: 0; }

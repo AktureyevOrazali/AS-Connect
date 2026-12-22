@@ -14,9 +14,8 @@
   }
   .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-bars { flex: 1; height: auto; min-height: 140px; }
   .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-chart-scroll { margin-top: 0; }
-  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-stats { align-content: start; align-items: start; }
+  .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-stats { grid-auto-rows: 1fr; }
   .portal-app .main[data-section][data-page] [data-content='dashboard'] .reports-stat { min-height: 0; gap: 10px; }
-  .portal-app .main[data-section][data-page] .finance-movement[data-empty='false'] { align-items: start; }
   .portal-app .main[data-section][data-page] .finance-movement[data-empty='false'] .finance-flow-chart {
     gap: clamp(10px, 1.8dvh, 24px);
   }
@@ -52,17 +51,6 @@
   .portal-app .main[data-section][data-page] .people-page[data-density='empty'] > .card {
     flex: 0 0 auto; height: auto; min-height: 0;
   }
-  .portal-app .main[data-section][data-page] [data-content='calendar'] .my-calendar-day {
-    min-height: clamp(100px, 15dvh, 170px); display: flex; flex-direction: column; gap: 4px;
-  }
-  .portal-app .main[data-section][data-page] [data-content='calendar'][data-density='sparse'] .vc-track {
-    min-height: clamp(56px, 8dvh, 88px);
-  }
-  .portal-app .main[data-section][data-page] [data-content='calendar']:not([data-density='empty']) .vc-scroll {
-    max-height: calc(100dvh - 250px);
-  }
-  .portal-app .main[data-section][data-page] .trip-calendar[data-empty='true'] .trip-calendar-day { min-height: 54px; }
-  .portal-app .main[data-section][data-page] .trip-calendar[data-empty='false'] .trip-calendar-day { min-height: clamp(100px, 14dvh, 160px); }
   .portal-app .main[data-section][data-page] .honor-page[data-content] { max-width: none; }
   .portal-app .main[data-section][data-page] .honor-page[data-density='sparse'] .honor-row { padding-block: 14px; }
 }
@@ -80,21 +68,20 @@
     height: auto; min-height: 0; margin: 0; border: 1px solid var(--ui-line); border-radius: 12px;
     padding: 18px; background: var(--ui-panel);
   }
-  .portal-app .main[data-section][data-page] [data-content='dashboard'] .advance-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .portal-app .main[data-section][data-page] [data-content='dashboard'] .advance-results > :not(.ledger-card) { grid-column: 1 / -1; }
-  .portal-app .main[data-section][data-page] .advance-results .ledger-card .page-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media screen and (min-width: 1800px) {
   .portal-app .main[data-section][data-page='/reports'] [data-content='dashboard']:not([data-density='empty']) {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   }
   .portal-app .main[data-section][data-page='/reports'] [data-content='dashboard'] > :is(.expense-heading, .attendance-overview, .notice, .reports-source) { grid-column: 1 / -1; }
-  .portal-app .main[data-section][data-page] .approval-data-panels { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); gap: 12px; align-items: start; }
+  .portal-app .main[data-section][data-page] .approval-data-panels { grid-template-columns: minmax(0, .85fr) minmax(0, 1.5fr); }
 }
+.approval-data-panels { display: grid; gap: 12px; }
 .approval-data-panels > * { min-width: 0; }
+.approval-data-panels > .operation-detail > .operation-checkbox { margin: 0 0 12px; }
 .approval-workload { display: grid; grid-template-columns: 24px minmax(40px, 1fr); align-items: center; gap: 8px; }
 .approval-workload > i { display: block; height: 7px; border-radius: 4px; background: var(--ui-primary); }
-.portal-app .main[data-section][data-page] .approval-data-panels > div > .operation-detail { margin-top: 10px; }
 .portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary .page-summary-item dd { margin: 10px 0 0; }
 .portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary strong { font-size: clamp(22px, 2vw, 30px); line-height: 1.2; }
 .portal-app .main[data-section][data-page] [data-content='dashboard'] > .page-summary strong > span { font-size: inherit; }

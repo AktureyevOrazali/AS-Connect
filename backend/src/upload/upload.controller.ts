@@ -12,6 +12,7 @@ import { extname } from 'path';
 import { randomUUID } from 'crypto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { uploadsRoot } from '../common/paths';
+import { decodeOriginalName } from '../common/upload-name';
 
 const UPLOAD_DIR = uploadsRoot;
 
@@ -45,7 +46,7 @@ export class UploadController {
       throw new BadRequestException('Файл не загружен');
     }
     return {
-      originalName: file.originalname,
+      originalName: decodeOriginalName(file.originalname),
       fileName: file.filename,
       path: `/uploads/${file.filename}`,
       mimeType: file.mimetype,

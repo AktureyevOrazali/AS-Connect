@@ -115,6 +115,7 @@ export async function submissionContextIssues(
       where: {
         id: { not: doc.id },
         status: 'Подписан',
+        rejected: false,
         signing: { verifiedAt: { not: null } },
         startDate: { lt: endExclusive },
         endDate: { gte: start },
@@ -137,12 +138,15 @@ export async function submissionContextIssues(
         ),
     ),
   ];
-  if (periods.length)
+  const conflict = periods[0];
+  if (conflict?.startDate && conflict.endDate) {
+    const format = (date: Date) =>
+      date.toISOString().slice(0, 10).split('-').reverse().join('.');
     issues.push({
       code: 'date.conflict',
       field: 'startDate',
-      message:
-        'Выбранные даты пересекаются с подтверждённым отсутствием одного из сотрудников. Измените период или уточните действующие документы в HR.',
+      message: `У сотрудника уже есть подтверждённое отсутствие с ${format(conflict.startDate)} по ${format(conflict.endDate)}. Выберите другой период.`,
     });
+  }
   return issues;
 }

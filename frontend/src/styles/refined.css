@@ -1,7 +1,7 @@
 /* AS-Connect: shared quiet surfaces, local Cyrillic type and one brand accent. */
 @font-face {
   font-family: 'Manrope'; src: url('/fonts/Manrope-Variable.ttf') format('truetype');
-  font-weight: 200 800; font-style: normal; font-display: swap;
+  font-weight: 200 800; font-style: normal; font-display: optional;
 }
 :root {
   --ui-bg: #f7f6f3; --ui-panel: #fff; --ui-soft: #f1f0ed;
@@ -35,14 +35,11 @@ b, strong { font-weight: 600; }
 .portal-topbar-actions a { color: var(--ui-muted); text-decoration: none; }
 .portal-topbar-notifications { position: relative; min-height: 40px; min-width: 40px; display: grid; place-items: center; border-radius: 50%; }
 .portal-topbar-notifications:hover { background: var(--ui-soft); }
-.portal-topbar-notifications > span { position: absolute; right: 0; top: 0; padding: 1px 4px; background: var(--ui-primary); border-radius: 8px; color: white; font-size: 9px; }
+.portal-app .portal-topbar-actions a[data-unread] { color: var(--ui-link); }
 .brand-wordmark { font-family: 'Manrope', sans-serif; font-weight: 600; letter-spacing: -.8px; }
 .brand-hyphen { color: #e30620; }
 .portal-sidebar { background: var(--ui-bg); }
 .portal-nav-item { position: relative; }
-@media (min-width: 761px) {
-  .sidebar-collapsed .portal-nav-item .notification-count { position: absolute; top: 1px; right: -1px; margin: 0; min-width: 16px; height: 16px; padding: 0 4px; font-size: 9px; line-height: 16px; text-align: center; pointer-events: none; }
-}
 .portal-app { --portal-width: 228px; }
 .portal-app.sidebar-collapsed { --portal-width: 70px; }
 .portal-profile { color: inherit; text-decoration: none; border-radius: 10px; }
@@ -66,7 +63,6 @@ b, strong { font-weight: 600; }
 .portal-app .main[data-section][data-page] .card-head { padding: 14px 18px; border-bottom-color: var(--ui-line); }
 .portal-app .main[data-section][data-page] .card-head h3 { font-size: 14px; font-weight: 550; }
 .portal-app .main[data-section][data-page] .toolbar { padding: 14px 16px; gap: 8px; background: transparent; }
-.btn, .content .btn, .modal .btn { border-radius: 9px; font-weight: 500; }
 .portal-app .main[data-section][data-page] :is(.stat,.service-stat,.insight-stat) { min-height: 0; padding: 16px 18px; border-color: var(--ui-line); border-radius: 12px; box-shadow: none; }
 .portal-app .main[data-section][data-page] :is(.stat-value,.insight-stat > strong,.service-stat-value) { font-weight: 450; font-size: 27px; letter-spacing: -.04em; }
 .portal-app .main[data-section][data-page] :is(.stat-icon,.service-stat-icon,.service-category-icon) { color: var(--ui-muted); background: var(--ui-soft); border-radius: 10px; }
@@ -143,7 +139,7 @@ b, strong { font-weight: 600; }
 .personal-progress-value strong { font-size: 35px; line-height: 1; font-weight: 400; color: var(--ui-primary); }
 .personal-progress-value > span { color: var(--ui-muted); font-size: 12px; }
 .personal-progress-track { height: 6px; border-radius: 5px; background: var(--ui-soft); overflow: hidden; }
-.personal-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--ui-primary); transition: width .35s ease; }
+.personal-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--ui-primary); }
 .personal-note { font-size: 12px; line-height: 1.6; color: var(--ui-muted); margin: 10px 0 0; }
 .personal-next { grid-area: next; align-self: stretch; }
 .personal-next > header > svg { color: var(--ui-muted); }
@@ -169,57 +165,67 @@ b, strong { font-weight: 600; }
 .personal-week-day time span { font-size: 11px; color: var(--ui-muted); }
 .personal-week-day.is-today { background: var(--ui-primary-soft); border-radius: 7px; }
 .personal-week-day.is-today time strong { color: var(--ui-link); }
-.personal-week-day > a { display: block; margin-bottom: 4px; font-size: 11px; padding: 5px 6px; background: var(--ui-soft); border-radius: 4px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.personal-week-day > a:hover { background: var(--ui-primary-soft); }
+.personal-week-day > :is(a, .personal-week-task) { display: block; margin-bottom: 4px; font-size: 11px; padding: 5px 6px; background: var(--ui-soft); border-radius: 4px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personal-week-day > :is(a, .personal-week-task):hover { background: var(--ui-primary-soft); }
 .personal-week-empty { margin-top: 4px; font-size: 10px; }
 .personal-task-column { grid-area: tasks; min-width: 0; min-height: 0; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-panel { height: 100%; border: 0; border-radius: 14px; background: #282b2d; color: #f7f6f3; padding: 7px 18px 8px; }
-.portal-app .main[data-section][data-page] .personal-task-column .card-head { padding: 14px 0; border-bottom: 1px solid #484a4c; margin: 0; gap: 8px; align-items: center; }
-.portal-app .main[data-section][data-page] .personal-task-column .card-head h3 { color: #f7f6f3; font-size: 15px; font-weight: 450; }
-.personal-task-column .card-head .actions { gap: 5px; }
-.portal-app .main[data-section][data-page] .personal-task-column .card-head .btn { background: transparent; border-color: #505255; color: #e5e4e1; height: 30px; min-height: 30px; padding: 0 7px; font-size: 9px; }
-.portal-app .main[data-section][data-page] .personal-task-column .card-head .action-btn { width: 30px; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-list { padding: 0; max-height: 360px; overflow-y: auto; scrollbar-width: thin; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-row { color: #f7f6f3; background: transparent; border-bottom: 1px solid #484a4c; padding: 14px 0; gap: 6px; align-items: flex-start; flex-direction: column; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-row:hover { background: #323537; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-row b { font-size: 14px; color: #f7f6f3; font-weight: 450; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-row span, .personal-task-column .tasks-row small { color: #babcbd; font-size: 12px; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-row-status { flex-direction: row; align-items: center; gap: 9px; }
-.portal-app .main[data-section][data-page] .personal-task-column .status { padding: 0; background: none; color: #f3abb4; }
-.portal-app .main[data-section][data-page] .personal-task-column .tasks-overdue { color: #ffacb9; font-size: 9px; }
-.personal-task-column .dashboard-empty, .personal-task-column .dashboard-empty b, .personal-task-column .empty { color: #d0d1d2; }
-.tasks-panel { --task-track: var(--ui-soft); --task-active: var(--ui-primary); --task-active-soft: var(--ui-primary-soft); --task-done: var(--success); --task-done-soft: var(--success-soft); --task-muted: var(--ui-muted); --task-outline: var(--ui-line); }
-.personal-task-column .tasks-panel { --task-track: #414649; --task-active: #f4abb7; --task-active-soft: #443138; --task-done: #a1dab7; --task-done-soft: #294036; --task-muted: #babcbd; --task-outline: #53595c; }
-.portal-app .main[data-section][data-page] .tasks-panel a.tasks-row { display: grid; grid-template-columns: 28px minmax(0,1fr) 15px; align-items: start; gap: 12px; padding: 17px 0; text-decoration: none; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row-content { min-width: 0; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row-heading b { font-size: 14px; font-weight: 500; line-height: 1.5; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-state-icon { display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 1px solid var(--task-outline); border-radius: 50%; color: var(--task-muted); background: transparent; }
-.portal-app .main[data-section][data-page] .tasks-panel .task-state-active .task-state-icon { color: var(--task-active); border-color: var(--task-active); background: var(--task-active-soft); }
-.portal-app .main[data-section][data-page] .tasks-panel .task-state-done .task-state-icon { color: var(--task-done); border-color: var(--task-done); background: var(--task-done-soft); }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-state-dot { width: 5px; height: 5px; margin: 0; border-radius: 50%; background: currentColor; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-status-pill { flex-shrink: 0; padding: 3px 7px; margin: 0; border-radius: 6px; background: var(--task-track); color: var(--task-muted); font-size: 10px; line-height: 1.5; }
-.portal-app .main[data-section][data-page] .tasks-panel .task-state-active .task-status-pill { background: var(--task-active-soft); color: var(--task-active); }
-.portal-app .main[data-section][data-page] .tasks-panel .task-state-done .task-status-pill { background: var(--task-done-soft); color: var(--task-done); }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-row-meta { display: block; color: var(--task-muted); font-size: 11px; line-height: 1.5; margin: 6px 0 0; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .tasks-overdue { display: inline; margin-left: 7px; font-size: 10px; }
-.task-progress { margin-top: 12px; max-width: 520px; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-progress-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 7px; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-progress-label small { margin: 0; font-size: 10px; line-height: 1.5; color: var(--task-muted); }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-progress-track { height: 4px; margin: 0; border-radius: 5px; background: var(--task-track); overflow: hidden; }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-progress-track > span { display: block; height: 100%; margin: 0; border-radius: inherit; background: var(--task-active); transition: width .25s ease; }
-.portal-app .main[data-section][data-page] .tasks-panel .task-state-done .task-progress-track > span { background: var(--task-done); }
-.portal-app .main[data-section][data-page] .tasks-panel .tasks-row .task-unassigned { margin-top: 10px; font-size: 11px; color: var(--task-muted); }
-.task-open-icon { margin-top: 6px; color: var(--task-muted); opacity: .6; transition: transform .18s ease, opacity .18s ease; }
-.tasks-row:hover .task-open-icon { transform: translateX(2px); opacity: 1; }
-.portal-app .main[data-section][data-page] .personal-task-column a.tasks-row { grid-template-columns: 26px minmax(0,1fr); border-radius: 8px; }
-.personal-task-column .task-open-icon { display: none; }
-.personal-task-column .tasks-row:last-child { border-bottom: 0; }
-.personal-footer { display: flex; align-items: center; gap: 22px; padding: 14px 2px 2px; }
-.personal-footer > a { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--ui-muted); text-decoration: none; }
-.personal-footer > a:hover { color: var(--ui-link); }
-.personal-footer > a span { color: var(--ui-text); }
-.personal-footer > .btn { margin-left: auto; }
+.portal-app .main[data-page='/'] .personal-task-column .tasks-panel {
+  --task-surface: #282b2d; --task-text: #f7f6f3; --task-muted: #babcbd;
+  --task-border: #505255; --task-track: #414649; --task-accent: #f4abb7; --task-accent-soft: #443138;
+  --task-preview-row-height: 88px;
+  display: flex; flex-direction: column; height: 100%; padding: 0 16px;
+  border: 0; border-radius: 14px; background: var(--task-surface); color: var(--task-text);
+}
+.portal-app .main[data-page='/'] .personal-task-column .tasks-panel:not(:has(.tasks-row:nth-child(3))) { height: auto; }
+.portal-app .main[data-page='/'] .personal-task-column .card-head {
+  padding: 8px 0; margin: 0; gap: 4px 8px; align-items: center; flex-wrap: wrap; flex-shrink: 0;
+  border-bottom-color: var(--task-border);
+}
+.portal-app .main[data-page='/'] .personal-task-column .card-head h3 { color: var(--task-text); font-size: 15px; font-weight: 500; }
+.personal-task-column .card-head .actions { align-items: center; width: auto; gap: 5px; flex-wrap: wrap; }
+.portal-app .main[data-page='/'] .personal-task-column .card-head .btn.btn-sm {
+  height: 32px; min-height: 32px; padding: 0 8px; gap: 5px;
+  border-color: var(--task-border); background: transparent; color: var(--task-text); font-size: 11px;
+}
+.portal-app .main[data-page='/'] .personal-task-column .card-head .btn.btn-sm:hover { background: var(--task-track); }
+.personal-task-column .ui-count-badge { background: var(--task-track); color: var(--task-text); }
+.portal-app .main[data-page='/'] .personal-task-column .tasks-list {
+  flex: none; max-block-size: calc(3 * var(--task-preview-row-height)); padding: 0;
+  overflow: hidden auto;
+}
+.portal-app .main[data-page='/'] .personal-task-column a.tasks-row {
+  display: grid; grid-template-columns: 26px minmax(0,1fr); align-items: start;
+  block-size: var(--task-preview-row-height); padding: 11px 0; gap: 10px;
+  color: var(--task-text); text-decoration: none; border-bottom-color: var(--task-border);
+}
+.portal-app .main[data-page='/'] .personal-task-column .tasks-row:hover { background: #323537; }
+.tasks-panel-compact .tasks-row:focus-visible { outline: 2px solid var(--task-accent); outline-offset: -2px; }
+.tasks-panel-compact .tasks-row-content { display: grid; min-width: 0; gap: 3px; }
+.tasks-panel-compact .tasks-row-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.portal-app .main[data-page='/'] .tasks-panel-compact .tasks-row-heading b { color: var(--task-text); font-weight: 600; }
+.tasks-panel-compact .tasks-row-content :is(b, .task-row-meta, .task-progress-label small:first-child) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-app .main[data-page='/'] .tasks-panel-compact .tasks-row :is(.task-row-meta, .task-progress-label small) {
+  margin: 0; color: var(--task-muted); font-size: 11px; line-height: 1.35;
+}
+.tasks-panel-compact .task-row-meta em { margin-inline-start: 6px; color: var(--task-accent); font-style: normal; }
+.portal-app .main[data-page='/'] .tasks-panel-compact .task-state-icon {
+  display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 1px solid var(--task-border);
+  border-radius: 50%; background: transparent; color: var(--task-muted);
+}
+.portal-app .main[data-page='/'] .tasks-panel-compact .task-status-pill {
+  flex-shrink: 0; min-height: 0; padding: 3px 6px; border-radius: 6px; white-space: nowrap; color: var(--task-muted); background: var(--task-track);
+}
+.portal-app .main[data-page='/'] .tasks-panel-compact .task-state-active :is(.task-state-icon, .task-status-pill) { color: var(--task-accent); background: var(--task-accent-soft); }
+.portal-app .main[data-page='/'] .tasks-panel-compact .task-state-done :is(.task-state-icon, .task-status-pill) { color: #a1dab7; background: #294036; }
+.tasks-panel-compact .task-progress-label { display: flex; justify-content: space-between; gap: 8px; }
+.tasks-panel-compact .task-progress-track { height: 4px; overflow: hidden; border-radius: 4px; background: var(--task-track); }
+.portal-app .main[data-page='/'] .tasks-panel-compact .task-progress-track > span { display: block; height: 100%; margin: 0; border-radius: inherit; background: var(--task-accent); }
+.tasks-panel-compact .dashboard-empty b { color: var(--task-muted); }
+@media (max-height: 850px) {
+  .portal-app .main[data-page='/'] .personal-task-column .tasks-panel { --task-preview-row-height: 73px; }
+  .portal-app .main[data-page='/'] .personal-task-column a.tasks-row { padding-block: 5px; }
+  .tasks-panel-compact .tasks-row-content { gap: 2px; }
+}
 .personal-documents { grid-area: documents; padding: 14px 18px 4px; }
 .personal-documents > header { align-items: center; margin-bottom: 8px; }
 .personal-documents > header a { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; }
@@ -269,7 +275,6 @@ b, strong { font-weight: 600; }
   .personal-week { padding-top: 16px; }
   .personal-week > header { margin-bottom: 10px; }
   .personal-week-days { min-height: 85px; }
-  .personal-footer { padding-top: 7px; }
 }
 @container personal (max-width: 850px) {
   .personal-grid { grid-template-columns: minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.25fr); grid-template-areas: 'identity progress tasks' 'identity next tasks' 'week week week' 'documents documents documents'; grid-template-rows: auto; }
@@ -290,7 +295,6 @@ b, strong { font-weight: 600; }
   .portal-app .main[data-section][data-page] .section-navigation-heading h1 { font-size: 23px; }
   .portal-topbar { min-height: 62px; height: 62px; padding: 0 16px 0 64px; }
   .portal-topbar-actions { gap: 4px; }
-  .portal-mobile-trigger { top: 11px; left: 12px; }
   .personal-welcome { align-items: flex-start; margin: 2px 0 18px; flex-wrap: wrap; gap: 15px; }
   .personal-welcome h2 { font-size: 28px; }
   .personal-totals { gap: 24px; }
@@ -303,7 +307,6 @@ b, strong { font-weight: 600; }
   .personal-card h3 { font-size: 13px; }
   .personal-portrait h3 { font-size: 13px; }
   .personal-task-column .tasks-row { flex-direction: row; }
-  .personal-footer { gap: 12px; flex-wrap: wrap; }
   .self-profile-layout { grid-template-columns: minmax(0,1fr); }
   .self-profile-details dl > div { grid-template-columns: minmax(0,1fr); gap: 5px; }
 }
@@ -315,7 +318,6 @@ b, strong { font-weight: 600; }
   .portal-topbar-actions .portal-avatar { width: 28px; height: 28px; font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .personal-progress-track > span { transition: none; }
 }
 @container personal (max-width: 700px) {
   .personal-grid { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: 'identity tasks' 'progress next' 'week week' 'documents documents'; }
@@ -347,8 +349,6 @@ b, strong { font-weight: 600; }
   .personal-document-row { padding: 6px 0; font-size: 11px; }
   .personal-document-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .portal-app .main[data-page='/'] .personal-document-row .status { min-height: 0; padding: 3px 5px; font-size: 10px; }
-  .personal-footer { padding-top: 4px; }
-  .portal-app .main[data-page='/'] .personal-footer > .btn { min-height: 32px; height: 32px; padding-block: 5px; }
 }
 @media print {
   .portal-topbar { display: none; }

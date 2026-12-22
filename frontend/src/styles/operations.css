@@ -8,7 +8,7 @@
 .delegation-list li > div { min-width:0; overflow-wrap:anywhere; }
 .attention-intro { color:var(--ui-muted); font-size:13px; margin:8px 0 0; max-width:640px; }
 .attention-deadlines { display:flex; flex-wrap:wrap; gap:8px; }
-.attention-action-label { color:var(--ui-primary); font-size:12px; font-weight:600; max-width:190px; flex-shrink:0; }
+.attention-action-label { display:inline-flex; align-items:center; gap:5px; color:var(--ui-primary); font-size:12px; font-weight:600; max-width:190px; flex-shrink:0; }
 .attention-updated { color:var(--ui-muted); font-size:12px; }
 .attention-action .operation-overdue { color:var(--danger); font-weight:600; }
 .portal-app .main[data-section][data-page='/attention'] .attention-action { padding:16px 18px; }
@@ -49,21 +49,8 @@
 .task-focused { outline:2px solid var(--ui-primary); outline-offset:2px; }
 .review-layout>.operation-detail { position:sticky; top:16px; }
 @media(max-width:640px) { .reason-links { grid-template-columns:1fr; } }
-.notification-count { margin-left:auto; font-size:11px; border-radius:12px; padding:2px 7px; background:var(--ui-primary); color:white; }
 .employee-work-profile { border-block:1px solid var(--ui-line); padding-block:16px; margin-block:16px; }
 .employee-work-profile details { padding-block:10px; }
 .operation-detail .insight-stat-grid { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
 @media(max-width:1000px) { .review-layout { grid-template-columns:1fr; } }
 @media(max-width:640px) { .operation-form { grid-template-columns:1fr; } .action-row { flex-wrap:wrap; gap:10px; padding:16px; } .action-row>div { flex-basis:70%; } .operation-detail { padding:18px; } }
-.device-alert-settings { position:relative; }
-.device-alert-settings summary { cursor:pointer; list-style:none; }
-.device-alert-settings summary::-webkit-details-marker { display:none; }
-.device-alert-settings-menu { position:absolute; z-index:5; inset-inline-end:0; top:calc(100% + 6px); width:max-content; max-width:min(420px,calc(100vw - 40px)); padding:12px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-panel); box-shadow:var(--ui-shadow); }
-.device-alert-settings-menu .actions { flex-wrap:wrap; }
-.device-alert-settings p { margin:10px 0; }
-.device-alert-settings button[aria-pressed='true'] { color:var(--ui-primary); border-color:var(--ui-primary); }
-@media (max-width:600px) {
-  .page-toolbar:has(.device-alert-settings) { position:relative; }
-  .device-alert-settings { position:static; }
-  .device-alert-settings-menu { inset-inline:0; margin-inline:auto; max-width:100%; }
-}

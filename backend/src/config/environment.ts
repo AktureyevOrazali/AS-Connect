@@ -16,6 +16,19 @@ export function validateEnvironment(env: Record<string, unknown>) {
   config.PORT = port;
   config.HOST ??= '0.0.0.0';
   config.CORS_ORIGINS ??= 'http://localhost:5174,http://127.0.0.1:5174';
+  if (
+    config.AZIA_TRAINING_STAND === 'true' &&
+    (config.NODE_ENV !== 'development' ||
+      config.HOST !== '127.0.0.1' ||
+      database.hostname !== '127.0.0.1' ||
+      database.port !== '55439' ||
+      database.pathname !== '/azia_training' ||
+      !config.AZIA_UPLOADS_ROOT)
+  ) {
+    throw new Error(
+      'Training requires a loopback API, dedicated PostgreSQL and uploads.',
+    );
+  }
   const expiresIn = config.JWT_EXPIRES_IN ?? '7d';
   if (typeof expiresIn !== 'string' || !/^[1-9]\d*(s|m|h|d)$/.test(expiresIn)) {
     throw new Error('JWT_EXPIRES_IN must be a duration such as 1h or 7d');

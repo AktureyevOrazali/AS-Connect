@@ -1,3 +1,5 @@
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { ToggleSquash } from '../components/ToggleSquash';
 import { RefreshCw as ActionRefreshCwIcon, Save as ActionSaveIcon, ShieldCheck as ActionShieldCheckIcon } from '../icons';
 import { ActionButton } from '../components/ActionButton';
 import { useEffect, useState } from 'react';
@@ -188,13 +190,7 @@ export function IntegrationsPage() {
     setConfig((prev) => ({ ...prev, ...patch }));
   };
 
-  if (loading) {
-    return (
-      <div className="empty">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingSkeleton variant="form" toolbar />;
 
   return (
     <div>
@@ -248,16 +244,14 @@ export function IntegrationsPage() {
           <div className="form-grid">
             <div className="form-group full" style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
+                <ToggleSquash
                   checked={enabled}
                   onChange={(e) => setEnabled(e.target.checked)}
                 />
                 <span>Включить интеграцию</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
+                <ToggleSquash
                   checked={mockMode}
                   onChange={(e) => setMockMode(e.target.checked)}
                 />
@@ -368,8 +362,7 @@ export function IntegrationsPage() {
               <>
                 <div className="form-group full">
                   <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                    <input
-                      type="checkbox"
+                    <ToggleSquash
                       checked={config.pgSync?.enabled || false}
                       onChange={(e) =>
                         updateConfig({
@@ -461,8 +454,7 @@ export function IntegrationsPage() {
 
             <div className="form-grid">
               <div className="form-group full" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <input
-                  type="checkbox"
+                <ToggleSquash
                   id="csvWatcherEnabled"
                   checked={config.csvWatcher?.enabled || false}
                   onChange={(e) =>
@@ -559,11 +551,11 @@ export function IntegrationsPage() {
           )}
         </div>
 
-        <div className="modal-foot" style={{ borderTop: '1px solid var(--border)', padding: '16px 20px' }}>
+        <div className="modal-foot integration-footer">
           <ActionButton icon={<ActionRefreshCwIcon size={18} />} type="button" className="btn btn-light" onClick={load} disabled={loading}>
             Обновить
           </ActionButton>
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div className="integration-actions">
             <ActionButton icon={<ActionShieldCheckIcon size={18} />}
               type="button"
               className="btn btn-success"

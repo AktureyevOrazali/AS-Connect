@@ -7,10 +7,12 @@ import { brotliCompressSync, gzipSync, constants } from 'node:zlib'
 const httpsConfig = process.env.AZIA_HTTPS_CONFIG
   ? JSON.parse(readFileSync(process.env.AZIA_HTTPS_CONFIG, 'utf8').replace(/^\uFEFF/, '')) as { pfxPath: string; passphrase: string }
   : undefined
+const apiTarget = process.env.AZIA_API_TARGET || 'http://127.0.0.1:3001'
 
 // https://vite.dev/config/
 export default defineConfig({
   base: process.env.ASSET_BASE_URL || '/',
+  envDir: process.env.AZIA_FRONTEND_ENV_DIR,
   plugins: [react(), tailwindcss(), {
     name: 'precompressed-assets',
     generateBundle(_options, bundle) {
@@ -31,11 +33,11 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:3001',
+        target: apiTarget,
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://127.0.0.1:3001',
+        target: apiTarget,
         changeOrigin: true,
       },
     },

@@ -1,8 +1,10 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
   Get,
+  Header,
   Param,
   ParseEnumPipe,
   ParseUUIDPipe,
@@ -10,8 +12,15 @@ import {
   Post,
   Put,
   Query,
+  Res,
+  StreamableFile,
+  UploadedFiles,
   UseGuards,
+  UseInterceptors,
+  ValidationPipe,
 } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -21,8 +30,33 @@ import { GlobalTasksService } from './global-tasks.service';
 import { CreateGlobalTaskDto } from './dto/create-global-task.dto';
 import { UpdateGlobalTaskDto } from './dto/update-global-task.dto';
 import { TaskStatusDto, WorkStatusDto } from './dto/task-status.dto';
-import { boardScopes, SaveTaskBoardDto, type BoardScope } from './dto/task-board.dto';
-const boardScopeParam = new ParseEnumPipe(Object.fromEntries(boardScopes.map(scope => [scope, scope])));
+import {
+  boardScopes,
+  SaveTaskBoardDto,
+  type BoardScope,
+} from './dto/task-board.dto';
+const boardScopeParam = new ParseEnumPipe(
+  Object.fromEntries(boardScopes.map((scope) => [scope, scope])),
+);
+const taskPayload = new ValidationPipe({
+  expectedType: CreateGlobalTaskDto,
+  whitelist: true,
+  forbidNonWhitelisted: true,
+  transform: true,
+});
+
+function parseTaskPayload(value: unknown): unknown {
+  if (typeof value === 'string') {
+    try {
+      const data: unknown = JSON.parse(value);
+      if (data && typeof data === 'object' && !Array.isArray(data)) return data;
+    } catch {
+      // Invalid JSON is handled the same way as a missing payload.
+    }
+  }
+  throw new BadRequestException('Некорректные данные задачи');
+}
+
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('global-tasks')
 export class GlobalTasksController {
@@ -62,6 +96,44 @@ export class GlobalTasksController {
   ) {
     return this.service.create(dto, user);
   }
+  @Post('with-attachments')
+  @Roles('ADMIN', 'DIRECTOR', 'DEPUTY')
+  @UseInterceptors(
+    FilesInterceptor('files', 5, {
+      limits: { files: 5, fileSize: 10 * 1024 * 1024, fields: 1 },
+    }),
+  )
+  async createWithAttachments(
+    @Body('task', { transform: parseTaskPayload }, taskPayload)
+    dto: unknown,
+    @UploadedFiles() files: Express.Multer.File[],
+    @CurrentUser() user: RequestUser,
+  ) {
+    if (!files?.length) throw new BadRequestException('Выберите файлы');
+    return this.service.create(dto as CreateGlobalTaskDto, user, files);
+  }
+  @Get(':id/attachments/:fileId')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async downloadAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+    @CurrentUser() user: RequestUser,
+    @Query('scope') scope: string | undefined,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const file = await this.service.downloadAttachment(
+      id,
+      fileId,
+      user,
+      scope === 'team',
+    );
+    response.attachment(file.name);
+    response.type('application/octet-stream');
+    return new StreamableFile(file.content, {
+      type: 'application/octet-stream',
+      length: file.content.length,
+    });
+  }
   @Patch(':id/status') setStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TaskStatusDto,
@@ -77,14 +149,18 @@ export class GlobalTasksController {
   ) {
     return this.service.setSubtaskStatus(id, subtaskId, dto.status, user);
   }
-  @Patch(':id/created-status') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') setCreatedStatus(
+  @Patch(':id/created-status')
+  @Roles('ADMIN', 'DIRECTOR', 'DEPUTY')
+  setCreatedStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TaskStatusDto,
     @CurrentUser() user: RequestUser,
   ) {
     return this.service.setCreatedStatus(id, dto, user);
   }
-  @Patch(':id/company-status') @Roles('ADMIN', 'DIRECTOR', 'DEPUTY') setCompanyStatus(
+  @Patch(':id/company-status')
+  @Roles('ADMIN', 'DIRECTOR', 'DEPUTY')
+  setCompanyStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TaskStatusDto,
     @CurrentUser() user: RequestUser,

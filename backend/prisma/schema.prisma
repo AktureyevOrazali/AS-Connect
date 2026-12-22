@@ -69,8 +69,26 @@ model User {
   delegationsReceived ApprovalDelegation[] @relation("DelegationDeputy")
   createdTasks GlobalTask[] @relation("TaskCreator")
   taskBoards TaskBoard[]
+  calendarEvents CalendarEvent[]
   honorNominations HonorNomination[]
   @@index([managedOrganizationId])
+}
+
+model CalendarEvent {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  day         DateTime @db.Date
+  startMinute Int
+  endMinute   Int
+  revision    Int      @default(1)
+  predecessorId String?
+  predecessor CalendarEvent? @relation("CalendarEventSequence", fields: [predecessorId], references: [id], onDelete: NoAction)
+  followers   CalendarEvent[] @relation("CalendarEventSequence")
+
+  @@index([userId, day, startMinute])
+  @@index([predecessorId])
 }
 
 model Organization {
@@ -619,8 +637,22 @@ model GlobalTask {
   selfAssigned Boolean @default(false)
   creator User? @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: SetNull)
   assignments GlobalTaskAssignment[]
+  selfSubtasks GlobalTaskSubtask[]
+  attachments GlobalTaskAttachment[]
   boardPlacements TaskBoardPlacement[]
   @@index([creatorId, selfAssigned])
+}
+
+model GlobalTaskAttachment {
+  id       String @id @default(uuid())
+  taskId   String
+  task     GlobalTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  name     String
+  size     Int
+  position Int
+  content  Bytes
+
+  @@index([taskId, position])
 }
 
 model GlobalTaskAssignment {
@@ -640,13 +672,16 @@ model GlobalTaskAssignment {
 
 model GlobalTaskSubtask {
   id String @id @default(uuid())
-  assignmentId String
-  assignment GlobalTaskAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  assignmentId String?
+  assignment GlobalTaskAssignment? @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  selfTaskId String?
+  selfTask GlobalTask? @relation(fields: [selfTaskId], references: [id], onDelete: Cascade)
   title String
   status String @default("Назначено")
   position Int
 
   @@index([assignmentId, position])
+  @@index([selfTaskId, position])
 }
 
 model AuditLog {

@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  ParseEnumPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { UserRole } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -32,6 +40,15 @@ export class AuthController {
     @Body() dto: ChangePasswordDto,
   ) {
     return this.authService.changePassword(user.userId, dto);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('test-workflow-role')
+  switchTestWorkflowRole(
+    @CurrentUser() user: { userId: string },
+    @Body('role', new ParseEnumPipe(UserRole)) role: UserRole,
+  ) {
+    return this.authService.switchTestWorkflowRole(user.userId, role);
   }
 
   @UseGuards(JwtAuthGuard)

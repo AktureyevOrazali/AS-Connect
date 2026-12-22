@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tripCalendarDays, tripPeriod, shiftTripMonth } from '../src/utils/tripCalendar.ts';
+import { calendarMonthDays, shiftCalendarMonth } from '../src/utils/calendarMonth.ts';
+import { tripPeriod } from '../src/utils/tripCalendar.ts';
 
 test('calendar uses full Monday–Sunday weeks and includes leap day', () => {
-  const days = tripCalendarDays('2024-02');
+  const days = calendarMonthDays('2024-02');
   assert.equal(days[0], '2024-01-29');
   assert.equal(days.at(-1), '2024-03-03');
   assert.equal(days.length % 7, 0);
@@ -12,8 +13,8 @@ test('calendar uses full Monday–Sunday weeks and includes leap day', () => {
 });
 
 test('month navigation crosses year boundaries', () => {
-  assert.equal(shiftTripMonth('2026-12', 1), '2027-01');
-  assert.equal(shiftTripMonth('2026-01', -1), '2025-12');
+  assert.equal(shiftCalendarMonth('2026-12', 1), '2027-01');
+  assert.equal(shiftCalendarMonth('2026-01', -1), '2025-12');
 });
 
 test('trip periods preserve date ranges and reject invalid dates', () => {

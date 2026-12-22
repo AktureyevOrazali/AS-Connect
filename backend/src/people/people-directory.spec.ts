@@ -1,6 +1,7 @@
 import { PeopleService } from './people.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { RequestUser } from '../auth/interfaces/request-user.interface';
+import type { Prisma } from '@prisma/client';
 
 describe('Employee directory payload', () => {
   const user = { id: 'admin', role: 'DIRECTOR' } as RequestUser;
@@ -22,7 +23,7 @@ describe('Employee directory payload', () => {
       };
       const people = {
         findMany: jest
-          .fn()
+          .fn<Promise<unknown[]>, [Prisma.PersonFindManyArgs]>()
           .mockImplementation(({ select }) =>
             Promise.resolve([
               select?.enbekContracts
@@ -34,7 +35,10 @@ describe('Employee directory payload', () => {
       };
       const prisma = {
         person: people,
-        $transaction: jest.fn((run) => run({ person: people })),
+        $transaction: jest.fn(
+          (run: (tx: { person: typeof people }) => unknown) =>
+            run({ person: people }),
+        ),
       };
       const service = new PeopleService(prisma as unknown as PrismaService);
 
@@ -42,29 +46,27 @@ describe('Employee directory payload', () => {
         await expect(
           service.findPage(hr, { page: 1, limit: 50, status }),
         ).resolves.toMatchObject({ items: [person], total: 1 });
-        expect(prisma.person.findMany).toHaveBeenCalledWith(
-          expect.objectContaining({
-            where: {
-              AND: [
-                {},
-                { status: status === 'fired' ? 'fired' : { not: 'fired' } },
-                expect.objectContaining({ OR: expect.any(Array) }),
-              ],
-            },
-          }),
+        const filters = people.findMany.mock.calls.flatMap(([args]) =>
+          Array.isArray(args.where?.AND) ? [args.where.AND] : [],
         );
+        expect(
+          filters.some(
+            ([scope, state, visibility]) =>
+              Object.keys(scope).length === 0 &&
+              JSON.stringify(state.status) ===
+                JSON.stringify(
+                  status === 'fired' ? 'fired' : { not: 'fired' },
+                ) &&
+              Array.isArray(visibility.OR),
+          ),
+        ).toBe(true);
       }
       await expect(service.findAll(hr, true)).resolves.toEqual([
         { ...person, iin: null },
       ]);
-      expect(prisma.person.findMany).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          where: {
-            status: { not: 'fired' },
-            OR: expect.any(Array),
-          },
-        }),
-      );
+      const where = people.findMany.mock.lastCall?.[0].where;
+      expect(where?.status).toEqual({ not: 'fired' });
+      expect(Array.isArray(where?.OR)).toBe(true);
       await expect(service.findCard(person.id, hr)).resolves.toMatchObject({
         ...person,
         iin: null,
@@ -127,7 +129,9 @@ describe('Employee directory payload', () => {
     };
     const prisma = {
       person: people,
-      $transaction: jest.fn((run) => run({ person: people })),
+      $transaction: jest.fn((run: (tx: { person: typeof people }) => unknown) =>
+        run({ person: people }),
+      ),
     };
     const service = new PeopleService(prisma as unknown as PrismaService);
     const expected = {
@@ -198,7 +202,11 @@ describe('Employee directory payload', () => {
         ])
         .mockResolvedValueOnce([{ id: main.id, photo: '/avatar.png' }]),
     };
-    const prisma = { $transaction: jest.fn((run) => run({ person })) };
+    const prisma = {
+      $transaction: jest.fn((run: (tx: { person: typeof person }) => unknown) =>
+        run({ person }),
+      ),
+    };
     const service = new PeopleService(prisma as unknown as PrismaService);
     await expect(
       service.findPage(user, {

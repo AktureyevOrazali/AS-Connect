@@ -104,7 +104,9 @@ describe('AuthService role bootstrap and signup', () => {
     expect(prisma.user.create).not.toHaveBeenCalled();
   });
   it('requires a password for normal login even when demo mode is enabled', async () => {
-    config.get.mockReturnValue('true');
+    config.get.mockImplementation((key: string) =>
+      key === 'DEV_FREE_LOGIN' ? 'true' : undefined,
+    );
     prisma.user.findUnique.mockResolvedValue({
       ...baseUser,
       password: bcrypt.hashSync('correct-password', 4),
@@ -117,7 +119,9 @@ describe('AuthService role bootstrap and signup', () => {
     ).resolves.toHaveProperty('access_token');
   });
   it('does not allow demo bypass for a real employee account', async () => {
-    config.get.mockReturnValue('true');
+    config.get.mockImplementation((key: string) =>
+      key === 'DEV_FREE_LOGIN' ? 'true' : undefined,
+    );
     prisma.user.findUnique.mockResolvedValue({
       ...baseUser,
       password: bcrypt.hashSync('correct-password', 4),
@@ -127,7 +131,9 @@ describe('AuthService role bootstrap and signup', () => {
     ).rejects.toThrow('Демо-вход недоступен');
   });
   it('uses a separate inactive demo identity instead of an employee-bound alias', async () => {
-    config.get.mockReturnValue('true');
+    config.get.mockImplementation((key: string) =>
+      key === 'DEV_FREE_LOGIN' ? 'true' : undefined,
+    );
     prisma.user.findUnique.mockResolvedValue({
       ...baseUser,
       email: 'manager@azia.local',
@@ -166,7 +172,9 @@ describe('AuthService role bootstrap and signup', () => {
       auth.login({ email: 'manager@azia.local', password: '', demo: true }),
     ).rejects.toThrow('Демо-вход недоступен');
     expect(prisma.user.upsert).not.toHaveBeenCalled();
-    config.get.mockReturnValue('true');
+    config.get.mockImplementation((key: string) =>
+      key === 'DEV_FREE_LOGIN' ? 'true' : undefined,
+    );
     prisma.user.upsert.mockResolvedValue({
       ...baseUser,
       role: 'MANAGER',
@@ -176,6 +184,17 @@ describe('AuthService role bootstrap and signup', () => {
     await expect(
       auth.login({ email: 'manager@azia.local', password: '', demo: true }),
     ).rejects.toThrow('не должен быть связан');
+  });
+  it('requires a real login on the dedicated training stand', async () => {
+    config.get.mockImplementation((key: string) =>
+      ['DEV_FREE_LOGIN', 'AZIA_TRAINING_STAND'].includes(key)
+        ? 'true'
+        : undefined,
+    );
+    await expect(
+      auth.login({ email: 'admin@azia.local', password: '', demo: true }),
+    ).rejects.toThrow('Демо-вход недоступен');
+    expect(prisma.user.upsert).not.toHaveBeenCalled();
   });
   it('accepts a service login and returns a required password change without granting demo bypass', async () => {
     prisma.user.findUnique.mockResolvedValue({

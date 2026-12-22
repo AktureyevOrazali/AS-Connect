@@ -1,10 +1,9 @@
-import { MagnifyingDock } from './bencho/MagnifyingDock';
+import { SearchExpand } from "./SearchExpand";
 import { NotificationToasts } from './bencho/NotificationToasts';
 import { DeviceAlertEvents } from './DeviceAlertEvents';
 import { useDeviceAlerts } from '../store/deviceAlerts';
 import { EmployeeWelcome } from './EmployeeWelcome';
 import { PortalTour, type PortalTourStep } from './PortalTour';
-import { CircleHelp } from 'lucide-react';
 import { useFeedback } from './feedback';
 import { TableExpandControls } from './TableExpandControls';
 import { useQuery } from '@tanstack/react-query';
@@ -15,29 +14,30 @@ import { authApi } from '../api/auth';
 import type { ReactNode } from 'react';
 import {
   LogOut,
-  Menu,
+  ClipboardList,
   LayoutDashboard,
   FileText,
   Clock,
   Settings,
-  BarChart3,
+  CalendarDays,
+  CircleHelp,
   Contact,
-  Landmark,
   Briefcase,
   Sun,
   Moon,
   MessageCircle,
+  Grid2X2,
   Bell,
+  BellRing,
   ChevronDown,
   ChevronLeft,
   X,
-  Search,
   type LucideIcon,
 } from '../icons';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Brand } from './Brand';
-import { demoMode } from '../config';
-import { findNavigationPages, portalSections, sectionForPath, visiblePages } from '../router/sections';
+import { demoMode, trainingMode } from '../config';
+import { calendarPath, findNavigationPages, portalSections, sectionForPath, visiblePages } from '../router/sections';
 import { preloadPage } from '../router/pages';
 import { SectionNavigation } from './SectionNavigation';
 import './PortalTopbar.css';
@@ -51,14 +51,20 @@ interface LayoutProps {
 
 const sectionIcons: Record<string, LucideIcon> = {
   workspace: LayoutDashboard, documents: FileText, employees: Contact,
-  time: Clock, finance: Briefcase, analytics: BarChart3,
-  communication: MessageCircle, directories: Landmark, system: Settings,
+  calendar: CalendarDays, time: Clock, finance: Briefcase,
+  communication: MessageCircle, system: Settings,
 };
 
 const navGroups = [
-  { title: 'Работа', sections: ['workspace', 'documents', 'employees', 'communication'] },
-  { title: 'Учёт и отчётность', sections: ['time', 'finance', 'analytics'] },
-  { title: 'Управление', sections: ['directories', 'system'] },
+  { title: 'Работа', sections: ['workspace', 'calendar', 'documents', 'communication'] },
+  { title: 'Компания', sections: ['employees', 'time', 'finance', 'system'] },
+];
+
+const mobileDestinations = [
+  { path: '/', label: 'Главная', icon: LayoutDashboard },
+  { path: '/tasks', label: 'Задачи', icon: ClipboardList },
+  { path: calendarPath, label: 'Календарь', icon: CalendarDays },
+  { path: '/service-docs', label: 'Документы', icon: FileText },
 ];
 
 const sectionPreferenceKey = 'as-connect-nav-sections';
@@ -81,7 +87,7 @@ const roleOptions = [
   { value: 'ACCOUNTING', label: 'Бухгалтер', email: 'accounting@azia.local' },
   { value: 'HR', label: 'Кадровик', email: 'hr@azia.local' },
   { value: 'NONE', label: 'Сотрудник', email: 'employee@azia.local' },
-];
+] as const;
 
 function RoleSwitcher() {
   const { alert } = useFeedback();
@@ -90,11 +96,14 @@ function RoleSwitcher() {
 
   const handleChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const email = e.target.value;
-    if (!email || email === user?.email) return;
+    const selected = roleOptions.find(role => role.email === email);
+    if (!selected || email === user?.email || (user?.testWorkflow && selected.value === user.role)) return;
 
     setIsLoading(true);
     try {
-      const response = await authApi.login({ email, password: 'demo123', demo: true });
+      const response = user?.testWorkflow
+        ? await authApi.switchTestWorkflowRole(selected.value)
+        : await authApi.login({ email, password: 'demo123', demo: true });
       login(response.access_token, response.user);
       window.location.reload();
     } catch (err: any) {
@@ -105,14 +114,17 @@ function RoleSwitcher() {
     }
   };
 
-  const currentEmail = roleOptions.find((role) => user?.isDemo ? role.value === user.role : role.email === user?.email)?.email || '';
+  const options = user?.testWorkflow
+    ? roleOptions.filter(role => ['NONE', 'MANAGER', 'HR', 'ACCOUNTING', 'BRANCH_DIRECTOR'].includes(role.value))
+    : roleOptions;
+  const currentEmail = options.find((role) => user?.isDemo || user?.testWorkflow ? role.value === user.role : role.email === user?.email)?.email || '';
 
   return (
     <div className="role-switcher">
       <label htmlFor="role-switcher">{isLoading ? 'Смена роли...' : 'Текущая роль'}</label>
       <select id="role-switcher" value={currentEmail} onChange={handleChange} disabled={isLoading}>
         {!currentEmail && <option value="">{roleOptions.find((role) => role.value === user?.role)?.label || 'Текущий пользователь'}</option>}
-        {roleOptions.map((role) => (
+        {options.map((role) => (
           <option key={role.email} value={role.email}>
             {role.label}
           </option>
@@ -143,6 +155,7 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const activeSection = sectionForPath(location.pathname);
   const unreadCount = notifications.data?.filter(item => !item.read).length || 0;
+  const NotificationIcon = unreadCount > 0 ? BellRing : Bell;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [navSearch, setNavSearch] = useState('');
   const [tourOpen, setTourOpen] = useState(false);
@@ -160,8 +173,9 @@ export function Layout({ children }: LayoutProps) {
     { route: '/tasks?view=board', anchor: 'task-board', title: 'Доска задач', text: 'Переключитесь на доску, чтобы видеть задачи по статусам. Карточку можно открыть, чтобы прочитать поручение и обновить подзадачи.' },
   ];
   const availablePaths = new Set(availableSections.flatMap(section => section.pages.map(page => page.path)));
+  const onMobileDestination = mobileDestinations.some(({ path }) => path === location.pathname);
   if (availablePaths.has('/service-docs')) tourSteps.push({ route: '/service-docs', anchor: 'new-document', title: 'Новый документ', text: 'Создайте заявление или служебный документ. После отправки маршрут покажет, у кого сейчас документ и какой этап следующий.' });
-  if (user?.personId) tourSteps.push({ route: '/my-calendar', anchor: 'calendar-month', title: 'Мой календарь', text: 'Выберите месяц, чтобы увидеть рабочие дни, подтверждённые отпуска, командировки и сроки задач.' });
+  if (user?.personId) tourSteps.push({ route: '/my-calendar?view=month', anchor: 'calendar-month', title: 'Календарь', text: 'В личном плане видны рабочие дни, подтверждённые отсутствия и сроки задач. Графики командировок и отпусков открываются здесь же, если у вас есть доступ.' });
   if (availablePaths.has('/community')) tourSteps.push({ route: '/community', anchor: 'new-chat', title: 'Новый чат', text: 'Создайте личный или групповой чат. В списке также доступны каналы и официальные новости.' });
   const startTour = () => { setMobileOpen(false); setTourOpen(true); };
   const selectDestination = () => {
@@ -171,16 +185,27 @@ export function Layout({ children }: LayoutProps) {
 
   useEffect(() => { localStorage.setItem('as-connect-nav-view', collapsed ? 'compact' : 'expanded'); }, [collapsed]);
   useEffect(() => { localStorage.setItem(sectionPreferenceKey, JSON.stringify(sectionOverrides)); }, [sectionOverrides]);
-  useEffect(() => { pageContent.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' }); }, [location.pathname]);
-  useEffect(() => {
-    const animation = pageContent.current?.animate(
-      [{ opacity: .5, translate: '0 8px' }, { opacity: 1, translate: '0 0' }],
-      { duration: 300, easing: 'ease-out' },
-    );
-    return () => animation?.cancel();
+  useLayoutEffect(() => {
+    const content = pageContent.current;
+    if (!content) return;
+    content.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (preference.matches || typeof content.animate !== 'function') return;
+    const entry = content.animate([{ opacity: .84 }, { opacity: 1 }], {
+      id: 'portal-page-enter', duration: 200, easing: 'cubic-bezier(.22, 1, .36, 1)',
+    });
+    const reduceMotion = () => { if (preference.matches) entry.cancel(); };
+    preference.addEventListener('change', reduceMotion);
+    return () => {
+      entry.cancel();
+      preference.removeEventListener('change', reduceMotion);
+    };
   }, [location.pathname]);
   useEffect(() => {
     if (!mobileOpen) return;
+    const phone = matchMedia('(max-width: 760px)');
+    const closeOnDesktop = () => { if (!phone.matches) setMobileOpen(false); };
+    phone.addEventListener('change', closeOnDesktop);
     const previousOverflow = document.body.style.overflow;
     const trigger = mobileTrigger.current;
     document.body.style.overflow = 'hidden';
@@ -195,25 +220,29 @@ export function Layout({ children }: LayoutProps) {
       }
     };
     document.addEventListener('keydown', handleKey);
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener('keydown', handleKey); trigger?.focus(); };
+    return () => {
+      phone.removeEventListener('change', closeOnDesktop);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKey);
+      trigger?.focus();
+    };
   }, [mobileOpen]);
 
   return (
     <div className={`app portal-app${collapsed ? ' sidebar-collapsed' : ''}${mobileOpen ? ' mobile-nav-open' : ''}`}>
       <a className="skip-content" href="#portal-content">Перейти к содержимому</a>
-      <button ref={mobileTrigger} type="button" className="portal-mobile-trigger" onClick={() => setMobileOpen(true)} aria-label="Открыть меню" aria-expanded={mobileOpen} aria-controls="portal-navigation"><Menu size={20} /></button>
-      <aside ref={sidebar} id="portal-navigation" className="portal-sidebar" aria-label="Навигация портала">
+      <aside ref={sidebar} id="portal-navigation" className="portal-sidebar" role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} aria-label="Навигация портала">
         <div className="portal-brand-row">
           <NavLink to="/" className="portal-brand" title="AS-Connect — Главная" onClick={() => setMobileOpen(false)}><Brand compact={collapsed && !mobileOpen} /></NavLink>
           <button type="button" className="portal-collapse" onClick={() => { setCollapsed(value => !value); setNavSearch(''); }} aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'} aria-expanded={!collapsed} title={collapsed ? 'Развернуть меню' : 'Свернуть меню'}><ChevronLeft size={18} /></button>
           <button type="button" className="portal-mobile-close" onClick={() => setMobileOpen(false)} aria-label="Закрыть меню"><X size={20} /></button>
         </div>
-        <div className="portal-nav-search"><Search size={16} aria-hidden="true" /><input type="search" aria-label="Поиск по навигации" placeholder="Страницы и реестры" value={navSearch} onChange={event => setNavSearch(event.target.value)} onKeyDown={event => {
+        <SearchExpand className="portal-nav-search" fill aria-label="Поиск по навигации" placeholder="Страницы и реестры" value={navSearch} onValueChange={setNavSearch} onKeyDown={event => {
           if (event.key === 'Enter' && searchResults[0] && !event.nativeEvent.isComposing) {
             navigate(searchResults[0].path);
             selectDestination();
           }
-        }} /></div>
+        }} />
         <nav className="portal-nav" aria-label={searching ? 'Результаты поиска по навигации' : 'Разделы портала'}>
           {searching ? (searchResults.length ? searchResults.map(result => (
             <Link key={result.path} to={result.path} className="portal-nav-result" onClick={selectDestination} onPointerEnter={() => preloadPage(result.path)} onFocus={() => preloadPage(result.path)}>
@@ -228,12 +257,12 @@ export function Layout({ children }: LayoutProps) {
                 const path = section.pages[0].path;
                 const active = activeSection?.id === section.id;
                 const hasPages = section.pages.length > 1;
-                const expanded = sectionOverrides[section.id] ?? active;
+                  const expanded = sectionOverrides[section.id] ?? (active && !(mobileOpen && onMobileDestination));
                 const pagesId = `portal-pages-${section.id}`;
                 return <div key={section.id}>
                   <div className="portal-nav-section-row">
                     <Link to={path} onClick={selectDestination} onPointerEnter={() => preloadPage(path)} onFocus={() => preloadPage(path)} title={section.label} aria-label={section.label} aria-current={active && !hasPages ? 'page' : undefined} className={`portal-nav-item${active ? ' active' : ''}`}>
-                      <Icon size={18} strokeWidth={1.8} /><span>{section.label}</span>{section.id === 'workspace' && unreadCount > 0 && <b className="notification-count" aria-label="Непрочитанные уведомления">{unreadCount > 99 ? '99+' : unreadCount}</b>}
+                      <Icon size={18} strokeWidth={1.8} /><span>{section.label}</span>
                     </Link>
                     {hasPages && <button type="button" className="portal-nav-toggle" aria-controls={pagesId} aria-expanded={expanded}
                       aria-label={`${expanded ? 'Свернуть' : 'Раскрыть'} страницы раздела «${section.label}»`}
@@ -241,9 +270,13 @@ export function Layout({ children }: LayoutProps) {
                       <ChevronDown size={16} aria-hidden="true" />
                     </button>}
                   </div>
-                  {hasPages && <ul id={pagesId} className="portal-nav-pages" hidden={!expanded}>
-                    {section.pages.map(page => <li key={page.path}><NavLink to={page.path} end onClick={selectDestination} onPointerEnter={() => preloadPage(page.path)} onFocus={() => preloadPage(page.path)}>{page.label}</NavLink></li>)}
-                  </ul>}
+                  {hasPages && <div id={pagesId} className="portal-nav-disclosure" data-expanded={expanded} inert={!expanded}>
+                    <div className="portal-nav-disclosure-clip">
+                      <ul className="portal-nav-pages">
+                        {section.pages.map(page => <li key={page.path}><NavLink to={page.path} end onClick={selectDestination} onPointerEnter={() => preloadPage(page.path)} onFocus={() => preloadPage(page.path)}>{page.label}</NavLink></li>)}
+                      </ul>
+                    </div>
+                  </div>}
                 </div>;
               })}
             </div>
@@ -251,25 +284,40 @@ export function Layout({ children }: LayoutProps) {
         </nav>
         <div className="portal-sidebar-footer">
           <Link to="/profile" className="portal-profile" title={`${user?.name || ''} · ${roleLabel}`} aria-label="Мой профиль" onClick={() => setMobileOpen(false)}><div className="portal-avatar">{getInitials(user?.name)}</div><div className="portal-profile-text"><b>{user?.name || 'Пользователь'}</b><span>{roleLabel}</span></div></Link>
-          {demoMode && <details className="portal-demo-role"><summary>Демо-режим</summary><RoleSwitcher /></details>}
+          {(demoMode || user?.testWorkflow) && <details className="portal-demo-role"><summary>{user?.testWorkflow ? 'Учебные роли' : 'Демо-режим'}</summary><RoleSwitcher /></details>}
           <div className="portal-utilities">
             <button type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Переключить на дневную тему' : 'Переключить на ночную тему'} title={theme === 'dark' ? 'Дневная тема' : 'Ночная тема'}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}<span>{theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}</span></button>
             <button type="button" onClick={() => { logout(); navigate('/login'); }} aria-label="Выйти" title="Выйти"><LogOut size={18} /><span>Выйти</span></button>
           </div>
+          <button className="portal-mobile-help" type="button" aria-label="Инструкция по порталу" onClick={startTour}><CircleHelp size={18} aria-hidden="true" />Инструкция по порталу</button>
         </div>
       </aside>
       <button type="button" className="portal-overlay" onClick={() => setMobileOpen(false)} aria-label="Закрыть меню" aria-hidden={!mobileOpen} disabled={!mobileOpen} tabIndex={-1} />
-      <main className="main" data-page={location.pathname} data-section={activeSection?.id}>
+      <main className="main" data-page={location.pathname} data-section={activeSection?.id} inert={mobileOpen}>
         <header className="portal-topbar">
-          <SectionNavigation unreadCount={unreadCount} />
-          {location.pathname === '/people' && <MagnifyingDock inline />}
-          <div className="portal-topbar-actions"><button type="button" className="portal-topbar-notifications" data-tour="help" aria-label="Инструкция по порталу" title="Инструкция по порталу" onClick={startTour}><CircleHelp size={18} /></button><Link to="/notifications" data-tour="notifications" className="portal-topbar-notifications" aria-label={`Уведомления${unreadCount ? `: ${unreadCount} непрочитанных` : ''}`} title="Уведомления"><Bell size={18} />{unreadCount > 0 && <span>{unreadCount}</span>}</Link><Link to="/profile" className="portal-topbar-profile" aria-label="Мой профиль" title={user?.name}><span className="portal-avatar">{getInitials(user?.name)}</span></Link></div>
+          {trainingMode && <span className="portal-training-label" aria-label="Учебный режим">Учебный<span> режим</span></span>}
+          <SectionNavigation />
+          <div className="portal-topbar-actions">
+            <button type="button" className="portal-topbar-notifications" data-tour="help" aria-label="Инструкция по порталу" title="Инструкция по порталу" onClick={startTour}><CircleHelp size={18} aria-hidden="true" /></button>
+            <Link to="/notifications" data-tour="notifications" className="portal-topbar-notifications" data-unread={unreadCount > 0 || undefined} aria-label={`Уведомления${unreadCount ? `: ${unreadCount} непрочитанных` : ''}`} title="Уведомления"><NotificationIcon size={18} aria-hidden="true" /></Link>
+            <Link to="/profile" className="portal-topbar-profile" aria-label="Мой профиль" title={user?.name}><span className="portal-avatar">{getInitials(user?.name)}</span></Link>
+          </div>
         </header>
-        <section id="portal-content" tabIndex={-1} className="content"><div ref={pageContent} className="section-page-content">{children}</div></section>
+        <section id="portal-content" tabIndex={-1} className="content" data-scrollbar={location.pathname === '/tasks' ? 'hidden' : undefined}><div ref={pageContent} className="section-page-content">{children}</div></section>
       </main>
-      {location.pathname !== '/people' && <MagnifyingDock />}
-      <NotificationToasts key={user?.id} items={notifications.data} onNavigate={navigate} />
-      {user && <DeviceAlertEvents key={user.id} userId={user.id} items={notifications.data} navigate={navigate} />}
+      <nav className="portal-bottom-nav" aria-label="Быстрая навигация" inert={mobileOpen}>
+        {mobileDestinations.filter(({ path }) => availablePaths.has(path)).map(({ path, label, icon: Icon }) => {
+          const current = location.pathname === path || (path === '/service-docs' && location.pathname === '/documents/new');
+          return <Link key={path} to={path === calendarPath ? `${path}?view=agenda` : path} aria-current={current ? 'page' : undefined}>
+            <span><Icon size={21} strokeWidth={1.8} aria-hidden="true" /></span>{label}
+          </Link>;
+        })}
+        <button ref={mobileTrigger} type="button" onClick={() => setMobileOpen(true)} aria-label="Открыть меню" aria-expanded={mobileOpen} aria-controls="portal-navigation">
+          <span><Grid2X2 size={21} aria-hidden="true" /></span>Ещё
+        </button>
+      </nav>
+      <NotificationToasts key={`notifications-${user?.id}`} items={notifications.data} userId={user?.id} />
+      {user && <DeviceAlertEvents key={`device-alerts-${user.id}`} userId={user.id} items={notifications.data} navigate={navigate} />}
       <EmployeeWelcome key={`welcome-${user?.id}`} onStartTour={startTour} />
       {tourOpen && <PortalTour steps={tourSteps} onClose={() => setTourOpen(false)} />}
       <TableExpandControls />

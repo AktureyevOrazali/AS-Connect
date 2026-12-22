@@ -157,7 +157,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .sidebar-collapsed .portal-profile { justify-content: center; }
 .sidebar-collapsed .portal-utilities { flex-direction: column; gap: 4px; }
 .sidebar-collapsed .portal-utilities button:first-child { justify-content: center; }
-.portal-mobile-trigger, .portal-mobile-close, .portal-overlay { display: none !important; }
+.portal-mobile-close, .portal-overlay { display: none !important; }
 .skip-content { position: fixed; top: -100px; left: 16px; padding: 10px 16px; color: #fff; background: var(--ui-primary); border-radius: 8px; z-index: 1000; }
 .skip-content:focus { top: 12px; }
 /* Controls share a 44px rhythm; table icon actions are square. */
@@ -267,11 +267,10 @@ textarea { color: var(--ui-text); background: var(--ui-panel); border: 1px solid
 }
 @media (max-width: 760px) {
   .app .dashboard-grid { grid-template-columns: minmax(0, 1fr); }
-  .portal-app, .portal-app.sidebar-collapsed { display: block; }
+  .portal-app, .portal-app.sidebar-collapsed { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   .portal-app .main { height: 100%; }
-  .portal-sidebar { position: fixed; top: 0; left: 0; width: 280px; max-width: calc(100vw - 56px); height: 100dvh; transform: translateX(-100%); visibility: hidden; transition: transform .2s; z-index: 100; }
-  .mobile-nav-open .portal-sidebar { transform: translateX(0); visibility: visible; }
-  .portal-mobile-trigger { display: inline-flex !important; align-items: center; justify-content: center; position: fixed; left: 16px; top: 12px; width: 44px; height: 44px; min-height: 44px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-panel); color: var(--ui-text); z-index: 30; box-shadow: var(--ui-shadow); }
+  .portal-sidebar { position: fixed; inset: auto 0 0; width: 100%; height: min(680px, 85dvh); padding-bottom: env(safe-area-inset-bottom); border: 1px solid var(--ui-line); border-radius: 20px 20px 0 0; transform: translateY(100%); visibility: hidden; transition: transform .2s; z-index: 100; }
+  .mobile-nav-open .portal-sidebar { transform: translateY(0); visibility: visible; }
   .portal-sidebar .portal-mobile-close { display: inline-flex !important; width: 36px; height: 36px; }
   .portal-collapse { display: none !important; }
   .portal-overlay { display: block !important; position: fixed; inset: 0; background: rgba(9,18,34,.6); border: 0; z-index: 90; }
@@ -430,7 +429,9 @@ textarea { color: var(--ui-text); background: var(--ui-panel); border: 1px solid
 .portal-sidebar .portal-nav-toggle { flex: 0 0 34px; min-height: 38px; padding: 0; }
 .portal-nav-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .portal-nav-pages { display: grid; gap: 4px; margin: 6px 0 12px 21px; padding: 2px 0 2px 12px; border-left: 1px solid var(--ui-line); list-style: none; }
-.portal-nav-pages[hidden] { display: none; }
+.portal-nav-disclosure { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.portal-nav-disclosure[data-expanded="true"] { grid-template-rows: 1fr; opacity: 1; }
+.portal-nav-disclosure-clip { min-block-size: 0; overflow: clip; }
 .portal-nav-pages li { margin: 0; }
 .portal-nav-pages a, .portal-nav-result { display: block; padding: 7px 10px; border-radius: 8px; color: var(--ui-muted); font-size: 13px; line-height: 1.4; text-decoration: none; }
 .portal-nav-pages a { padding-block: 9px; }
@@ -439,8 +440,8 @@ textarea { color: var(--ui-text); background: var(--ui-panel); border: 1px solid
 .portal-nav-result { padding: 9px 12px; color: var(--ui-text); }
 .portal-nav-result small { display: block; margin-top: 2px; color: var(--ui-muted); }
 .sidebar-collapsed .portal-nav-search { display: none; }
-.sidebar-collapsed .portal-nav-pages { display: none; }
 @media (min-width: 761px) {
+  .sidebar-collapsed .portal-nav-disclosure { display: none; }
   .sidebar-collapsed .portal-nav-section-row > .portal-nav-item { flex: 0 0 40px; }
   .sidebar-collapsed .portal-sidebar .portal-nav-toggle { display: none; }
 }
@@ -507,7 +508,6 @@ textarea { color: var(--ui-text); background: var(--ui-panel); border: 1px solid
 }
 @media (max-width: 760px) {
   .sidebar-collapsed .portal-nav-search { display: flex; }
-  .sidebar-collapsed .portal-nav-pages:not([hidden]) { display: grid; }
   .portal-sidebar .portal-nav-toggle { flex-basis: 44px; min-height: 44px; }
   .portal-nav-pages a { padding-block: 12px; }
   .dashboard-page .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

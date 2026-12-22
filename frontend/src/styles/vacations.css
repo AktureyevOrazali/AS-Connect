@@ -1,35 +1,15 @@
-.vc-calendar { overflow: hidden; }
-.vc-top, .vc-footer { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px; }
-.vc-month { display:flex; align-items:center; gap:8px; }
-.vc-month input { width:180px; font-weight:600; }
-.vc-count { color:var(--muted); font-size:13px; white-space:nowrap; }
-.vc-filters { display:grid; grid-template-columns:1.2fr 1fr 1fr .9fr; gap:10px; padding:0 24px 20px; }
-.vc-filters > * { min-width:0; width:100%; }
-.vc-scroll { overflow:auto; max-height:65vh; border-block:1px solid var(--line); }
-.app .vc-table { table-layout:fixed; border-collapse:separate; border-spacing:0; min-width:0; }
-.app .vc-table th, .app .vc-table td { padding:0; border-bottom:1px solid var(--line); }
-.app .vc-table thead th { height:64px; text-align:center; font-size:11px; background:var(--panel); position:sticky; top:0; z-index:3; }
-.vc-table th small { display:block; color:var(--muted); font-size:10px; font-weight:400; margin-top:3px; }
-.app .vc-table thead th:first-child, .app .vc-table .vc-person { position:sticky; left:0; background:var(--panel); padding:12px 18px; text-align:left; z-index:2; border-right:1px solid var(--line); white-space:normal; }
-.app .vc-table thead th:first-child { z-index:4; }
-.vc-person .employee-name { font-size:13px; line-height:1.5; }
-.vc-track { position:relative; min-height:56px; }
-.vc-cells { position:absolute; inset:0; display:grid; }
-.vc-cells > div { border-right:1px solid var(--line); }
-.app .vc-table .vc-weekend { background:var(--bg); }
-.app .vc-table .vc-today { background:var(--primary-soft); color:var(--primary); }
-.vc-bar { position:absolute; height:30px; border:1px solid transparent; border-radius:7px; cursor:pointer; text-align:left; padding:0 8px; font-size:11px; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; transition:filter .15s; }
-.vc-bar:hover { filter:brightness(.94); }
-.vc-bar:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
-.vc-planned { background:var(--primary-soft); color:var(--primary); border-color:var(--primary); }
-.vc-active { background:var(--success-soft); color:var(--success); border-color:var(--success); }
-.vc-completed { background:var(--bg); color:var(--muted); border-color:var(--line); }
-.vc-cancelled { background:var(--danger-soft); color:var(--danger); border-color:var(--danger); }
-.app .vc-table .employee-organization-row th { padding:10px 18px; background:var(--bg); text-align:left; }
-.vc-table .employee-organization-row span { position:sticky; left:18px; }
-.vc-table .employee-organization-row small { display:none; }
-.vc-empty { padding:70px 24px; color:var(--muted); position:sticky; left:0; width:100%; text-align:center; }
-.vc-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:12px; color:var(--muted); }
-.vc-legend span { display:flex; align-items:center; gap:7px; }
-.vc-legend i { width:9px; height:9px; border:1px solid; border-radius:3px; }
-@media(max-width:700px) { .vc-calendar { --vc-name-width:145px; } .vc-top,.vc-footer { padding:14px; flex-wrap:wrap; gap:12px; } .vc-filters { grid-template-columns:1fr 1fr; padding:0 14px 14px; } .vc-filters input { grid-column:1/-1; } .vc-month { gap:5px; } .vc-month input { width:155px; } .vc-month .btn { padding-inline:10px; } .vc-legend { gap:10px; } .vc-empty { width:calc(100vw - 64px); padding-inline:12px; font-size:13px; } }
+.vacations-workspace { display: grid; gap: 12px; }
+.vacation-balances-toolbar { margin-bottom: 12px; }
+.vacation-day-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.vacation-day-head small { color: var(--ui-muted); font-size: 11px; }
+.vacation-planned { --entry-accent: #b69a6a; }
+.vacation-active { --entry-accent: #79998a; }
+.vacation-completed { --entry-accent: #788694; }
+.vacation-cancelled { --entry-accent: #c84d61; }
+.month-agenda-item[class*="vacation-"] { border-inline-start: 2px solid var(--entry-accent); }
+.vacation-calendar-caption, .vacation-calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--ui-muted); font-size: 12px; }
+.vacation-calendar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.vacation-calendar-legend i { width: 6px; height: 6px; border-radius: 50%; background: var(--entry-accent); }
+.vc-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.vc-count { color: var(--ui-muted); font-size: 12px; }
+@media (max-width: 760px) { .vacation-calendar-legend { display: none; } }

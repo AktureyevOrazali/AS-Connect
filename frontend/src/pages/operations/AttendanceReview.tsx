@@ -1,3 +1,5 @@
+import { ToggleSquash } from '../../components/ToggleSquash';
+import { SearchExpand } from "../../components/SearchExpand";
 import { contentLayout } from '../../utils/contentLayout';
 import { CalendarDays as ActionCalendarDaysIcon, Check as ActionCheckIcon, Download as ActionDownloadIcon, Eye as ActionEyeIcon, X as ActionXIcon } from '../../icons';
 import { ActionButton } from '../../components/ActionButton';
@@ -273,7 +275,7 @@ export function AttendanceReviewPage() {
   return (
     <div className="operations-page" {...contentLayout(rows.length, 'table')}>
       
-      <FilterBar title="Фильтры проверки табеля" activeCount={[actualDepartment, status !== 'pending'].filter(Boolean).length} onReset={() => { setSearch(''); setStatus('pending'); updateParams('department', ''); }} search={<input aria-label="Поиск спорного дня" placeholder="Сотрудник, дата или замечание" value={search} onChange={e => setSearch(e.target.value)} />} trailing={<><span className="page-result-count">{new Date(`${month}-01T12:00:00`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span><TableExportButton
+      <FilterBar title="Фильтры проверки табеля" activeCount={[actualDepartment, status !== 'pending'].filter(Boolean).length} onReset={() => { setSearch(''); setStatus('pending'); updateParams('department', ''); }} search={<SearchExpand aria-label="Поиск спорного дня" placeholder="Сотрудник, дата или замечание" value={search} onValueChange={setSearch} />} trailing={<><span className="page-result-count">{new Date(`${month}-01T12:00:00`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })}</span><TableExportButton
           name={`Проверка-табеля-${month}`}
           disabled={!query.data}
           sheets={[
@@ -350,8 +352,7 @@ export function AttendanceReviewPage() {
         )}
       </FilterBar>
       <div className="review-results" tabIndex={0} role="region" aria-label="Результаты проверки посещаемости">
-      <QueryState
-        pending={query.isPending}
+      <QueryState variant="table" pending={query.isPending}
         error={query.isError}
         retry={query.refetch}
       />
@@ -511,8 +512,7 @@ export function AttendanceReviewPage() {
                         />
                       </label>
                       <label className="operation-checkbox">
-                        <input
-                          type="checkbox"
+                        <ToggleSquash
                           checked={changeHours}
                           onChange={(e) => setChangeHours(e.target.checked)}
                         />{" "}
